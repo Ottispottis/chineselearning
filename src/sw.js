@@ -1,32 +1,81 @@
-const CACHE = 'kiina-__VERSION__'
-const FILES = __FILES__
+/* global VERSION, FILES, HTML */
+// vite.config.ts lisää alkuun vakiot: VERSION (sisällön tiiviste), FILES (kaikki tiedostot
+// paitsi sivu) ja HTML (sivu itse). Sivu tulee tämän tiedoston mukana, joten se ja
+// FILES ovat aina samaa versiota, vaikka palvelin olisi kesken päivityksen.
+//
+// Käyttäjän edistyminen on localStoragessa, johon service worker ei pääse käsiksi.
 
-self.addEventListener('install', (e) => {
-  e.waitUntil(
-    caches
-      .open(CACHE)
-      .then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' }))))
-      .then(() => self.skipWaiting()),
+// Samassa osoitteessa (käyttäjä.github.io) voi olla muitakin sovelluksia, siksi polku mukana.
+const SCOPE = new URL('./', location.href).pathname
+const PREFIX = `kiina-${SCOPE}-`
+const CACHE = PREFIX + VERSION
+const PATIENCE = 3000
+
+const page = (html) => new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } })
+const ownCaches = async () => (await caches.keys()).filter((k) => k.startsWith(PREFIX))
+
+// Joko koko versio tallentuu tai ei mitään: jos yksikin tiedosto puuttuu, asennus
+// epäonnistuu, vanha versio jää käyttöön ja selain yrittää myöhemmin uudelleen.
+async function install() {
+  try {
+    const cache = await caches.open(CACHE)
+    // reload ohittaa GitHub Pagesin 10 minuutin HTTP-välimuistin.
+    await cache.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))
+    await cache.put('./', page(HTML))
+  } catch (err) {
+    await caches.delete(CACHE)
+    throw err
+  }
+  await self.skipWaiting()
+}
+
+// Edellinen versio säästetään, koska vanha sivu voi olla vielä auki.
+async function activate() {
+  const old = (await ownCaches()).filter((k) => k !== CACHE)
+  await Promise.all(old.slice(0, -1).map((k) => caches.delete(k)))
+  await self.clients.claim()
+}
+
+async function cached(request) {
+  for (const name of [CACHE, ...(await ownCaches()).reverse()]) {
+    const hit = await (await caches.open(name)).match(request, { ignoreVary: true })
+    if (hit) return hit
+  }
+}
+
+/**
+ * Hakee uusimman sivun, mutta antaa sen käyttöön vasta, kun kaikki sen tarvitsemat
+ * tiedostot on saatu. Muuten käytetään tallennettua versiota.
+ */
+async function latestPage() {
+  const response = await fetch('./', { cache: 'no-cache' })
+  const html = await response.text()
+  const assets = [...html.matchAll(/"\.\/(assets\/[^"]+)"/g)].map((m) => m[1])
+  if (!response.ok || !html.includes('id="app"') || !assets.length) throw new Error('Sivu ei kelpaa')
+  const cache = await caches.open(CACHE)
+  await Promise.all(
+    assets.map(async (f) => {
+      if (!(await cached(f))) await cache.add(new Request(f, { cache: 'reload' }))
+    }),
   )
-})
+  await cache.put('./', page(html))
+  return page(html)
+}
 
-self.addEventListener('activate', (e) => {
-  e.waitUntil(
-    caches
-      .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('kiina-') && k !== CACHE).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim()),
-  )
-})
+async function open(event) {
+  const latest = latestPage().catch(() => undefined)
+  event.waitUntil(latest)
+  const slow = new Promise((done) => setTimeout(done, PATIENCE))
+  return (await Promise.race([latest, slow])) ?? (await cached('./')) ?? fetch(event.request)
+}
 
-// Sivu haetaan verkosta, jotta päivitykset tulevat heti; offline käytetään
-// tallennettua. Muut tiedostot ovat tiivistenimisiä, joten välimuisti riittää.
+self.addEventListener('install', (e) => e.waitUntil(install()))
+self.addEventListener('activate', (e) => e.waitUntil(activate()))
 self.addEventListener('fetch', (e) => {
   const { request } = e
-  if (request.method !== 'GET' || new URL(request.url).origin !== location.origin) return
-  if (request.mode === 'navigate') {
-    e.respondWith(fetch(request).catch(() => caches.match('./')))
-  } else {
-    e.respondWith(caches.match(request).then((hit) => hit ?? fetch(request)))
-  }
+  const url = new URL(request.url)
+  if (request.method !== 'GET' || url.origin !== location.origin || !url.pathname.startsWith(SCOPE)) return
+  const path = url.pathname.slice(SCOPE.length)
+  if (request.mode === 'navigate' && (path === '' || path === 'index.html')) e.respondWith(open(e))
+  else e.respondWith(cached(request).then((hit) => hit ?? fetch(request)))
 })

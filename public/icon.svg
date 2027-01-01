@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Sama panda kuin bits.tsx:ssä. Panda on keskimmäisen 80 %:n ympyrän sisällä, joten maskaus ei leikkaa sitä. -->
+  <rect width="512" height="512" fill="#d8492f"/>
+  <path d="M256 0V512M0 256H512" stroke="#fffdf7" stroke-opacity=".32" stroke-width="7" stroke-dasharray="26 20" stroke-dashoffset="-10"/>
+  <g transform="translate(256 262) scale(2.85) translate(-60 -60)">
+    <g fill="#fffdf7" stroke="#fffdf7" stroke-width="9">
+      <circle cx="26" cy="28" r="16"/>
+      <circle cx="94" cy="28" r="16"/>
+      <ellipse cx="60" cy="64" rx="48" ry="44"/>
+    </g>
+    <g fill="#22302b">
+      <circle cx="26" cy="28" r="16"/>
+      <circle cx="94" cy="28" r="16"/>
+    </g>
+    <ellipse cx="60" cy="64" rx="48" ry="44" fill="#fffdf7" stroke="#22302b" stroke-width="4"/>
+    <g fill="#22302b">
+      <ellipse cx="39" cy="61" rx="13" ry="16" transform="rotate(24 39 61)"/>
+      <ellipse cx="81" cy="61" rx="13" ry="16" transform="rotate(-24 81 61)"/>
+    </g>
+    <g stroke="#fffdf7" stroke-width="4" fill="none" stroke-linecap="round">
+      <path d="M33 62q7-9 13 0"/>
+      <path d="M74 62q7-9 13 0"/>
+    </g>
+    <g fill="#f2a08c" opacity=".7">
+      <circle cx="26" cy="80" r="6"/>
+      <circle cx="94" cy="80" r="6"/>
+    </g>
+    <ellipse cx="60" cy="76" rx="6" ry="4.5" fill="#22302b"/>
+    <path d="M47 85q13 17 26 0z" fill="#d8492f" stroke="#22302b" stroke-width="3.5" stroke-linejoin="round"/>
+  </g>
+</svg>

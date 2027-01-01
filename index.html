@@ -3,11 +3,20 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#f4f1e8" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#16201c" media="(prefers-color-scheme: dark)" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <!-- Ettei ruutu välähdä valkoisena ennen tyylien latautumista. -->
+    <style>
+      html { background: #f4f1e8; color: #16201c }
+      @media (prefers-color-scheme: dark) { html { background: #16201c; color: #f4f1e8 } }
+    </style>
     <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Kiinaa" />
+    <!-- default: tekstin väri seuraa teemaa. black-translucent olisi aina valkoinen. -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="format-detection" content="telephone=no" />
     <meta name="description" content="Opi kiinaa suomeksi: kertaus, kuuntelu ja toonit." />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="./icon.svg" />
@@ -16,6 +25,7 @@
   </head>
   <body>
     <div id="app"></div>
+    <noscript><p style="padding: 2rem">Sovellus tarvitsee JavaScriptin. Ota se käyttöön selaimen asetuksista ja lataa sivu uudelleen.</p></noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

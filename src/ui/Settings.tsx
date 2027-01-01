@@ -1,7 +1,8 @@
 import { useRef, useState } from 'preact/hooks'
-import { speak, useVoices } from '../lib/speech'
-import { getState, parseState, setState, update, useStore } from '../lib/store'
+import { isRobotic, preferredVoice, speak, useVoices, voicesPending } from '../lib/speech'
+import { getState, parseState, saveFailed, setState, update, useStore } from '../lib/store'
 import { dayKey } from '../lib/srs'
+import { Icon } from './bits'
 
 const METHODS: Array<[title: string, text: string, source: string]> = [
   [
@@ -26,7 +27,7 @@ const METHODS: Array<[title: string, text: string, source: string]> = [
   ],
   [
     'Kuulet, luet ja tuotat',
-    'Ymmärtäminen ja tuottaminen ovat eri taitoja. Kun tunnistat sanan varmasti, sinun pitää alkaa tuottaa se itse toonin kanssa.',
+    'Ymmärtäminen ja tuottaminen ovat eri taitoja. Kun tunnistat sanan varmasti, alat tuottaa sen itse toonin kanssa.',
     'Nation 2007',
   ],
   ['Lyhyet selitykset suomeksi', 'Kielioppi ja ääntäminen selitetään lyhyesti, koska suora opetus tehoaa paremmin kuin pelkkä altistus.', 'Norris & Ortega 2000'],
@@ -64,7 +65,11 @@ export function Settings() {
       const n = Object.keys(next.cards).length
       if (!confirm(`Varmuuskopiossa on ${n} korttia. Korvataanko nykyinen edistyminen?`)) return
       setState(next)
-      setMessage('Varmuuskopio palautettu.')
+      setMessage(
+        saveFailed
+          ? 'Varmuuskopio luettiin, mutta sitä ei voitu tallentaa. Edistyminen katoaa, kun suljet sovelluksen. Tarkista puhelimen vapaa tila ja yritä uudelleen.'
+          : 'Varmuuskopio palautettu.',
+      )
     } catch {
       setMessage('Tiedostoa ei voitu lukea. Nykyinen edistyminen säilyi ennallaan.')
     }
@@ -74,26 +79,28 @@ export function Settings() {
     <div class="screen settings">
       <h1>Minä</h1>
 
-      <section>
+      <section class="card">
         <h2>Uusia sanoja päivässä</h2>
         <div class="segmented" role="group" aria-label="Uusia sanoja päivässä">
           {[4, 8, 12].map((n) => (
             <button key={n} type="button" aria-pressed={s.settings.newPerDay === n} onClick={() => set({ newPerDay: n })}>
               {n}
+              {n === 4 && <small>suositus</small>}
             </button>
           ))}
         </div>
-        <p class="note">Jokainen uusi sana tuo kertauksia tuleville päiville. Aloita mieluummin vähällä.</p>
+        <p class="note">Karkea arvio: 4 sanalla harjoitteluun kuluu päivässä vajaat 10 minuuttia, 8 sanalla noin vartti. Jokainen uusi sana tuo kertauksia myös tuleville päiville.</p>
       </section>
 
-      <section>
+      <section class="card">
         <h2>Ääni</h2>
         {voices.length > 0 ? (
           <>
             {voices.length > 1 && (
               <label class="field">
-                Puhuja
-                <select value={s.settings.voice ?? voices[0].voiceURI} onChange={(e) => set({ voice: e.currentTarget.value })}>
+                <span>Puhuja</span>
+                <select value={preferredVoice(voices)?.voiceURI ?? ''} onChange={(e) => set({ voice: e.currentTarget.value || null })}>
+                  {voices.every(isRobotic) && <option value="">Puhelimen oletusääni</option>}
                   {voices.map((v) => (
                     <option key={v.voiceURI} value={v.voiceURI}>
                       {v.name}
@@ -102,7 +109,9 @@ export function Settings() {
                 </select>
               </label>
             )}
-            <div class="segmented" role="group" aria-label="Puhenopeus">
+            <div class="field">
+              <span>Puhenopeus</span>
+              <div class="segmented" role="group" aria-label="Puhenopeus">
               {(
                 [
                   [0.65, 'Hidas'],
@@ -114,16 +123,27 @@ export function Settings() {
                   {l}
                 </button>
               ))}
+              </div>
             </div>
             <button type="button" class="secondary" onClick={() => speak('你好！我是你的朋友。')}>
               Testaa ääni
             </button>
+            {voices.every(isRobotic) && (
+              <p class="note">Puhelin tarjoaa selaimelle vain robottimaisia kiinan ääniä. Toonit voivat kuulostaa epäluonnollisilta.</p>
+            )}
           </>
+        ) : voicesPending() ? (
+          <p class="note">Etsitään kiinankielisiä ääniä…</p>
         ) : (
-          <p class="alert">Puhelimesta ei löytynyt kiinankielistä ääntä.</p>
+          <p class="alert">
+            <b>Kiinankielistä ääntä ei löytynyt.</b> Lataa ääni puhelimen asetuksista alla olevan ohjeen mukaan.
+          </p>
         )}
         <details>
-          <summary>Näin lisäät kiinankielisiä ääniä iPhoneen</summary>
+          <summary>
+            Näin lisäät kiinankielisiä ääniä iPhoneen
+            <Icon name="chevron" size={18} />
+          </summary>
           <p>
             Avaa Asetukset, Käyttöapu ja sieltä puhuttua sisältöä koskeva kohta (nimi vaihtelee iOS-version mukaan). Valitse Äänet ja kiina (Manner-Kiina), ja lataa
             yksi tai useampi ääni. Avaa sovellus sen jälkeen uudelleen. Kaikki ladatut äänet eivät välttämättä näy selaimelle.
@@ -131,9 +151,9 @@ export function Settings() {
         </details>
       </section>
 
-      <section>
+      <section class="card">
         <h2>Varmuuskopio</h2>
-        <p>Edistymisesi on vain tässä laitteessa. Tallenna kopio silloin tällöin, esimerkiksi Tiedostot-appiin.</p>
+        <p>Edistymisesi on vain tässä laitteessa. Tallenna kopio silloin tällöin, esimerkiksi Tiedostot-sovellukseen.</p>
         <div class="row">
           <button type="button" class="secondary" onClick={exportData}>
             Tallenna kopio
@@ -152,10 +172,10 @@ export function Settings() {
             e.currentTarget.value = ''
           }}
         />
-        {message && <p role="status">{message}</p>}
+        {message && <p class="note" role="status">{message}</p>}
       </section>
 
-      <section>
+      <section class="card">
         <h2>Mihin opetus perustuu</h2>
         {METHODS.map(([t, d, src]) => (
           <div key={t} class="method">

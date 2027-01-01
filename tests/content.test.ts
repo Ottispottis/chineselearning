@@ -18,6 +18,12 @@ const agrees = (h: string, ours: string, theirs: string) =>
       return syl === r || (toneOf(syl) === 0 && syl === stripTone(r))
     }))
 const erhua = (h: string) => h.endsWith('儿') && h.length > 1
+const HAN = /\p{Script=Han}/u
+const bare = (fi: string) => fi.replace(/\([^)]*\)/g, '').trim()
+// Merkit, joilla on sanakirjassa toinenkin lukutapa, mutta se on vanhentunut,
+// pelkkä sukunimi tai esiintyy vain tietyissä yhdyssanoissa. Tarkistettu käsin:
+// yksinään luettuna lukutapa on tässä käytetty. Muita monilukuisia ei sallita.
+const RARE_SECOND_READING = new Set([...'衣椅汤许万体过节浅'])
 
 describe('sanasto', () => {
   it('sanat ovat yksilöllisiä ja jokaisessa teemassa on sanoja', () => {
@@ -56,7 +62,119 @@ describe('sanasto', () => {
   })
 })
 
+describe('suomennokset', () => {
+  it('kehotteet ovat yksilöllisiä, ja samaa tarkoittavat erottaa tarkenne', () => {
+    expect(WORDS.map((w) => w.fi).filter((fi, i, all) => all.indexOf(fi) !== i)).toEqual([])
+    const byGloss = new Map<string, typeof WORDS>()
+    for (const w of WORDS)
+      for (const g of bare(w.fi).split(/[,;]/).map((x) => x.trim()).filter(Boolean)) byGloss.set(g, [...(byGloss.get(g) ?? []), w])
+    const clashes = [...byGloss].filter(([, ws]) => ws.length > 1 && ws.some((w) => !w.fi.includes('('))).map(([g, ws]) => `${g}: ${ws.map((w) => w.hanzi)}`)
+    expect(clashes).toEqual([])
+  })
+
+  it('kehote ei paljasta vastausta', () => {
+    const leaks = WORDS.filter((w) => {
+      const words = w.fi.toLowerCase().split(/[^\p{L}]+/u)
+      return HAN.test(w.fi) || words.includes(stripTone(w.pinyin).replace(/ /g, ''))
+    })
+    expect(leaks.map((w) => w.hanzi)).toEqual([])
+  })
+
+  it('suomennos on lause silloin, kun kiinakin on, ja kysymys silloin, kun kiinakin on', () => {
+    const problems: string[] = []
+    for (const w of WORDS) {
+      if (!w.ex) {
+        if (w.exFi) problems.push(`${w.hanzi}: suomennos ilman lausetta`)
+        continue
+      }
+      const end = w.ex.at(-1)!
+      const fi = w.exFi ?? ''
+      // Kohtelias pyyntö (请…。) saa olla suomeksi kysymys, mutta ei päinvastoin.
+      const ok = end === '？' ? /\?$/.test(fi) : /[。！]/.test(end) ? /[.!?]$/.test(fi) : /\p{L}$/u.test(fi)
+      if (!ok) problems.push(`${w.hanzi}: ${w.ex} / ${fi}`)
+      if (/[。？！]/.test(end) !== /^\p{Lu}/u.test(fi)) problems.push(`${w.hanzi}: iso alkukirjain: ${fi}`)
+    }
+    expect(problems).toEqual([])
+  })
+})
+
+describe('merkit ja muoto', () => {
+  it('kiinassa on vain hanzeja ja kiinalaisia välimerkkejä, suomessa ei hanzeja eikä suoria lainausmerkkejä', () => {
+    const problems: string[] = []
+    for (const w of WORDS) {
+      if (!/^\p{Script=Han}+$/u.test(w.hanzi)) problems.push(`hanzi: ${w.hanzi}`)
+      if (w.ex && !/^(\p{Script=Han}+|[，。？！、])( (\p{Script=Han}+|[，。？！、]))*$/u.test(w.ex)) problems.push(`lause: ${w.ex}`)
+      if (w.exFi && HAN.test(w.exFi)) problems.push(`suomennos: ${w.exFi}`)
+    }
+    const texts = [...WORDS.flatMap((w) => [w.fi, w.exFi, w.hint]), ...UNITS.flatMap((u) => [u.title, u.tipTitle, ...u.tip]), ...PAIRS.map((p) => p[2])]
+    for (const t of texts) if (t !== undefined && (!t || t !== t.trim() || /["“„]|  /.test(t) || t !== t.normalize('NFC'))) problems.push(`teksti: ${t}`)
+    expect(problems).toEqual([])
+  })
+
+  it('vain kolmelta ensimmäiseltä sanalta puuttuu esimerkki', () => {
+    expect(WORDS.filter((w) => !w.ex).map((w) => w.hanzi)).toEqual(['我', '你', '好'])
+  })
+
+  it('ohjeet ja vihjeet mahtuvat puhelimen näytölle', () => {
+    for (const u of UNITS) {
+      expect(u.tip.length, u.title).toBeGreaterThanOrEqual(2)
+      expect(u.tip.length, u.title).toBeLessThanOrEqual(4)
+      for (const t of u.tip) expect(t.length, t).toBeLessThanOrEqual(240)
+    }
+    for (const w of WORDS) expect(w.hint?.length ?? 0, w.hanzi).toBeLessThanOrEqual(110)
+  })
+
+  it('vihjeissä ja ohjeissa hanzin perässä oleva pinyin on oikein', () => {
+    const wrong: string[] = []
+    let n = 0
+    for (const t of [...WORDS.map((w) => w.hint ?? ''), ...UNITS.flatMap((u) => u.tip)])
+      for (const [, h, p] of t.matchAll(/(\p{Script=Han}+) \(?([a-zü]*[\u0100-\u01dcàáèéìíòóùú][a-zü]*)/gu)) {
+        if (h.length !== 1) continue
+        n++
+        const readings = ref(h, { multiple: true, type: 'array' })
+        if (!readings.includes(p)) wrong.push(`${h} ${p} (${readings})`)
+      }
+    expect(wrong).toEqual([])
+    expect(n).toBeGreaterThan(20)
+  })
+
+  it('sana luetaan lauseen sisällä samoin kirjaimin kuin yksinään', () => {
+    const wrong: string[] = []
+    for (const w of WORDS) {
+      if (!w.ex) continue
+      const ours = w.ex
+        .split(' ')
+        .filter((t) => !PUNCT.test(t))
+        .map((t) => stripTone(WORD_BY_ID.get(t)!.pinyin).replace(/ /g, '').replace(erhua(t) ? /r$/ : /$^/, ''))
+        .join('')
+      // 儿 jätetään pois (pinyin-pro lukee sen omana tavunaan); 谁 on sillä kirjakielinen shuí.
+      const theirs = stripTone(ref(w.ex.replace(/[ 儿]/g, ''), { nonZh: 'removed' })).replace(/ /g, '').replace('shishui', 'shishei')
+      if (ours !== theirs) wrong.push(`${w.ex}: ${ours} ≠ ${theirs}`)
+    }
+    expect(wrong).toEqual([])
+  })
+
+  it('一 ei osu kohtaan, jossa lauseen pinyin merkitsisi sen väärin', () => {
+    // Kuukaudessa ja numerosarjan lopussa 一 on yī, mutta sentencePinyin taivuttaisi sen.
+    const bad = WORDS.filter((w) => /(^| )一 月|[二三四五六七八九十百] 一( |$)/.test(w.ex ?? ''))
+    expect(bad.map((w) => w.ex)).toEqual([])
+  })
+})
+
 describe('tooniaineisto', () => {
+  it('tavusarjoja on tarpeeksi, eikä sama sarja tai merkki toistu', () => {
+    expect(SYLLABLES.length).toBeGreaterThanOrEqual(20)
+    expect(new Set(SYLLABLES.map(([s]) => s)).size).toBe(SYLLABLES.length)
+    const chars = SYLLABLES.flatMap(([, c]) => [...c])
+    expect(new Set(chars).size).toBe(chars.length)
+    expect(new Set(PAIRS.map(([h]) => h)).size).toBe(PAIRS.length)
+  })
+
+  it('yksittäin luettavilla merkeillä on vain yksi käytännön lukutapa', () => {
+    const risky = SYLLABLES.flatMap(([, c]) => [...c]).filter((c) => !RARE_SECOND_READING.has(c) && ref(c, { multiple: true, type: 'array' }).length > 1)
+    expect(risky.map((c) => `${c}: ${ref(c, { multiple: true })}`)).toEqual([])
+  })
+
   it('tavusarjoissa on toonit 1–4', () => {
     for (const [syl, chars] of SYLLABLES) {
       expect(chars.length).toBe(4)

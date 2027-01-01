@@ -1,12 +1,42 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { UNITS, type Word } from '../content/vocab'
 import { lettersMatch, syllables, toneAccepted, toneOf, type Tone } from '../lib/pinyin'
-import { buildSession, choicesFor, dueToday, grade, nextNewWords, nextDayStart, type Result, type Skill, type Step } from '../lib/srs'
+import { buildSession, choicesFor, dueToday, grade, homophones, nextNewWords, nextDayStart, type Result, type Skill, type Step } from '../lib/srs'
 import { mandarinVoices, speak, stopSpeaking } from '../lib/speech'
 import { getState, saveFailed, update } from '../lib/store'
-import { Bubble, Contour, Hanzi, Listen, Panda, TipCard, TONE_NAMES, WordDetails } from './bits'
+import { audioFor, Bubble, Contour, Hanzi, Icon, Leaves, ListenWord, Meaning, Panda, Pinyin, Seal, SoundsSame, TipCard, TONE_NAMES, WordBody } from './bits'
 
 const RETRY_GAP = 4
+
+/**
+ * iOS ei kutista sivua näppäimistön avautuessa, vaan jättää alareunan sen alle.
+ * Siksi harjoitus sovitetaan näkyvään alueeseen, ja alareunan napit pysyvät näkyvissä.
+ */
+function useKeyboardFit() {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const vv = window.visualViewport
+    if (!vv) return
+    const fit = () => {
+      const el = ref.current
+      if (!el) return
+      const typing = document.activeElement instanceof HTMLInputElement
+      const open = typing && document.documentElement.clientHeight - vv.height * vv.scale > 120
+      if (open === el.hasAttribute('data-keyboard') && !open) return
+      el.toggleAttribute('data-keyboard', open)
+      el.style.height = open ? `${vv.height}px` : ''
+      el.style.transform = open ? `translateY(${vv.offsetTop}px)` : ''
+      if (open) document.activeElement!.scrollIntoView({ block: 'nearest' })
+    }
+    vv.addEventListener('resize', fit)
+    vv.addEventListener('scroll', fit)
+    return () => {
+      vv.removeEventListener('resize', fit)
+      vv.removeEventListener('scroll', fit)
+    }
+  }, [])
+  return ref
+}
 
 interface Tally {
   answered: number
@@ -21,6 +51,7 @@ export function Session({ onExit }: { onExit: () => void }) {
   const [at, setAt] = useState(0)
   const [round, setRound] = useState(0)
   const known = useRef(new Set<string>())
+  const fitRef = useKeyboardFit()
   const tally = useRef<Tally>({ answered: 0, correct: 0, learned: [], missed: [] })
 
   useEffect(() => stopSpeaking, [])
@@ -69,15 +100,8 @@ export function Session({ onExit }: { onExit: () => void }) {
 
   const key = `${round}-${at}`
   return (
-    <div class="session">
-      <header>
-        <button type="button" class="close" onClick={onExit} aria-label="Lopeta harjoitus">
-          ✕
-        </button>
-        <div class="bar" role="progressbar" aria-valuemin={0} aria-valuemax={queue.length} aria-valuenow={at}>
-          <i style={{ width: `${(at / queue.length) * 100}%` }} />
-        </div>
-      </header>
+    <div class="session" ref={fitRef}>
+      <SessionHeader at={at} total={queue.length} onExit={onExit} />
       {step.kind === 'tip' && (
         <Frame
           key={key}
@@ -116,26 +140,88 @@ export function Session({ onExit }: { onExit: () => void }) {
   )
 }
 
-function Frame({ title, children, footer }: { title: string; children: preact.ComponentChildren; footer: preact.ComponentChildren }) {
+export const SessionHeader = ({ at, total, onExit }: { at: number; total: number; onExit: () => void }) => (
+  <header>
+    <button type="button" class="close" onClick={onExit} aria-label="Lopeta harjoitus">
+      <Icon name="close" size={22} />
+    </button>
+    <div class="bar" role="progressbar" aria-label="Edistyminen" aria-valuemin={0} aria-valuemax={total} aria-valuenow={at}>
+      <i style={{ width: `${(at / total) * 100}%` }} />
+    </div>
+  </header>
+)
+
+interface FrameProps {
+  title: string
+  class?: string
+  footer: preact.ComponentChildren
+  footerClass?: string
+  children: preact.ComponentChildren
+}
+
+export function Frame({ title, children, footer, class: cls = '', footerClass = '' }: FrameProps) {
+  const heading = useRef<HTMLHeadingElement>(null)
+  // Ruudunlukija ja näppäimistö siirtyvät uuteen tehtävään sen vaihtuessa.
+  useEffect(() => heading.current?.focus({ preventScroll: true }), [title])
   return (
     <>
-      <div class="stage">
-        <h1 class="task">{title}</h1>
+      <div class={`stage ${cls}`}>
+        <h1 class="task" ref={heading} tabIndex={-1}>
+          {title}
+        </h1>
         {children}
       </div>
-      <footer class="actions">{footer}</footer>
+      <footer class={`actions ${footerClass}`}>{footer}</footer>
     </>
   )
 }
 
+interface VerdictProps {
+  state: boolean | null
+  text: string
+  note?: preact.ComponentChildren
+  children?: preact.ComponentChildren
+  onNext: () => void
+}
+
+/** Alareuna tehtävissä, joissa palaute ilmestyy: tila on varattu valmiiksi, joten mikään ei hypähdä. */
+export function Verdict({ state, text, note, children, onNext }: VerdictProps) {
+  const button = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (state !== null) button.current?.focus({ preventScroll: true })
+  }, [state])
+  return (
+    <>
+      {state === null && (
+        <div class="peek">
+          <Panda size={116} />
+        </div>
+      )}
+      <div role="status">{state !== null && <Feedback ok={state} text={text} note={note} />}</div>
+      {state !== null && children}
+      {state !== null && (
+        <button type="button" class="primary" ref={button} onClick={onNext}>
+          Jatka
+        </button>
+      )}
+    </>
+  )
+}
+
+export const verdictClass = (state: boolean | null) => `verdict ${state === null ? 'waiting' : state ? 'ok' : 'no'}`
+
 function Intro({ word, onNext }: { word: Word; onNext: (known: boolean) => void }) {
   const [open, setOpen] = useState(false)
-  useEffect(() => speak(word.hanzi), [])
-  if (!open)
-    return (
-      <Frame
-        title="Uusi sana. Arvaatko, mitä se on?"
-        footer={
+  useEffect(() => speak(audioFor(word)), [])
+  return (
+    <Frame
+      title={open ? 'Toista ääneen' : 'Uusi sana. Arvaatko, mitä se on?'}
+      footer={
+        open ? (
+          <button key="said" type="button" class="primary" onClick={() => onNext(false)}>
+            Sanoin sen ääneen
+          </button>
+        ) : (
           <>
             <button type="button" class="secondary" onClick={() => onNext(true)}>
               Osaan tämän jo
@@ -145,28 +231,19 @@ function Intro({ word, onNext }: { word: Word; onNext: (known: boolean) => void 
               class="primary"
               onClick={() => {
                 setOpen(true)
-                speak(word.hanzi)
+                speak(audioFor(word))
               }}
             >
               Näytä
             </button>
           </>
-        }
-      >
-        <Hanzi text={word.hanzi} />
-        <Listen text={word.hanzi} big />
-      </Frame>
-    )
-  return (
-    <Frame
-      title="Toista ääneen"
-      footer={
-        <button type="button" class="primary" onClick={() => onNext(false)}>
-          Sanoin sen ääneen
-        </button>
+        )
       }
     >
-      <WordDetails word={word} />
+      <div class="card flash">
+        <Hanzi text={word.hanzi} />
+        {open ? <WordBody word={word} /> : <ListenWord word={word} big />}
+      </div>
     </Frame>
   )
 }
@@ -176,102 +253,121 @@ function Choice({ step, onAnswer }: { step: Extract<Step, { kind: 'choice' }>; o
   const options = useMemo(() => choicesFor(word), [word])
   const [picked, setPicked] = useState<Word | null>(null)
   useEffect(() => {
-    if (skill === 'listen') speak(word.hanzi)
+    if (skill === 'listen') speak(audioFor(word))
   }, [])
   const right = picked?.id === word.id
+
+  const state = picked ? right : null
+  const ambiguous = skill === 'listen' && homophones(word).length > 0
 
   return (
     <Frame
       title={skill === 'listen' ? 'Mitä kuulit?' : 'Mitä tämä tarkoittaa?'}
+      class="asking"
+      footerClass={`${verdictClass(state)} ${ambiguous ? 'noted' : ''}`}
       footer={
-        picked && (
-          <>
-            <Feedback ok={right} text={right ? 'Oikein!' : `Oikea vastaus: ${word.fi}`} />
-            <button type="button" class="primary" onClick={() => onAnswer(right ? 'good' : 'again')}>
-              Jatka
-            </button>
-          </>
-        )
+        <Verdict
+          state={state}
+          text={right ? 'Oikein!' : `Oikea vastaus: ${word.fi}`}
+          note={ambiguous && <SoundsSame word={word} />}
+          onNext={() => onAnswer(right ? 'good' : 'again')}
+        />
       }
     >
-      {skill === 'listen' && !picked ? <Listen text={word.hanzi} big /> : <Hanzi text={word.hanzi} />}
-      {picked && <WordReading word={word} />}
+      <div class="question">
+        {skill === 'listen' && !picked ? (
+          <ListenWord word={word} big />
+        ) : (
+          <>
+            <Hanzi text={word.hanzi} />
+            <div class="question-reading">
+              {picked && (
+                <>
+                  <Pinyin text={word.pinyin} contours />
+                  <ListenWord word={word} />
+                </>
+              )}
+            </div>
+          </>
+        )}
+      </div>
       <div class="options">
-        {options.map((o) => (
-          <button
-            key={o.id}
-            type="button"
-            disabled={!!picked}
-            class={picked ? (o.id === word.id ? 'right' : o.id === picked.id ? 'wrong' : 'dim') : ''}
-            onClick={() => {
-              setPicked(o)
-              speak(word.hanzi)
-            }}
-          >
-            {o.fi}
-            {picked && o.id !== word.id && o.id === picked.id && <small lang="zh-CN">{o.hanzi}</small>}
-          </button>
-        ))}
+        {options.map((o) => {
+          const isRight = !!picked && o.id === word.id
+          const isWrong = !!picked && !isRight && o.id === picked.id
+          return (
+            <button
+              key={o.id}
+              type="button"
+              disabled={!!picked}
+              class={picked ? (isRight ? 'right' : isWrong ? 'wrong' : 'dim') : ''}
+              onClick={() => {
+                setPicked(o)
+                speak(audioFor(word))
+              }}
+            >
+              <Meaning text={o.fi} />
+              {isRight && (
+                <span class="badge">
+                  <Icon name="check" size={16} />
+                  <span class="sr">oikea vastaus</span>
+                </span>
+              )}
+              {isWrong && (
+                <span class="badge" lang="zh-CN">
+                  {o.hanzi}
+                </span>
+              )}
+            </button>
+          )
+        })}
       </div>
     </Frame>
   )
 }
 
-const WordReading = ({ word }: { word: Word }) => (
-  <p class="solo-reading" lang="zh-Latn">
-    {syllables(word.pinyin).map((s, i) => (
-      <span key={i} class={`t${toneOf(s)}`}>
-        {s}
-      </span>
-    ))}
-  </p>
-)
-
 function Recall({ step, onAnswer }: { step: Extract<Step, { kind: 'recall' }>; onAnswer: (r: Result) => void }) {
   const { word, skill } = step
   const [open, setOpen] = useState(false)
   useEffect(() => {
-    if (skill === 'listen') speak(word.hanzi)
+    if (skill === 'listen') speak(audioFor(word))
   }, [])
-  if (!open)
-    return (
-      <Frame
-        title={skill === 'listen' ? 'Kuuntele. Mitä se tarkoittaa?' : 'Lue ääneen. Mitä se tarkoittaa?'}
-        footer={
+  const ask = skill === 'listen' ? 'Kuuntele. Mitä se tarkoittaa?' : 'Lue ääneen. Mitä se tarkoittaa?'
+  return (
+    <Frame
+      title={open ? 'Muistitko?' : ask}
+      footer={
+        open ? (
+          <div key="grades" class="grades">
+            <button type="button" class="bad" onClick={() => onAnswer('again')}>
+              En
+            </button>
+            <button type="button" class="good" onClick={() => onAnswer('good')}>
+              Muistin
+            </button>
+            <button type="button" class="easy" onClick={() => onAnswer('easy')}>
+              Helposti
+            </button>
+          </div>
+        ) : (
           <button
+            key="show"
             type="button"
             class="primary"
             onClick={() => {
               setOpen(true)
-              speak(word.hanzi)
+              speak(audioFor(word))
             }}
           >
             Näytä vastaus
           </button>
-        }
-      >
-        {skill === 'listen' ? <Listen text={word.hanzi} big /> : <Hanzi text={word.hanzi} />}
-        <p class="note">Hae vastaus muististasi ennen kuin katsot.</p>
-      </Frame>
-    )
-  return (
-    <Frame
-      title="Muistitko?"
-      footer={
-        <div class="grades">
-          <button type="button" class="bad" onClick={() => onAnswer('again')}>
-            En
-          </button>
-          <button type="button" class="good" onClick={() => onAnswer('good')}>
-            Muistin
-          </button>
-          <button type="button" class="easy" onClick={() => onAnswer('easy')}>
-            Helppo
-          </button>
-        </div>
+        )
       }
     >
-      <WordDetails word={word} />
+      <div class="card flash">
+        {skill === 'listen' && !open ? <ListenWord word={word} big /> : <Hanzi text={word.hanzi} />}
+        {open ? <WordBody word={word} heard={skill === 'listen'} /> : <p class="veil">Hae vastaus muististasi ennen kuin katsot.</p>}
+      </div>
     </Frame>
   )
 }
@@ -291,44 +387,56 @@ function Produce({ word, onAnswer }: { word: Word; onAnswer: (r: Result) => void
   const check = () => {
     ;(document.activeElement as HTMLElement | null)?.blur()
     setDone(true)
-    speak(word.hanzi)
+    speak(audioFor(word))
   }
 
   if (done) {
     const message = ok ? 'Oikein!' : lettersOk ? 'Oikea sana, mutta tooni oli väärä.' : text ? `Kirjoitit: ${text}` : 'Ei hätää, tämä palaa pian.'
     return (
       <Frame
-        title={word.fi}
+        title="Oikea vastaus"
+        footerClass={verdictClass(ok)}
         footer={
-          <>
-            <Feedback ok={ok} text={message} />
+          <Verdict state={ok} text={message} onNext={() => onAnswer(ok ? 'good' : 'again')}>
             {!lettersOk && text !== '' && toneOk.every(Boolean) && (
               <button type="button" class="link" onClick={() => onAnswer('good')}>
                 Se oli vain näppäilyvirhe
               </button>
             )}
-            <button type="button" class="primary" onClick={() => onAnswer(ok ? 'good' : 'again')}>
-              Jatka
-            </button>
-          </>
+          </Verdict>
         }
       >
-        {lettersOk && !ok && (
-          <p class="note">
-            {syl
-              .map((s, i) => (toneOk[i] ? null : `${s}: vastasit ”${TONE_NAMES[tones[i]!]}”, oikea on ”${TONE_NAMES[toneOf(s)]}”`))
-              .filter(Boolean)
-              .join('. ')}
-          </p>
-        )}
-        <WordDetails word={word} />
+        <div class="card flash">
+          <Hanzi text={word.hanzi} />
+          {lettersOk && !ok && (
+            <ul class="tone-diff">
+              {syl.map((x, i) =>
+                toneOk[i] ? null : (
+                  <li key={i}>
+                    <b lang="zh-Latn">{x}</b>
+                    <span class="given">
+                      <small>vastasit</small>
+                      <Contour tone={tones[i]!} size={20} /> {TONE_NAMES[tones[i]!]}
+                    </span>
+                    <span class={`t${toneOf(x)}`}>
+                      <small>oikea</small>
+                      <Contour tone={toneOf(x)} size={20} /> {TONE_NAMES[toneOf(x)]}
+                    </span>
+                  </li>
+                ),
+              )}
+            </ul>
+          )}
+          <WordBody word={word} />
+        </div>
       </Frame>
     )
   }
 
   return (
     <Frame
-      title="Sano kiinaksi ja kirjoita pinyinillä"
+      title="Sano kiinaksi ja kirjoita pinyin"
+      class="producing"
       footer={
         <>
           <button
@@ -347,12 +455,14 @@ function Produce({ word, onAnswer }: { word: Word; onAnswer: (r: Result) => void
         </>
       }
     >
-      <p class="prompt">{word.fi}</p>
+      <p class="prompt">
+        <Meaning text={word.fi} />
+      </p>
       <input
         class="answer"
         value={text}
         onInput={(e) => setText(e.currentTarget.value)}
-        placeholder="kirjaimet ilman tooneja"
+        placeholder="Kirjoita ilman tooneja"
         aria-label="Pinyin ilman tooneja"
         autocomplete="off"
         autocapitalize="none"
@@ -361,7 +471,7 @@ function Produce({ word, onAnswer }: { word: Word; onAnswer: (r: Result) => void
         enterkeyhint="done"
         onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
       />
-      {/ü/.test(word.pinyin.normalize('NFD').replace(/[\u0304\u0301\u030c\u0300]/g, '').normalize('NFC')) && <p class="note">ü:n voi kirjoittaa myös v:nä.</p>}
+      {/ü/.test(word.pinyin.normalize('NFD').replace(/[\u0304\u0301\u030c\u0300]/g, '').normalize('NFC')) && <p class="note">Kirjaimen ü voi kirjoittaa myös v:nä.</p>}
       <div class="tone-rows">
         {syl.map((_, i) => (
           <div key={i} class="tone-row" role="group" aria-label={`${i + 1}. tavun tooni`}>
@@ -373,9 +483,14 @@ function Produce({ word, onAnswer }: { word: Word; onAnswer: (r: Result) => void
                 aria-pressed={tones[i] === t}
                 aria-label={TONE_NAMES[t]}
                 class={`tone t${t} ${tones[i] === t ? 'on' : ''}`}
-                onClick={() => setTones(tones.map((x, k) => (k === i ? t : x)))}
+                onClick={() => {
+                  // Kirjaimet on jo kirjoitettu: näppäimistö pois toonien tieltä.
+                  if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur()
+                  setTones(tones.map((x, k) => (k === i ? t : x)))
+                }}
               >
                 <Contour tone={t} size={28} />
+                <small>{TONE_NAMES[t]}</small>
               </button>
             ))}
           </div>
@@ -385,10 +500,22 @@ function Produce({ word, onAnswer }: { word: Word; onAnswer: (r: Result) => void
   )
 }
 
-export const Feedback = ({ ok, text }: { ok: boolean; text: string }) => (
-  <div class={`feedback ${ok ? 'ok' : 'no'}`} role="status">
-    <Panda mood={ok ? 'happy' : 'oops'} size={48} />
-    <b>{text}</b>
+const Feedback = ({ ok, text, note }: { ok: boolean; text: string; note?: preact.ComponentChildren }) => (
+  <div class={`feedback ${ok ? 'ok' : 'no'}`}>
+    <Panda mood={ok ? 'happy' : 'oops'} size={56} />
+    <div>
+      <b>{text}</b>
+      {note && <p>{note}</p>}
+    </div>
+  </div>
+)
+
+/** Harjoituksen päätös: panda, päivän leima ja bambunlehdet. */
+export const Finish = () => (
+  <div class="finish">
+    <Leaves />
+    <Panda mood="happy" size={148} />
+    <Seal />
   </div>
 )
 
@@ -401,9 +528,9 @@ function Summary({ tally, hasVoice, onExit, onMore }: { tally: Tally; hasVoice: 
   return (
     <div class="session summary">
       <div class="stage">
-        <Panda mood="happy" size={150} />
+        <Finish />
         <Bubble zh="很好!">Harjoitus valmis.</Bubble>
-        <div class="counts">
+        <div class="counts card">
           <div>
             <b>
               {tally.correct}/{tally.answered}
@@ -411,16 +538,21 @@ function Summary({ tally, hasVoice, onExit, onMore }: { tally: Tally; hasVoice: 
             ensi yrittämällä
           </div>
           <div>
-            <b>{tally.learned.length}</b> uutta sanaa
+            <b>{tally.learned.length}</b> {tally.learned.length === 1 ? 'uusi sana' : 'uutta sanaa'}
           </div>
         </div>
         {tally.missed.length > 0 && (
-          <p>
-            Nämä palaavat pian kerrattaviksi: <span lang="zh-CN">{tally.missed.join('、')}</span>
-          </p>
+          <div class="missed">
+            <p>Nämä kerrataan pian uudelleen:</p>
+            <ul lang="zh-CN">
+              {tally.missed.map((h) => (
+                <li key={h}>{h}</li>
+              ))}
+            </ul>
+          </div>
         )}
         <p class="note">{tomorrow ? `Huomenna kerrattavaa: ${tomorrow}.` : 'Huomiselle ei ole vielä kerrattavaa.'}</p>
-        {saveFailed && <p class="alert">Edistymistä ei voitu tallentaa. Tarkista, ettei Safari ole yksityisessä tilassa.</p>}
+        {saveFailed && <p class="alert" role="alert">Edistymistä ei voitu tallentaa. Tarkista, ettei Safari ole yksityisessä tilassa.</p>}
       </div>
       <footer class="actions">
         {more > 0 && (

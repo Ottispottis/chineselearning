@@ -5,11 +5,11 @@ export const SYLLABLES: Array<[syl: string, chars: string]> = [
   ['ma', '妈麻马骂'],
   ['yi', '衣姨椅意'],
   ['tang', '汤糖躺烫'],
-  ['mao', '猫毛卯帽'],
+  ['yao', '腰摇咬药'],
   ['qing', '清情请庆'],
   ['tu', '突图土兔'],
-  ['fei', '飞肥匪费'],
-  ['yu', '迂鱼雨玉'],
+  ['cai', '猜财踩菜'],
+  ['xu', '需徐许续'],
   ['wan', '弯玩晚万'],
   ['bi', '逼鼻笔必'],
   ['xi', '西习喜细'],
@@ -24,7 +24,7 @@ export const SYLLABLES: Array<[syl: string, chars: string]> = [
   ['wen', '温文稳问'],
   ['hu', '呼湖虎户'],
   ['wei', '危围伟味'],
-  ['chuang', '窗床闯创'],
+  ['tao', '掏桃讨套'],
 ]
 
 // Oikeita kaksitavuisia sanoja toonipareittain. 3+3 puuttuu tarkoituksella:

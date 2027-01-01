@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks'
-import type { CardState } from './srs'
+import { freshCard, hasListen, type CardState } from './srs'
 
 export interface DayLog {
   new: number
@@ -27,62 +27,147 @@ export const emptyState = (): State => ({
   days: {},
   toneStats: { single: matrix(), pair: matrix() },
   seenTips: [],
-  settings: { newPerDay: 8, rate: 0.85, voice: null },
+  settings: { newPerDay: 4, rate: 0.85, voice: null },
 })
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 
-/** Tarkistaa tallennetun tai tuodun datan. Heittää virheen, jos se ei kelpaa. */
-export function parseState(json: string): State {
+const isCount = (v: unknown): v is number => isNum(v) && v >= 0 && v <= 1e6
+// Vuosi 2100 riittää, ja Date-laskut pysyvät varmasti kelvollisina.
+const isTime = (v: unknown): v is number => isNum(v) && v >= 0 && v <= 4_102_444_800_000
+const clamp = (v: unknown, min: number, max: number, fallback: number) => (isNum(v) ? Math.min(max, Math.max(min, v)) : fallback)
+
+const CARD_ID = /^([^:]{1,20}):(listen|read|produce)$/
+const DAY_KEY = /^\d{4}-\d\d-\d\d$/
+
+/** Palauttaa kortin, jonka FSRS varmasti pystyy käsittelemään, tai null. */
+function parseCard(v: unknown): CardState | null {
+  if (!isObj(v) || !isTime(v.due) || !isCount(v.reps)) return null
+  if (v.reps === 0) return freshCard(v.due)
+  const { due, reps, stability, difficulty, lapses, state, last_review } = v
+  if (!isTime(last_review) || !isCount(lapses) || !isNum(stability) || !isNum(difficulty)) return null
+  // Näiden rajojen ulkopuolella FSRS heittää virheen tai laskee NaN:n.
+  if (stability < 0.001 || stability > 36_500 || difficulty < 1 || difficulty > 10) return null
+  if (state !== 1 && state !== 2 && state !== 3) return null
+  return {
+    due,
+    stability,
+    difficulty,
+    elapsed_days: isCount(v.elapsed_days) ? v.elapsed_days : 0,
+    scheduled_days: isCount(v.scheduled_days) ? v.scheduled_days : 0,
+    learning_steps: isCount(v.learning_steps) ? v.learning_steps : 0,
+    reps,
+    lapses,
+    state,
+    last_review,
+  }
+}
+
+function parseDay(v: unknown): DayLog | null {
+  if (!isObj(v)) return null
+  const { new: fresh = 0, reviews = 0, correct = 0, tones = 0 } = v
+  return isCount(fresh) && isCount(reviews) && isCount(correct) && isCount(tones) ? { new: fresh, reviews, correct, tones } : null
+}
+
+const isMatrix = (m: unknown): m is number[][] =>
+  Array.isArray(m) && m.length === 5 && m.every((r) => Array.isArray(r) && r.length === 5 && r.every(isCount))
+
+const fail = (problem: string): void => {
+  throw new Error(problem)
+}
+
+/**
+ * Tarkistaa tallennetun tai tuodun datan. Oletuksena heittää virheen pienestäkin
+ * viasta, jotta tuonti ei hukkaa mitään huomaamatta. Jos onProblem on annettu,
+ * vialliset kohdat ilmoitetaan sille ja ohitetaan, ja loput pelastetaan.
+ */
+export function parseState(json: string, onProblem: (problem: string) => void = fail): State {
   const raw: unknown = JSON.parse(json)
   if (!isObj(raw) || raw.version !== 1 || !isObj(raw.cards) || !isObj(raw.days)) throw new Error('Tuntematon tiedosto')
   const base = emptyState()
-  for (const [id, c] of Object.entries(raw.cards)) {
-    if (!isObj(c) || ![c.due, c.stability, c.difficulty, c.reps, c.lapses, c.state].every(isNum))
-      throw new Error(`Viallinen kortti: ${id}`)
-    base.cards[id] = c as unknown as CardState
+
+  // Tuntemattomat sanat säilytetään: sana voi palata sanastoon myöhemmin.
+  const words = new Set<string>()
+  for (const [id, v] of Object.entries(raw.cards)) {
+    const word = CARD_ID.exec(id)?.[1]
+    const card = parseCard(v)
+    if (word) words.add(word)
+    if (word && card) base.cards[id] = card
+    else onProblem(`Viallinen kortti: ${id}`)
   }
-  for (const [k, d] of Object.entries(raw.days)) {
-    if (!isObj(d)) continue
-    const n = (v: unknown) => (isNum(v) ? v : 0)
-    base.days[k] = { new: n(d.new), reviews: n(d.reviews), correct: n(d.correct), tones: n(d.tones) }
+  // Ilman ymmärtämiskortteja sana jäisi jumiin.
+  for (const word of words) for (const skill of hasListen(word) ? ['listen', 'read'] : ['read']) base.cards[`${word}:${skill}`] ??= freshCard(Date.now())
+
+  for (const [key, v] of Object.entries(raw.days)) {
+    const day = parseDay(v)
+    if (DAY_KEY.test(key) && day) base.days[key] = day
+    else onProblem(`Viallinen päivä: ${key}`)
   }
-  const okMatrix = (m: unknown): m is number[][] =>
-    Array.isArray(m) && m.length === 5 && m.every((r) => Array.isArray(r) && r.length === 5 && r.every(isNum))
-  if (isObj(raw.toneStats)) {
-    if (okMatrix(raw.toneStats.single)) base.toneStats.single = raw.toneStats.single
-    if (okMatrix(raw.toneStats.pair)) base.toneStats.pair = raw.toneStats.pair
+
+  if (raw.toneStats !== undefined) {
+    const t = isObj(raw.toneStats) ? raw.toneStats : {}
+    for (const mode of ['single', 'pair'] as const) {
+      const m = t[mode]
+      if (isMatrix(m)) base.toneStats[mode] = m
+      else onProblem(`Viallinen toonitilasto: ${mode}`)
+    }
   }
-  if (Array.isArray(raw.seenTips)) base.seenTips = raw.seenTips.filter(isNum)
+
+  // Asetukset ja nähdyt vinkit eivät ole edistymistä: kelvoton arvo korvataan hiljaa.
+  if (Array.isArray(raw.seenTips)) base.seenTips = [...new Set(raw.seenTips.filter((t) => isCount(t) && Number.isInteger(t)))]
   if (isObj(raw.settings)) {
-    const s = raw.settings
-    if (isNum(s.newPerDay)) base.settings.newPerDay = s.newPerDay
-    if (isNum(s.rate)) base.settings.rate = s.rate
-    if (typeof s.voice === 'string') base.settings.voice = s.voice
+    const { newPerDay, rate, voice } = raw.settings
+    base.settings.newPerDay = Math.round(clamp(newPerDay, 0, 30, base.settings.newPerDay))
+    base.settings.rate = clamp(rate, 0.5, 1.5, base.settings.rate)
+    if (typeof voice === 'string') base.settings.voice = voice
   }
   return base
 }
 
-function load(): State {
-  let json: string | null = null
-  try {
-    json = localStorage.getItem(KEY)
-    return json ? parseState(json) : emptyState()
-  } catch (err) {
-    console.error('Tallennuksen luku epäonnistui', err)
-    // Ei ylikirjoiteta rikkinäistä tallennusta ilman kopiota.
-    try {
-      if (json) localStorage.setItem(`${KEY}.rikki`, json)
-    } catch {
-      /* tallennustila ei ole käytettävissä */
-    }
-    return emptyState()
-  }
+/** Viimeksi luettu tai kirjoitettu tallennus. Jos levyllä on muuta, toinen välilehti on ehtinyt väliin. */
+let saved: string | null = null
+export let saveFailed = false
+/** Viallisesta tallennuksesta ei saatu kaikkea talteen. Alkuperäinen on kopiona avaimessa kiinaa.v1.rikki. */
+export let loadProblem: string | null = null
+
+/** Viallinen tallennus, jota ei ole vielä kopioitu talteen. Sen päälle ei kirjoiteta ennen kopiointia. */
+let broken: string | null = null
+
+/** Heittää virheen, jos kopio ei mahdu. Aiempaa kopiota ei hävitetä. */
+function keepBroken() {
+  if (broken === null) return
+  const old = localStorage.getItem(`${KEY}.rikki`)
+  if (old !== broken) localStorage.setItem(old === null ? `${KEY}.rikki` : `${KEY}.rikki.${Date.now()}`, broken)
+  broken = null
 }
 
-let state = load()
-export let saveFailed = false
+function load(): State {
+  const json = localStorage.getItem(KEY)
+  saved = json
+  if (json === null) return emptyState()
+  const problems: string[] = []
+  let next = emptyState()
+  try {
+    next = parseState(json, (p) => problems.push(p))
+  } catch (err) {
+    problems.push(String(err))
+  }
+  if (problems.length) {
+    broken = json
+    loadProblem = problems.join('; ')
+    console.error('Tallennuksessa oli vikaa', problems)
+  }
+  return next
+}
+
+let state = emptyState()
+try {
+  state = load()
+} catch (err) {
+  saveFailed = true
+  console.error('Tallennustila ei ole käytettävissä', err)
+}
 const listeners = new Set<() => void>()
 
 export const getState = () => state
@@ -90,7 +175,10 @@ export const getState = () => state
 export function setState(next: State) {
   state = next
   try {
-    localStorage.setItem(KEY, JSON.stringify(state))
+    keepBroken()
+    const json = JSON.stringify(state)
+    localStorage.setItem(KEY, json)
+    saved = json
     saveFailed = false
   } catch (err) {
     saveFailed = true
@@ -99,7 +187,30 @@ export function setState(next: State) {
   listeners.forEach((l) => l())
 }
 
-export const update = (fn: (s: State) => State) => setState(fn(state))
+/** Ottaa käyttöön toisen välilehden tallentaman tilan. Tyhjennettyä tai vierasta ei oteta. */
+function syncTabs(): boolean {
+  let json: string | null = null
+  try {
+    json = localStorage.getItem(KEY)
+    if (json === null || json === saved) return false
+    state = parseState(json)
+    saved = json
+    return true
+  } catch {
+    // Esim. uudemman sovellusversion tallennus: kopioidaan ennen kuin kirjoitetaan päälle.
+    if (json !== null) broken = json
+    return false
+  }
+}
+
+export const update = (fn: (s: State) => State) => {
+  syncTabs()
+  setState(fn(state))
+}
+
+globalThis.addEventListener?.('storage', () => {
+  if (syncTabs()) listeners.forEach((l) => l())
+})
 
 export function useStore(): State {
   const [, tick] = useState(0)

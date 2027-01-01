@@ -48,8 +48,9 @@ export function nextTrial(s: State, mode: ToneMode, previous?: string, rand = Ma
 export function recordTones(s: State, mode: ToneMode, actual: Tone[], given: Tone[], now: number): State {
   const m = s.toneStats[mode].map((r) => [...r])
   actual.forEach((t, i) => {
-    // Vanhat virheet haalistuvat, jotta tilasto kertoo nykytason.
-    if (rowTotal(m[t]) >= 40) m[t] = m[t].map((n) => n / 2)
+    // Vanhat virheet haalistuvat, jotta tilasto kertoo nykytason. Yhdellä
+    // kierroksella tulee noin kolme kuuntelua toonia kohti.
+    if (rowTotal(m[t]) >= 20) m[t] = m[t].map((n) => n / 2)
     m[t][given[i]]++
   })
   const log = dayLog(s, now)

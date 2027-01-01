@@ -1,1 +1,47 @@
-# chineselearning
+# Kiinaa pandan kanssa
+
+Suomenkielinen sovellus mandariinikiinan alkeisiin: sanasto, hajautettu kertaus, kuuntelu, toonikorva ja lyhyet kielioppivinkit. Se toimii iPhonen Koti-valikosta kuin tavallinen sovellus, myös ilman verkkoa. Tiliä ei tarvita, eikä edistyminen lähde laitteesta.
+
+## Julkaiseminen GitHub Pagesiin
+
+1. Tee reposta julkinen: **Settings → General → Danger Zone → Change visibility**. Ilmaistilillä Pages toimii vain julkisessa repossa. Silloin kuka tahansa näkee koodin, mutta ei kenenkään edistymistä.
+2. Avaa **Settings → Pages** ja valitse kohtaan **Source** vaihtoehto **GitHub Actions**.
+3. Yhdistä muutokset `main`-haaraan. Testit, koonti ja julkaisu käynnistyvät itsestään (**Actions**-välilehti). Jos ajo ehti epäonnistua ennen kohtia 1 ja 2, käynnistä se uudelleen painikkeella **Run workflow**.
+
+Sovelluksen osoite on `https://<käyttäjä>.github.io/<repo>/`. Uusi versio tulee käyttöön, kun sovelluksen avaa seuraavan kerran verkossa. Hitaalla yhteydellä se voi vaatia toisen avauksen.
+
+## Lisääminen iPhoneen
+
+Tee tämä **ennen ensimmäistä harjoitusta**:
+
+1. Avaa osoite Safarissa.
+2. Paina Jaa-painiketta ja valitse **Lisää Koti-valikkoon**.
+3. Avaa sovellus kuvakkeesta kerran verkossa. Sen jälkeen se toimii myös ilman verkkoa.
+
+Safari voi poistaa sivuston tiedot, jos sivulla ei käy viikkoon. Koti-valikkoon lisättyä sovellusta tämä ei koske. Sillä on myös oma tallennustilansa, joten Safarissa kertynyt edistyminen ei siirry mukana itsestään.
+
+Puhe tulee puhelimen omista kiinan äänistä. Jos ääntä ei kuulu, katso ohje Minä-välilehdeltä ja tarkista puhelimen äänettömyyskytkin.
+
+## Varmuuskopiot
+
+Edistyminen on vain puhelimessa. Jos poistat sovelluksen Koti-valikosta, myös edistyminen poistuu. Tallenna kopio silloin tällöin **Minä**-välilehdellä (**Tallenna kopio**), esimerkiksi Tiedostot-sovellukseen. Kopion saa takaisin kohdasta **Palauta kopio**, myös toisessa laitteessa. Palautus korvaa laitteen nykyisen edistymisen.
+
+## Kehittäminen
+
+Tarvitset Node.js 22:n.
+
+```sh
+npm ci
+npm run dev                       # kehityspalvelin
+npm test                          # testit
+npm run build && npm run preview  # julkaisuversio ja offline-tuki
+```
+
+- `src/content/`: sanasto, esimerkkilauseet ja tooniaineisto
+- `src/lib/`: kertausaikataulu, pinyin, puhe ja tallennus
+- `src/ui/`: näkymät
+- `src/sw.js` ja `vite.config.ts`: offline-tuki
+
+**Esimerkkilauseiden sääntö:** lauseessa saa olla vain opeteltava sana ja sanoja, jotka on opetettu jo ennen sitä. Sanat erotetaan `ex`-kentässä välilyönneillä. Sanojen järjestys sanastossa on siis opetusjärjestys. Testit tarkistavat säännön ja vertaavat pinyinin riippumattomaan sanakirjaan.
+
+Edistyminen tallennetaan kiinankielisen sanan mukaan. Jos muutat sanan merkkejä, sen kertaus alkaa alusta.

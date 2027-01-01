@@ -24,27 +24,47 @@ export function withTone(syl: string, tone: Tone): string {
   return (syl.slice(0, i + 1) + mark + syl.slice(i + 1)).normalize('NFC')
 }
 
-/** Kirjaimet ilman tooneja, välejä ja numeroita; ü = v. */
+/**
+ * Kirjaimet ilman tooneja, välejä ja numeroita; ü = v = u:. Kaikki tarkkeet
+ * paitsi ü:n pisteet poistetaan, koska ǎ kirjoitetaan usein myös ă.
+ */
 export function normalizeLetters(input: string): string {
-  return stripTone(input.toLowerCase())
+  return input
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u0307\u0309-\u036f]/g, '')
+    .normalize('NFC')
     .replace(/u:|ü/g, 'v')
     .replace(/[^a-z]/g, '')
+    .replace(/([jqxy])v/g, '$1u') // näiden jälkeen u äännetään ü:nä, joten qü on sama kuin qu
 }
 
 export const lettersMatch = (pinyin: string, input: string) => normalizeLetters(pinyin) === normalizeLetters(input)
 
+/** Miten 不 tai 一 äännetään, kun seuraavan tavun tooni on next (null = ei seuraavaa). */
+function sandhi(ch: string, next: Tone | null): Tone | null {
+  if (ch === '不') return next === 4 ? 2 : 4
+  if (ch === '一') return next === null ? 1 : next === 4 ? 2 : 4
+  return null
+}
+
+/** Tavut, jotka sanakirjan täyden toonin lisäksi äännetään yleisesti kevyinä: 知道 on zhī dào tai zhī dao. */
+const lightToo = (hanzi: string, index: number) => hanzi[index] === '个' || (hanzi === '知道' && index === 1)
+
 /**
  * Hyväksytäänkö tavulle annettu tooni? Sanakirjamuodon lisäksi kelpaa muoto,
  * joka oikeasti kuullaan: 3+3 -> 2+3, ja 不/一 vaihtelevat seuraavan mukaan.
+ * Kolmen kolmosen sanassa kelpaavat siis sekä 2+2+3 että 3+2+3.
+ * 哪儿 on yksi tavu mutta kaksi merkkiä; 儿 on lopussa, joten indeksit täsmäävät.
  */
 export function toneAccepted(hanzi: string, pinyin: string, index: number, given: Tone): boolean {
   const tones = syllables(pinyin).map(toneOf)
-  if (given === tones[index]) return true
-  if (tones[index] === 3 && tones[index + 1] === 3 && given === 2) return true
+  if (given === tones[index] || (given === 0 && lightToo(hanzi, index))) return true
+  const next = tones[index + 1] ?? null
+  if (tones[index] === 3 && next === 3 && given === 2) return true
   const ch = hanzi[index]
-  if (ch === '不' && given === 4) return true
-  if (ch === '一' && hanzi.length > 1 && given === 1) return true
-  return false
+  const heard = sandhi(ch, next)
+  return heard !== null && (given === heard || given === (ch === '不' ? 4 : 1))
 }
 
 const PUNCT = /^[，。？！、]$/
@@ -55,11 +75,14 @@ export function sentencePinyin(ex: string, lookup: (hanzi: string) => string | u
   const parts = tokens.map((t) => (PUNCT.test(t) ? t : (lookup(t) ?? '?')))
   let out = ''
   tokens.forEach((t, i) => {
-    let p = parts[i].replace(/ /g, '')
+    // Heittomerkki erottaa vokaalilla alkavan tavun: tiān'ān.
+    let p = parts[i].replace(/ (?=[aeoāáǎàēéěèōóǒò])/g, "'").replace(/ /g, '')
     const next = parts[i + 1]
-    const nextTone = next && !PUNCT.test(next) ? toneOf(syllables(next)[0]) : null
-    if (t === '不' && nextTone === 4) p = 'bú'
-    if (t === '一' && nextTone !== null) p = nextTone === 4 ? 'yí' : 'yì'
+    const nextTone = next && next !== '?' && !PUNCT.test(next) ? toneOf(syllables(next)[0]) : null
+    // 一月 (tammikuu) on järjestysluku, joten tooni säilyy.
+    const ordinal = t === '一' && /^[月号]/.test(tokens[i + 1] ?? '')
+    const heard = ordinal ? null : sandhi(t, nextTone)
+    if (heard !== null) p = withTone(t === '不' ? 'bu' : 'yi', heard)
     if (PUNCT.test(t)) out += { '，': ',', '。': '.', '？': '?', '！': '!', '、': ',' }[t]
     else out += (out ? ' ' : '') + p
   })

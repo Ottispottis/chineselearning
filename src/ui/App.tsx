@@ -33,7 +33,7 @@ export function App() {
         {tab === 'settings' && <Settings />}
       </main>
       {mode === 'tabs' && (
-        <nav class="tabs">
+        <nav class="tabs" aria-label="Päävalikko">
           {TABS.map(([id, zh, fi]) => (
             <button key={id} type="button" class={tab === id ? 'on' : ''} aria-current={tab === id ? 'page' : undefined} onClick={() => go(id)}>
               <span lang="zh-CN" aria-hidden="true">
