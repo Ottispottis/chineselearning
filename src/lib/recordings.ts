@@ -1,38 +1,89 @@
-import packUrl from '../assets/aanet.bin?url'
 import { RECORDINGS, SYNTHETIC } from '../content/recordings'
 
-// Äidinkielisten puhujien äänitteet. Kaikki ovat yhdessä tiedostossa, joka tallentuu
-// sovelluksen mukana offline-käyttöön. Lähde ja lisenssi: README ja Minä-välilehti.
+// Äidinkielisten puhujien äänitteet ja puhesynteesi. Äänet ovat paketeissa: 0 on Toonikorva,
+// muut teemoja järjestyksessä. Ensimmäiset asentuvat sovelluksen mukana, loput haetaan
+// taustalla ja service worker tallentaa ne offline-käyttöön. Lähde ja lisenssi: README ja Minä-välilehti.
 
 // Tavallinen audio-elementti eikä Web Audio, koska se kuuluu iPhonella myös äänettömällä.
 // Sama elementti käytetään aina uudelleen: iOS:n lupa soittaa itsestään on elementtikohtainen.
 const player: HTMLAudioElement | undefined = typeof Audio === 'undefined' ? undefined : new Audio()
 
-let pack: Blob | undefined
-let loading: Promise<void> | undefined
-let failed = false
+interface Pack {
+  url: string
+  blob?: Blob
+  loading?: Promise<void>
+  failed: boolean
+}
+
+const files = import.meta.glob<string>('../assets/aanet-*.bin', { query: '?url', import: 'default', eager: true })
+const packs: Pack[] = Object.keys(files).map((_, i) => ({ url: files[`../assets/aanet-${i}.bin`], failed: false }))
+const packOf = (key: string): Pack | undefined => (Object.hasOwn(RECORDINGS, key) ? packs[RECORDINGS[key][0][0]] : undefined)
+
 const listeners = new Set<() => void>()
 const urls = new Map<string, string>()
 
-function load(): Promise<void> {
-  loading ??= fetch(packUrl)
+function load(p: Pack): Promise<void> {
+  p.loading ??= fetch(p.url)
     .then(async (r) => {
       if (!r.ok) throw new Error(`Äänipaketti: ${r.status}`)
-      pack = await r.blob()
-      failed = false
+      p.blob = await r.blob()
+      p.failed = false
     })
     .catch((err) => {
-      failed = true
-      loading = undefined // seuraava harjoitus yrittää uudelleen
+      p.failed = true
+      p.loading = undefined // seuraava harjoitus yrittää uudelleen
       throw err
     })
     .finally(() => listeners.forEach((l) => l()))
-  return loading
+  return p.loading
 }
-if (player) load().catch((err) => console.warn('Äänitteitä ei saatu ladattua', err))
+
+const workers = globalThis.navigator?.serviceWorker
+/** Näin monta pakettia asentuu sovelluksen mukana (sama luku: vite.config.ts). */
+const INSTALLED = 2
+
+/** Ensimmäisellä käynnillä odotetaan hetki service workeria, jotta se tallentaa paketit samasta latauksesta. */
+const controlled = () =>
+  !import.meta.env.PROD || !workers || workers.controller
+    ? undefined
+    : new Promise<void>((done) => {
+        workers.addEventListener('controllerchange', () => done(), { once: true })
+        setTimeout(done, 15_000)
+      })
+
+let filling = false
+let again = false
+
+/** Hakee puuttuvat paketit yksi kerrallaan, jotta juuri tarvittava ehtii hitaallakin yhteydellä ensin. */
+async function loadAll() {
+  again = true
+  if (filling) return
+  filling = true
+  while (again) {
+    again = false // uusi pyyntö kesken kierroksen: myös sillä kierroksella epäonnistuneita yritetään vielä
+    for (const [i, p] of packs.entries()) {
+      if (i === INSTALLED) await controlled()
+      if (!p.blob) await load(p).catch((err) => console.warn('Äänitteitä ei saatu ladattua', err))
+    }
+  }
+  filling = false
+}
+
+if (player) {
+  void loadAll()
+  globalThis.addEventListener?.('online', () => void loadAll())
+  // Ensimmäisellä käynnillä ja päivityksessä sivu ehtii hakea paketteja ennen kuin uusi service
+  // worker ottaa sivun hoitoonsa. Pyydetään sitä tallentamaan nekin, jotka menivät sen ohi.
+  const store = () => workers?.controller?.postMessage('tallenna-aanet')
+  workers?.addEventListener?.('controllerchange', store)
+  store()
+}
 
 /** Onko sanalle tai tavulle (ma1) äänite, joka on ladattu tai latautumassa? */
-export const hasRecording = (key: string) => !!player && !failed && Object.hasOwn(RECORDINGS, key)
+export const hasRecording = (key: string) => {
+  const p = packOf(key)
+  return !!player && !!p && !p.failed
+}
 
 /** Tekoäänellä tehty lause tai sana, josta ei ole ihmisen äänitettä. */
 export const isSynthetic = (key: string) => SYNTHETIC.has(key)
@@ -44,10 +95,18 @@ export function onRecordingsChange(l: () => void): () => void {
 
 function url(key: string, speaker: number): string {
   const takes = RECORDINGS[key]
-  const [start, length] = takes[speaker % takes.length]
-  const id = `${start}`
-  if (!urls.has(id)) urls.set(id, URL.createObjectURL(pack!.slice(start, start + length, 'audio/mpeg')))
+  const [pack, start, length] = takes[speaker % takes.length]
+  const id = `${pack}:${start}`
+  if (!urls.has(id)) urls.set(id, URL.createObjectURL(packs[pack].blob!.slice(start, start + length, 'audio/mpeg')))
   return urls.get(id)!
+}
+
+/** Näin kauan odotetaan pakettia, joka on vielä tulossa. Sitten puhuu puhelin. */
+const PATIENCE = 4000
+const inTime = (work: Promise<void>) => {
+  let timer: ReturnType<typeof setTimeout>
+  const late = new Promise<never>((_, fail) => (timer = setTimeout(() => fail(new Error('Äänipaketti ei ehtinyt ajoissa')), PATIENCE)))
+  return Promise.race([work, late]).finally(() => clearTimeout(timer))
 }
 
 let turn = 0
@@ -62,8 +121,10 @@ export async function playRecording(key: string, opts: { speaker?: number; rate?
   stopRecording()
   const mine = turn
   try {
+    const pack = packOf(key)
+    if (!pack) throw new Error(`Ei äänitettä: ${key}`)
     // Valmiista paketista soitetaan heti, jotta toisto alkaa suoraan napautuksesta.
-    if (!pack) await load()
+    if (!pack.blob) await inTime(load(pack))
     if (mine !== turn) return
     player!.src = url(key, opts.speaker ?? 0)
     player!.preservesPitch = true // hidastus ei saa muuttaa säveltä
@@ -103,7 +164,7 @@ let unlocked = false
 /** Kutsu suoraan napautuksen käsittelijästä. */
 export function unlockRecordings() {
   if (!player) return
-  if (!pack) load().catch(() => {})
+  void loadAll()
   if (unlocked) return
   unlocked = true
   player.src = silence()

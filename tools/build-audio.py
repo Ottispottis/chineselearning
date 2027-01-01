@@ -1,4 +1,4 @@
-"""Rakentaa äänipaketin src/assets/aanet.bin ja hakemiston src/content/recordings.ts.
+"""Rakentaa äänipaketit src/assets/aanet-*.bin ja hakemiston src/content/recordings.ts.
 
 Lähde: https://github.com/hugolpz/audio-cmn (CC BY-SA 4.0), puhujat Yue Tan ja Chen Wang.
 Käyttö:  git clone --depth 1 https://github.com/hugolpz/audio-cmn <kansio>
@@ -7,17 +7,31 @@ Käyttö:  git clone --depth 1 https://github.com/hugolpz/audio-cmn <kansio>
 
 Äänitteistä leikataan hiljaisuus ja tasataan voimakkuus. Näytteenottotaajuutta ei
 muuteta ja pakkaus on kevyt, jotta laatu ei heikkene. Jos lisäät sanoja, kuuntele
-niiden äänitteet: kokoelmassa on muutama väärällä toonilla luettu merkki (ks. SKIP).
+niiden äänitteet: kokoelmassa on muutama väärällä toonilla luettu merkki (ks. SKIP),
+ja monilukuinen merkki voi olla luettu toisin kuin meillä (ks. FROM_SYLLABLE ja SKIP).
+
+Äänet on jaettu paketteihin teemoittain (ks. PACKS), jotta sovellus asentuu nopeasti ja
+yhden teeman muutos ei pakota lataamaan muita uudelleen. Paketit ovat aina samat, kun
+lähteet ja ffmpeg ovat samat: nimi julkaisussa tulee sisällön tiivisteestä.
 """
-import json, os, subprocess, sys
+import glob, json, os, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 
 SRC = sys.argv[1]
 # Äänite on väärä tai toonista epäselvä (mitattu sävelkulusta).
-SKIP = {'掏'}
+SKIP = {
+    '掏',
+    '休息',  # jälkimmäinen tavu luettu korkeana ykköstoonina (xiū xī), vaikka se on kevyt
+}
+# Nämä kuullaan vain lauseissa (srs.ts: NO_LISTEN). Kokoelmassa 过 on guò, 得 dé ja 只 zhǐ.
+IN_SENTENCES = {'呢', '过', '得', '只'}
 # Sanat, joiden äänite luetaan toisin kuin meillä opetetaan -> käytetään tavun äänitettä.
 FROM_SYLLABLE = {'谁': 'shei2'}
+# Paketit: 0 on Toonikorva (myös sanat, jotka ovat sen pareina), muut teemojen sanat ja lauseet.
+# Ensimmäiset kaksi asentuvat sovelluksen mukana (vite.config.ts), loput haetaan taustalla.
+# Uudet teemat kuuluvat uuteen pakettiin: silloin vanhoja ei tarvitse ladata uudelleen.
+PACKS = [range(0, 5), range(5, 10), range(10, 13), range(13, 17), range(17, 20)]
 # Toonikorvan toinen puhuja: merkki, jolla on sama lukutapa, jos omaa merkkiä ei ole äänitetty.
 STAND_IN = json.load(open(os.path.join(os.path.dirname(__file__), 'stand-ins.json'), encoding='utf8'))
 
@@ -27,7 +41,7 @@ const s = await createServer({ server: { middlewareMode: true }, logLevel: 'erro
 const { WORDS } = await s.ssrLoadModule('/src/content/vocab.ts')
 const { SYLLABLES, PAIRS } = await s.ssrLoadModule('/src/content/tones.ts')
 const { hasListen } = await s.ssrLoadModule('/src/lib/srs.ts')
-console.log(JSON.stringify({ words: WORDS.filter((w) => hasListen(w.id)).map((w) => w.hanzi), syl: SYLLABLES, pairs: PAIRS.map((p) => p[0]) }))
+console.log(JSON.stringify({words: WORDS.filter((w) => hasListen(w.id)).map((w) => w.hanzi), units: WORDS.flatMap((w) => [[w.hanzi, w.unit], [(w.ex ?? '').replace(/ /g, ''), w.unit]]), syl: SYLLABLES, pairs: PAIRS.map((p) => p[0]) }))
 await s.close()
 """
 content = json.loads(subprocess.check_output(['node', '--input-type=module', '-e', DUMP]))
@@ -36,8 +50,9 @@ syl_file = lambda s: f"{SRC}/64k/syllabs/cmn-{s.replace('ü', 'v')}.mp3"
 
 clips, missing = {}, []
 for h in dict.fromkeys(content['words'] + content['pairs']):
+    if h in IN_SENTENCES: continue
     f = syl_file(FROM_SYLLABLE[h]) if h in FROM_SYLLABLE else word_file(h)
-    if os.path.exists(f): clips[h] = [f]
+    if h not in SKIP and os.path.exists(f): clips[h] = [f]
     else: missing.append(h)
 for syl, chars in content['syl']:
     for i, ch in enumerate(chars, 1):
@@ -74,20 +89,33 @@ if len(sys.argv) > 2:
             synthetic.append(text)
     missing = [h for h in missing if h not in clips]
 
+unit_of = {}
+for key, unit in content['units']: unit_of.setdefault(key, unit)
+tone_keys = set(content['pairs']) | {f'{syl}{t}' for syl, _ in content['syl'] for t in range(1, 5)}
+unused = [k for k in clips if k not in tone_keys and k not in unit_of]
+for k in unused: del clips[k]  # lause, jota ei enää ole sanastossa
+pack_of = lambda k: 0 if k in tone_keys else next(i for i, units in enumerate(PACKS, 1) if unit_of[k] in units)
+clips = dict(sorted(clips.items(), key=lambda kv: (pack_of(kv[0]), 0 if kv[0] in tone_keys else unit_of[kv[0]])))
+
 files = list(dict.fromkeys(f for fs in clips.values() for f in fs))
-with ThreadPoolExecutor(4) as ex: data = dict(zip(files, ex.map(process, files)))
-pack, at = bytearray(), {}
-for f in files:
-    at[f] = [len(pack), len(data[f])]
-    pack += data[f]
+with ThreadPoolExecutor(int(os.environ.get('THREADS', 4))) as ex: data = dict(zip(files, ex.map(process, files)))
+packs, at = [bytearray() for _ in range(len(PACKS) + 1)], {}
+for k, fs in clips.items():
+    for f in fs:
+        if f in at: continue
+        n = pack_of(k)
+        at[f] = [n, len(packs[n]), len(data[f])]
+        packs[n] += data[f]
 os.makedirs('src/assets', exist_ok=True)
-open('src/assets/aanet.bin', 'wb').write(pack)
+for old in glob.glob('src/assets/aanet*.bin'): os.remove(old)
+for i, p in enumerate(packs): open(f'src/assets/aanet-{i}.bin', 'wb').write(p)
 rows = ''.join(f"  {json.dumps(k, ensure_ascii=False)}: {json.dumps([at[f] for f in fs], separators=(',', ':'))},\n" for k, fs in clips.items())
+synthetic = [k for k in clips if k in set(synthetic)]
 open('src/content/recordings.ts', 'w', encoding='utf8').write(
     '// Luotu: tools/build-audio.py. Älä muokkaa käsin.\n'
-    '// Avain on sana (今天) tai tavu ja tooni (ma1). Arvo: [alku, pituus] tavuina tiedostossa\n'
-    '// src/assets/aanet.bin, yksi jokaista puhujaa kohti.\n'
-    'export const RECORDINGS: Record<string, Array<[start: number, length: number]>> = {\n' + rows + '}\n\n'
+    '// Avain on sana (今天) tai tavu ja tooni (ma1). Arvo: [paketti, alku, pituus], yksi jokaista\n'
+    '// puhujaa kohti. Paketti 2 on tiedosto src/assets/aanet-2.bin, alku ja pituus ovat tavuja.\n'
+    'export const RECORDINGS: Record<string, Array<[pack: number, start: number, length: number]>> = {\n' + rows + '}\n\n'
     '/** Nämä ovat puhesynteesiä, muut ihmisten äänitteitä. */\n'
     f'export const SYNTHETIC = new Set<string>({json.dumps(synthetic, ensure_ascii=False)})\n')
-print(len(clips), 'avainta,', len(files), 'äänitettä,', len(pack) // 1024, 'kt. Ilman äänitettä:', ' '.join(missing))
+print(len(clips), 'avainta,', len(files), 'äänitettä,', ' + '.join(str(len(p) // 1024) for p in packs), 'kt. Ilman äänitettä:', ' '.join(missing))

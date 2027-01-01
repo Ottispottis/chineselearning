@@ -41,7 +41,8 @@ export function ownLines(shapes: Array<Shape | null>, model: Array<Line | null>)
 }
 
 const W = 320
-const H = 120
+/** Korkealla näytöllä kuvalle on enemmän tilaa. */
+const H = (globalThis.innerHeight ?? 0) > 760 ? 168 : 120
 const EDGE = 14
 
 /** Pehmeä viiva pisteiden kautta. */

@@ -3,6 +3,13 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { join } from 'node:path'
 
+/** Äänipaketit, jotka asentuvat sovelluksen mukana: Toonikorva ja ensimmäiset teemat. Loput haetaan taustalla. */
+const PACK = /^assets\/aanet-(\d+)-[^/]+\.bin$/
+const INSTALLED = 2 // sama luku: src/lib/recordings.ts
+
+/** Puhemalli on iso ja haetaan vasta, kun puhumista harjoitellaan. Se tallentuu omaan välimuistiinsa (src/lib/listener.ts). */
+const ON_DEMAND = /^assets\/tavut-[^/]+\.bin$/
+
 /** Tuottaa service workerin, joka tallentaa koko sovelluksen offline-käyttöön. */
 function offline(): Plugin {
   let root = ''
@@ -30,11 +37,15 @@ function offline(): Plugin {
         const html = contents.get('index.html')
         if (!html) this.error('index.html puuttuu, joten offline-tukea ei voi rakentaa')
         const code = readFileSync(join(root, 'src/sw.js'), 'utf8')
-        const files = [...contents.keys()].filter((f) => f !== 'index.html').sort()
+        const names = [...contents.keys()].filter((f) => f !== 'index.html').sort()
+        const files = names.filter((f) => !PACK.test(f) && !ON_DEMAND.test(f))
+        const number = (f: string) => Number(PACK.exec(f)![1])
+        const packs = names.filter((f) => PACK.test(f)).sort((a, b) => number(a) - number(b))
+        if (packs.length <= INSTALLED) this.error('Äänipaketteja puuttuu: onko src/assets/aanet-*.bin nimetty toisin?')
         const hash = createHash('sha256').update(code)
-        for (const f of [...files, 'index.html']) hash.update(f).update(contents.get(f)!)
+        for (const f of [...names, 'index.html']) hash.update(f).update(contents.get(f)!)
 
-        const constants = { VERSION: hash.digest('hex').slice(0, 12), FILES: files, HTML: String(html) }
+        const constants = { VERSION: hash.digest('hex').slice(0, 12), FILES: files, PACKS: { installed: packs.filter((f) => number(f) < INSTALLED), later: packs.filter((f) => number(f) >= INSTALLED) }, HTML: String(html) }
         const head = Object.entries(constants).map(([k, v]) => `const ${k} = ${JSON.stringify(v)}\n`)
         this.emitFile({ type: 'asset', fileName: 'sw.js', source: head.join('') + code })
       },

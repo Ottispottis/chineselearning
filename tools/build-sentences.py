@@ -1,25 +1,33 @@
 """Tekee puhesynteesillä esimerkkilauseet ja ne sanat, joista ei ole ihmisen äänitettä.
 
 Käyttö:  python3 tools/build-sentences.py <malli> <vokooderi> <tunnistin> <tuloskansio>
-         (pip install sherpa-onnx pypinyin soundfile numpy; aja ensin build-audio.py)
+         (pip install sherpa-onnx onnx pypinyin soundfile numpy; aja ensin build-audio.py)
 Mallit:  https://github.com/k2-fsa/sherpa-onnx/releases
          matcha-icefall-zh-baker, vocos-22khz-univ.onnx, sense-voice (zh, int8)
 
 Mallin opetusaineisto (Baker/DataBaker) on vain ei-kaupalliseen käyttöön.
 
 Malli saa jokaisen tavun toonin suoraan meidän pinyinistämme, joten se ei voi arvata
-lukutapaa väärin. Puheentunnistin tarkistaa tuloksen: jos se kuulee muuta kuin piti,
-kokeillaan seuraavaa muotoa, ja lopulta lause jätetään puhelimen äänelle.
+lukutapaa väärin. Kevyet tavut (朋友 péng you) ja 谁 shéi puuttuivat mallin opetusaineistosta,
+joten niiden upotukset lasketaan muista tavuista (ks. teach). Puheentunnistin tarkistaa tuloksen: jos se kuulee muuta kuin piti,
+kokeillaan seuraavaa muotoa ja nopeutta, ja lopulta lause jätetään puhelimen äänelle.
+Valmiita tiedostoja ei tehdä uudelleen: poista tiedosto, jos haluat siitä uuden.
 """
 import json, os, re, subprocess, sys, tempfile, unicodedata
-import numpy as np, sherpa_onnx, soundfile as sf
+import numpy as np, onnx, sherpa_onnx, soundfile as sf
+from onnx import numpy_helper
 from pypinyin import Style, pinyin
 
 model, vocoder, asr, out = sys.argv[1:5]
 MARK = {'\u0304': '1', '\u0301': '2', '\u030c': '3', '\u0300': '4'}
 ERHUA = {'nǎr': ['na3', 'er2'], 'nàr': ['na4', 'er2'], 'zhèr': ['zhe4', 'er2']}
-LIGHT = {'de', 'le', 'ma', 'me', 'men', 'zi', 'ba'}  # mallin hyvin osaamat kevyet tavut
+LIGHT = ['de', 'le', 'ma', 'me', 'men', 'zi', 'ba', 'ne', 'shi', 'shang', 'la', 'tou', 'bei', 'ya', 'wa']  # mallin hyvin osaamat kevyet tavut
+WELL_KNOWN = {*LIGHT, 'yi'}  # näitä ei lasketa uudelleen (便宜 kuuluu oikein sellaisenaan)
+MISSING = 'shei2'  # tavu, jota mallissa ei ole
+SPARE = 'hm1'  # tavu, jota emme tarvitse: sen paikalle opetetaan puuttuva
 PUNCT = '，。？！、'
+IN_SENTENCES = {'呢', '过', '得', '只'}  # kuullaan vain lauseissa, ks. build-audio.py
+THREADS = int(os.environ.get('THREADS', 4))
 hanzi = lambda s: re.sub(r'[^\u4e00-\u9fff]', '', s)
 
 DUMP = """
@@ -65,50 +73,79 @@ def tokens(words):
     return seq if seq[-1] in PUNCT else seq + ['。']
 
 
-def variants(text, seq):
-    """Ensin oikea kevyt muoto; jos malli ei osaa sitä, tavun sanakirjatooni."""
-    yield seq
-    spots = [i for i, x in enumerate(seq) if x not in PUNCT]
-    full = list(seq)
-    if len(spots) == len(hanzi(text)):
-        for c, i in zip(hanzi(text), spots):
-            if full[i][-1].isdigit() or full[i] in LIGHT: continue
-            full[i] = next((t for r in pinyin(c, style=Style.TONE, heteronym=True)[0] if (t := token(r))[:-1] == seq[i]), seq[i])
-    yield full
-    yield [x.replace('gei2', 'gei3') for x in full]
+def variants(seq):
+    """Jos tunnistin ei hyväksy lausetta, kokeillaan toista loppusävelkulkua. Tavuihin ja tooneihin ei kosketa."""
+    for end in {'。': '。！，'}.get(seq[-1], f'{seq[-1]}。，'): yield seq[:-1] + [end]
 
 
-known = {l.rsplit(' ', 1)[0] for l in open(f'{model}/tokens.txt', encoding='utf8')}
+def teach(path, ids, light):
+    """Lisää malliin kevyet tavut ja tavun shei2 laskemalla niiden upotukset muista tavuista.
+
+    Kevyt tavu = saman tavun toonien keskiarvo + se, miten hyvin opitut kevyet tavut eroavat omistaan.
+    shei2 = fei2 + se, miten sh eroaa f:stä samojen loppujen edessä. Tulos on tarkistettu sävelkulusta:
+    kevyt tavu laskee toonien 1, 2 ja 4 jälkeen (学生, 朋友), ja shei2 nousee.
+    """
+    net = onnx.load(path)
+    table = next(x for x in net.graph.initializer if x.name == 'model.encoder.emb.weight')
+    emb = numpy_helper.to_array(table).copy()
+    row = lambda t: emb[ids[t]]
+    toned = lambda syl: np.mean([row(syl + t) for t in '1234' if syl + t in ids], 0)
+    lightness = np.mean([row(x) - toned(x) for x in LIGHT], 0)
+    new = {x: toned(x) + 1.5 * lightness for x in light if x not in WELL_KNOWN}
+    new[SPARE] = row('fei2') + np.mean([row(f'sh{x}2') - row(f'f{x}2') for x in ('en', 'u', 'an', 'ang', 'a') if f'sh{x}2' in ids and f'f{x}2' in ids], 0)
+    for t, v in new.items(): emb[ids[t]] = v
+    table.CopyFrom(numpy_helper.from_array(emb, table.name))
+    out = tempfile.NamedTemporaryFile('wb', suffix='.onnx', delete=False)
+    out.write(net.SerializeToString()); out.close()
+    return out.name
+
+
+jobs = json.loads(subprocess.check_output(['node', '--input-type=module', '-e', DUMP]))
+known = dict((t, int(i)) for t, i in (l.rsplit(' ', 1) for l in open(f'{model}/tokens.txt', encoding='utf8')))
+light = {x for words in jobs for _, p in words if p and p not in ERHUA for x in map(token, p.split()) if not x[-1].isdigit()}
+taught = teach(f'{model}/model-steps-3.onnx', known, light)
+known[MISSING] = known.pop(SPARE)
+names = tempfile.NamedTemporaryFile('w', suffix='.txt', encoding='utf8', delete=False)
+names.write(''.join(f'{t} {i}\n' for t, i in known.items())); names.close()
 # Jokaiselle tavulle oma keinotekoinen merkki, niin sanakirja ei pääse valitsemaan lukutapaa.
 letter = {t: chr(0x3400 + i) for i, t in enumerate(sorted(t for t in known if re.fullmatch(r'[a-z]+[1-4]?', t)))}
 lexicon = tempfile.NamedTemporaryFile('w', suffix='.txt', encoding='utf8', delete=False)
 lexicon.write(''.join(f'{c} {t}\n' for t, c in letter.items())); lexicon.close()
 tts = sherpa_onnx.OfflineTts(sherpa_onnx.OfflineTtsConfig(model=sherpa_onnx.OfflineTtsModelConfig(
-    matcha=sherpa_onnx.OfflineTtsMatchaModelConfig(acoustic_model=f'{model}/model-steps-3.onnx', vocoder=vocoder, lexicon=lexicon.name, tokens=f'{model}/tokens.txt'), num_threads=4)))
-recognizer = sherpa_onnx.OfflineRecognizer.from_sense_voice(model=f'{asr}/model.int8.onnx', tokens=f'{asr}/tokens.txt', language='zh', num_threads=4, use_itn=False)
+    matcha=sherpa_onnx.OfflineTtsMatchaModelConfig(acoustic_model=taught, vocoder=vocoder, lexicon=lexicon.name, tokens=names.name), num_threads=THREADS)))
+recognizer = sherpa_onnx.OfflineRecognizer.from_sense_voice(model=f'{asr}/model.int8.onnx', tokens=f'{asr}/tokens.txt', language='zh', num_threads=THREADS, use_itn=False)
 heard_as = lambda s: [token(x[0]).rstrip('1234') for x in pinyin(hanzi(s), style=Style.TONE)]
 
 
-def say(seq, speed):
-    r = tts.generate(''.join(letter.get(x, x) for x in seq), sid=0, speed=speed)
-    a = np.array(r.samples, np.float32)
+def hear(a, rate):
     s, pad = recognizer.create_stream(), np.zeros(8000, np.float32)
-    s.accept_waveform(r.sample_rate, np.concatenate([pad, a, pad]))
+    s.accept_waveform(rate, np.concatenate([pad, a, pad]))
     recognizer.decode_stream(s)
-    return a, r.sample_rate, s.result.text
+    return heard_as(s.result.text)
+
+
+def say(text, seq, speed):
+    """Ääni ja se, moniko kuuntelu (sellaisenaan, hitaampana, nopeampana) ymmärsi sen oikein."""
+    r = tts.generate(''.join(letter.get(x, x) for x in seq), sid=0, speed=speed)
+    a, rate = np.array(r.samples, np.float32), r.sample_rate
+    return a, rate, sum(hear(a, int(rate * k)) == heard_as(text) for k in (1, 0.94, 1.06))
 
 
 os.makedirs(out, exist_ok=True)
-jobs = json.loads(subprocess.check_output(['node', '--input-type=module', '-e', DUMP]))
-failed = []
+failed, unsure = [], []
 for words in jobs:
     text = ''.join(h for h, _ in words)
-    for seq in variants(text, tokens(words)):
-        if any(x not in letter and x not in PUNCT for x in seq): continue
-        tries = ((say(seq, v)) for v in (0.82, 0.76))
-        hit = next((t for t in tries if heard_as(t[2]) == heard_as(text)), None)
-        if hit:
-            sf.write(f'{out}/{text}.wav', hit[0], hit[1])
-            break
-    else: failed.append(text)
-print(len(jobs) - len(failed), 'valmista. Puhelimen äänelle jäävät:', ' '.join(failed))
+    if text in IN_SENTENCES or os.path.exists(f'{out}/{text}.wav'): continue
+    seq = tokens(words)
+    if any(x not in letter and x not in PUNCT for x in seq):
+        failed.append(text)
+        continue
+    best = None
+    for a, rate, n in (say(text, s, v) for s in variants(seq) for v in (0.82, 0.76, 0.88, 0.94)):
+        if n > (best[2] if best else 1): best = (a, rate, n)
+        if n == 3: break
+    if not best: failed.append(text)
+    else:
+        sf.write(f'{out}/{text}.wav', best[0], best[1])
+        if best[2] < 3: unsure.append(text)
+print(len(jobs) - len(failed), 'valmista. Puhelimen äänelle jäävät:', ' '.join(failed), '| Kuuntele nämä:', ' '.join(unsure))

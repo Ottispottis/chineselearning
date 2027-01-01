@@ -118,7 +118,7 @@ const solid = (c: CardState | undefined) => !!c && c.reps >= 2 && c.stability >=
 
 // Nämä sanat eivät yksinään kuultuina merkitse juuri mitään, ja puhesyntetisaattori
 // voi lukea ne väärin (esim. 了 le/liǎo, 还 hái/huán). Ne opitaan lukemalla ja lauseissa.
-const NO_LISTEN = new Set(['了', '的', '吗', '吧', '还', '都'])
+const NO_LISTEN = new Set(['了', '的', '吗', '吧', '还', '都', '呢', '过', '得', '只'])
 
 /** Onko sanalla kuuntelukortti? Vanhassa tallennuksessa voi olla kortti, jota ei enää käytetä. */
 export const hasListen = (word: string) => !NO_LISTEN.has(word)

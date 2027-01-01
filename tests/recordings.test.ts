@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { RECORDINGS, SYNTHETIC } from '../src/content/recordings'
 import { PAIRS, SYLLABLES } from '../src/content/tones'
@@ -7,16 +7,37 @@ import { plainSentence } from '../src/lib/pinyin'
 import { emptyState } from '../src/lib/store'
 import { buildSession, hasListen } from '../src/lib/srs'
 
-const pack = readFileSync('src/assets/aanet.bin')
+const names = readdirSync('src/assets').filter((f) => /^aanet.*\.bin$/.test(f))
+const packs = names.map((_, i) => readFileSync(`src/assets/aanet-${i}.bin`))
+// Nämä kuullaan vain esimerkkilauseissaan. Yksinään merkki luettaisiin toisin: guò, dé, zhǐ.
+const IN_SENTENCES = new Set(['呢', '过', '得', '只'])
 
 describe('äänipaketti', () => {
   it('hakemisto osuu MP3-kehysten alkuun eikä ylitä tiedostoa', () => {
     for (const [key, takes] of Object.entries(RECORDINGS))
-      for (const [start, length] of takes) {
+      for (const [n, start, length] of takes) {
+        const pack = packs[n]
         expect(length, key).toBeGreaterThan(2000)
         expect(start + length, key).toBeLessThanOrEqual(pack.length)
         expect(pack[start] === 0xff && (pack[start + 1] & 0xe0) === 0xe0, key).toBe(true)
       }
+  })
+
+  it('ensimmäisissä paketeissa on Toonikorva ja alun teemat, eikä mikään paketti ole turhan iso', () => {
+    const tones = [...SYLLABLES.flatMap(([syl]) => [1, 2, 3, 4].map((t) => `${syl}${t}`)), ...PAIRS.map(([h]) => h)]
+    expect(tones.filter((k) => RECORDINGS[k].some(([n]) => n !== 0))).toEqual([])
+    const late = (units: number) => WORDS.filter((w) => w.unit < units && [w.hanzi, plainSentence(w.ex ?? '')].some((k) => RECORDINGS[k]?.[0][0] > 1))
+    expect(late(5).map((w) => w.hanzi)).toEqual([])
+    expect(packs[0].length + packs[1].length).toBeLessThan(5_000_000)
+    for (const p of packs) expect(p.length).toBeLessThan(3_000_000)
+  })
+
+  it('paketeissa ei ole mitään, mitä ei soiteta', () => {
+    const takes = Object.values(RECORDINGS).flat()
+    packs.forEach((p, n) => {
+      const used = new Map(takes.filter(([k]) => k === n).map(([, start, length]) => [start, length]))
+      expect([...used.values()].reduce((a, b) => a + b, 0), names[n]).toBe(p.length)
+    })
   })
 
   it('Toonikorvan jokainen kuuntelu on ihmisen äänite, ja useimmissa tavuissa on kaksi puhujaa', () => {
@@ -26,18 +47,22 @@ describe('äänipaketti', () => {
   })
 
   it('jokaisella kuunneltavalla sanalla on äänite, ja tekoääntä käytetään vain, kun ihmisen äänitettä ei ole', () => {
-    const words = WORDS.filter((w) => hasListen(w.id)).map((w) => w.hanzi)
+    const words = WORDS.filter((w) => hasListen(w.id) && !IN_SENTENCES.has(w.id)).map((w) => w.hanzi)
+    expect([...IN_SENTENCES].filter((h) => RECORDINGS[h])).toEqual([])
     expect(words.filter((h) => !RECORDINGS[h])).toEqual([])
     expect(words.filter((h) => SYNTHETIC.has(h)).sort()).toEqual(
-      ['你好', '不客气', '中国', '芬兰', '面条', '一点', '买单', '哪儿', '洗手间', '火车站', '这儿', '那儿', '出租车', '早上', '英文', '手机'].sort(),
+      [
+        ...['你好', '不客气', '中国', '芬兰', '面条', '一点', '买单', '哪儿', '洗手间', '火车站', '这儿', '那儿', '出租车', '早上', '英文', '手机'],
+        ...['每天', '吃饭', '牛肉', '鸡肉', '超市', '公交车', '打电话', '微信', '上网', '密码', '充电', '休息', '过敏', '下雨', '下雪', '听懂'],
+      ].sort(),
     )
     const tones = [...SYLLABLES.flatMap(([syl]) => [1, 2, 3, 4].map((t) => `${syl}${t}`)), ...PAIRS.map(([h]) => h)]
     expect(tones.filter((k) => SYNTHETIC.has(k))).toEqual([])
   })
 
-  it('lähes kaikki esimerkkilauseet kuuluvat ilman puhelimen ääntä', () => {
+  it('jokainen esimerkkilause kuuluu ilman puhelimen ääntä', () => {
     const sentences = WORDS.filter((w) => w.ex).map((w) => plainSentence(w.ex!))
-    expect(sentences.filter((x) => !RECORDINGS[x]).length).toBeLessThanOrEqual(8)
+    expect(sentences.filter((x) => !RECORDINGS[x])).toEqual([])
   })
 
   it('ilman puhelimen ääntä kuunnellaan vain äänitettyjä sanoja', () => {
@@ -50,7 +75,7 @@ describe('äänipaketti', () => {
 describe('soittaminen', () => {
   afterEach(() => vi.unstubAllGlobals())
 
-  async function setup(response: () => Promise<Response>, play = async () => {}) {
+  async function setup(response: (url: string) => Promise<Response>, play = async () => {}) {
     vi.resetModules()
     const audio = { src: '', playbackRate: 1, defaultPlaybackRate: 1, preservesPitch: false, pause: vi.fn(), play: vi.fn(play) }
     vi.stubGlobal('Audio', function () { return audio })
@@ -58,7 +83,7 @@ describe('soittaminen', () => {
     vi.stubGlobal('speechSynthesis', undefined)
     return { audio, rec: await import('../src/lib/recordings') }
   }
-  const ok = async () => new Response(pack)
+  const ok = async (url: string) => new Response(packs[Number(/aanet-(\d+)/.exec(url)![1])])
 
   it('soittaa äänitteen halutulla nopeudella ja sävelkorkeus säilyttäen', async () => {
     const { audio, rec } = await setup(ok)
@@ -80,7 +105,7 @@ describe('soittaminen', () => {
   it('siirtyy puhelimen ääneen, jos pakettia ei saada, ja yrittää myöhemmin uudelleen', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     let up = false
-    const { rec } = await setup(async () => (up ? ok() : new Response('', { status: 404 })))
+    const { rec } = await setup(async (url) => (up ? ok(url) : new Response('', { status: 404 })))
     const fallback = vi.fn()
     await rec.playRecording('我', {}, fallback)
     expect(fallback).toHaveBeenCalledOnce()
@@ -92,9 +117,10 @@ describe('soittaminen', () => {
 
   it('uusi ääni keskeyttää edellisen ilman varakeinoa', async () => {
     let arrive = () => {}
-    const { audio, rec } = await setup(async () => {
-      await new Promise<void>((done) => (arrive = done))
-      return ok()
+    const open = new Promise<void>((done) => (arrive = done))
+    const { audio, rec } = await setup(async (url) => {
+      await open
+      return ok(url)
     })
     const fallback = vi.fn()
     const a = rec.playRecording('我', {}, fallback)
@@ -103,5 +129,48 @@ describe('soittaminen', () => {
     await Promise.all([a, b])
     expect(audio.play).toHaveBeenCalledOnce()
     expect(fallback).not.toHaveBeenCalled()
+  })
+
+  /** Myöhempi paketti: viimeisen teeman sana, joka ei ole Toonikorvassa. */
+  const late = '公司'
+  const isLate = (url: string) => url.includes(`aanet-${RECORDINGS[late][0][0]}`)
+
+  it('ladatusta paketista toisto alkaa heti napautuksessa, vaikka muita vielä haetaan', async () => {
+    const { audio, rec } = await setup((url) => (isLate(url) ? new Promise<Response>(() => {}) : ok(url)))
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(packs.length))
+    await rec.playRecording('我', {}, vi.fn()) // varmistaa, että paketti on perillä
+    audio.play.mockClear()
+    void rec.playRecording('你', {}, vi.fn())
+    expect(audio.play).toHaveBeenCalledOnce() // ei yhtään odotusta välissä
+  })
+
+  it('paketti, joka puuttuu, ei estä muita, ja sen sanat puhuu puhelin', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { rec } = await setup(async (url) => (isLate(url) ? new Response('', { status: 404 }) : ok(url)))
+    await vi.waitFor(() => expect(rec.hasRecording(late)).toBe(false))
+    expect(rec.hasRecording('我')).toBe(true)
+    expect(rec.hasRecording('tuntematon')).toBe(false)
+    const fallback = vi.fn()
+    await rec.playRecording('我', {}, fallback)
+    expect(fallback).not.toHaveBeenCalled()
+  })
+
+  it('tarvittava paketti haetaan heti ohi jonon, ja liian hitaan sijaan puhuu puhelin', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    vi.useFakeTimers()
+    try {
+      const { audio, rec } = await setup(() => new Promise<Response>(() => {}))
+      const fallback = vi.fn()
+      const playing = rec.playRecording(late, {}, fallback)
+      expect(vi.mocked(fetch).mock.calls.some(([url]) => isLate(String(url)))).toBe(true)
+      await vi.advanceTimersByTimeAsync(3900)
+      expect(fallback).not.toHaveBeenCalled()
+      await vi.advanceTimersByTimeAsync(200)
+      await playing
+      expect(fallback).toHaveBeenCalledOnce()
+      expect(audio.play).not.toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
