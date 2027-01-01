@@ -2,9 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { UNITS, type Word } from '../content/vocab'
 import { lettersMatch, syllables, toneAccepted, toneOf, type Tone } from '../lib/pinyin'
 import { buildSession, choicesFor, dueToday, grade, homophones, nextNewWords, nextDayStart, type Result, type Skill, type Step } from '../lib/srs'
+import { totalPoints } from '../lib/progress'
 import { canHear, speak, stopSpeaking } from '../lib/speech'
 import { getState, saveFailed, update } from '../lib/store'
 import { audioFor, Bubble, Contour, Hanzi, Icon, Leaves, ListenWord, Meaning, Panda, Pinyin, Seal, SoundsSame, TipCard, TONE_NAMES, WordBody } from './bits'
+import { shownStage } from './Panda'
+import { Gain } from './Rewards'
 
 const RETRY_GAP = 4
 
@@ -49,6 +52,7 @@ export function Session({ onExit }: { onExit: () => void }) {
   const [queue, setQueue] = useState<Step[]>(() => buildSession(getState(), Date.now(), canHear))
   const [at, setAt] = useState(0)
   const [round, setRound] = useState(0)
+  const [before, setBefore] = useState(() => totalPoints(getState()))
   const known = useRef(new Set<string>())
   const fitRef = useKeyboardFit()
   const tally = useRef<Tally>({ answered: 0, correct: 0, learned: [], missed: [] })
@@ -86,9 +90,11 @@ export function Session({ onExit }: { onExit: () => void }) {
     return (
       <Summary
         tally={tally.current}
+        before={before}
         onExit={onExit}
         onMore={() => {
           tally.current = { answered: 0, correct: 0, learned: [], missed: [] }
+          setBefore(totalPoints(getState()))
           setQueue(buildSession(getState(), Date.now(), canHear))
           setAt(0)
           setRound((r) => r + 1)
@@ -510,14 +516,14 @@ const Feedback = ({ ok, text, note }: { ok: boolean; text: string; note?: preact
 
 /** Harjoituksen päätös: panda, päivän leima ja bambunlehdet. */
 export const Finish = () => (
-  <div class="finish">
+  <div class={`finish s${shownStage()}`}>
     <Leaves />
     <Panda mood="happy" size={148} />
     <Seal />
   </div>
 )
 
-function Summary({ tally, onExit, onMore }: { tally: Tally; onExit: () => void; onMore: () => void }) {
+function Summary({ tally, before, onExit, onMore }: { tally: Tally; before: number; onExit: () => void; onMore: () => void }) {
   const now = Date.now()
   const s = getState()
   const due = dueToday(s, now, canHear).length
@@ -539,6 +545,7 @@ function Summary({ tally, onExit, onMore }: { tally: Tally; onExit: () => void; 
             <b>{tally.learned.length}</b> {tally.learned.length === 1 ? 'uusi sana' : 'uutta sanaa'}
           </div>
         </div>
+        <Gain before={before} />
         {tally.missed.length > 0 && (
           <div class="missed">
             <p>Nämä kerrataan pian uudelleen:</p>

@@ -1,1 +1,667 @@
-/* Pikapari */
+/* Pikapari. Tämä tiedosto latautuu ennen style.css:ää, joten kaikki säännöt ovat .match-luokan alla. */
+
+/* ---------- Aloitus ---------- */
+
+.match .match-start {
+  gap: 10px;
+}
+
+.match .match-start .task {
+  font-size: 30px;
+  line-height: 1.2;
+  font-weight: 800;
+}
+
+.match .match-theme {
+  color: var(--muted);
+  font-weight: 650;
+  text-align: center;
+}
+
+.match .match-hello {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  padding-block: 8px;
+}
+
+.match .match-hello .bubble {
+  max-width: 320px;
+  text-align: center;
+  text-wrap: balance;
+  font-size: 17px;
+}
+
+.match .match-hello .bubble::before {
+  left: calc(50% - 8px);
+  bottom: -6px;
+}
+
+.match .match-modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding-top: 8px;
+}
+
+.match .match-modes button {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 16px 8px 14px;
+  border: 2px solid var(--line);
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: 0 4px 0 var(--lip);
+  line-height: 1.3;
+  transition: transform 0.08s, box-shadow 0.08s;
+}
+
+.match .match-modes button:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--lip);
+}
+
+.match .match-modes [aria-pressed='true'] {
+  border-color: var(--jade);
+  background: var(--jade-soft);
+  box-shadow: 0 4px 0 var(--jade);
+}
+
+.match .match-modes b {
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.match .match-modes small {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.match .match-best {
+  margin-top: 8px;
+  padding: 3px 12px;
+  border-radius: 99px;
+  background: var(--bg);
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.match .match-sample {
+  display: flex;
+  margin-bottom: 8px;
+}
+
+.match .match-sample i {
+  width: 54px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--line);
+  border-radius: 13px;
+  background: var(--surface);
+  color: var(--ink);
+  font-style: normal;
+  font-size: 17px;
+  font-weight: 700;
+  rotate: -5deg;
+}
+
+.match .match-sample i + i {
+  margin-left: -5px;
+  rotate: 4deg;
+  translate: 0 4px;
+}
+
+.match .match-sample [lang] {
+  font-size: 27px;
+  line-height: 1;
+  font-weight: 500;
+}
+
+.match .shut .match-sample,
+.match .shut .match-best {
+  opacity: 0.55;
+}
+
+/* ---------- Kello ja putki ---------- */
+
+.match.playing,
+.match.playing * {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.match.playing > header {
+  padding-right: 14px;
+}
+
+.match.playing > header .bar i {
+  transition: width 1s linear;
+}
+
+.match.playing > header .bar.ending i {
+  background: var(--red);
+}
+
+.match .match-clock {
+  flex: none;
+  width: 48px;
+  color: var(--muted);
+  font-size: 22px;
+  line-height: 1;
+  font-weight: 800;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.match .match-clock span {
+  display: inline-block;
+}
+
+.match .match-clock.ending {
+  color: var(--red-text);
+  font-size: 32px;
+}
+
+.match .match-clock.ending span {
+  animation: match-beat 0.5s ease-out;
+}
+
+.match .match-row {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 60px;
+  padding: 0 var(--pad);
+}
+
+.match .match-panda.ok .panda {
+  animation: match-hop 0.45s ease-out;
+}
+
+.match .match-panda.no .panda {
+  animation: tilt 0.6s ease-out;
+}
+
+.match .match-streak {
+  flex: 1;
+  min-width: 0;
+}
+
+.match .match-streak p {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  height: 24px;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 24px;
+  white-space: nowrap;
+}
+
+.match .match-streak b {
+  color: var(--jade-text);
+  font-size: 18px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.match .match-streak [lang] {
+  color: var(--red-text);
+  font-size: 18px;
+  font-weight: 700;
+  animation: pop 0.35s var(--spring);
+}
+
+.match .match-bamboo {
+  display: flex;
+  gap: 2px;
+  margin-top: 4px;
+}
+
+.match .match-bamboo i {
+  flex: 1;
+  height: 12px;
+  border-radius: 4px;
+  background: var(--sunken);
+}
+
+.match .match-bamboo .on {
+  background: linear-gradient(#fff3, transparent 45%), var(--jade);
+  box-shadow: inset -2px 0 0 var(--jade-lip);
+  animation: match-grow 0.3s var(--spring);
+}
+
+.match .match-bamboo .gold {
+  background: linear-gradient(#fff5, transparent 45%), #d9982a;
+  box-shadow: inset -2px 0 0 #9c6610;
+  animation-name: match-gild;
+}
+
+.match .match-pairs {
+  flex: none;
+  min-width: 46px;
+  text-align: center;
+  line-height: 1;
+}
+
+.match .match-pairs b {
+  display: block;
+  font-size: 30px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  animation: match-beat 0.35s ease-out;
+}
+
+.match .match-pairs small {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* ---------- Pöytä ---------- */
+
+.match .match-board {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) / 5fr 6fr;
+  gap: 14px;
+  padding: 10px var(--pad) calc(20px + var(--bottom));
+}
+
+.match .match-board.listen {
+  grid-template-columns: 1fr 1fr;
+}
+
+.match .match-col {
+  min-width: 0;
+  display: grid;
+  grid-template-rows: repeat(5, minmax(44px, 128px));
+  align-content: center;
+  gap: 11px;
+}
+
+/* Tyhjä paikka on vihkon ruutu. */
+.match .slot {
+  position: relative;
+  min-width: 0;
+  border-radius: 18px;
+  background:
+    linear-gradient(90deg, var(--line) 55%, transparent 0) 50% 50% / 10px 1.5px repeat-x,
+    linear-gradient(var(--line) 55%, transparent 0) 50% 50% / 1.5px 10px repeat-y,
+    color-mix(in srgb, var(--sunken) 55%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+}
+
+.match .slot:not(.empty) {
+  z-index: 1;
+}
+
+.match .slot.empty {
+  cursor: default;
+}
+
+.match .face {
+  position: absolute;
+  inset: 0 0 3px;
+  display: grid;
+  place-items: center;
+  padding: 4px 8px;
+  border: 2px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: 0 3px 0 var(--lip);
+  color: var(--ink);
+  text-align: center;
+  transition: opacity 0.15s;
+}
+
+.match .face.deal {
+  animation: match-deal 0.24s ease-out backwards;
+}
+
+.match .face.zh {
+  font-size: 40px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.match .face.zh.n3 {
+  font-size: min(36px, 9.6vw);
+}
+
+.match .face.fi {
+  font-size: 17px;
+  line-height: 1.2;
+  font-weight: 700;
+  hyphens: auto;
+  text-wrap: balance;
+}
+
+.match .face.fi > span {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.match .face .aside {
+  font-size: 14px;
+  line-height: 1.2;
+}
+
+.match .match-sound {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--jade);
+  color: var(--on-jade);
+}
+
+/* Jo kuunneltu ääni vaalenee, joten kuuntelemattomat löytyvät yhdellä silmäyksellä. */
+.match .match-sound.heard {
+  background: var(--jade-soft);
+  color: var(--jade-text);
+}
+
+.match .match-sound .wave {
+  animation-iteration-count: 1;
+}
+
+.match .face .pinyin {
+  justify-content: center;
+  font-size: 20px;
+  line-height: 1.15;
+}
+
+.match .face .badge {
+  top: -9px;
+  right: -5px;
+}
+
+/* Valittu laatta kääntyy tummaksi, joten sen erottaa ilman värejäkin. */
+.match .slot[aria-pressed='true'] .face {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--bg);
+  box-shadow: 0 5px 0 color-mix(in srgb, var(--ink) 55%, var(--bg));
+  transform: translateY(-2px) scale(1.03);
+}
+
+.match .slot[aria-pressed='true'] .aside {
+  color: inherit;
+  opacity: 0.8;
+}
+
+.match .slot.right {
+  z-index: 2;
+}
+
+.match .slot.right .face {
+  background: var(--jade);
+  border-color: var(--jade);
+  box-shadow: 0 3px 0 var(--jade-lip);
+  color: var(--on-jade);
+  animation: match-found 0.42s ease-in both;
+}
+
+.match .right .aside,
+.match .right .syl {
+  color: inherit;
+}
+
+.match .right .badge {
+  background: var(--surface);
+  color: var(--jade-text);
+}
+
+.match .slot.wrong .face {
+  background: var(--red-soft);
+  border: 2px dashed var(--red);
+  box-shadow: 0 3px 0 var(--red);
+  color: var(--red-text);
+  animation: shake 0.4s;
+}
+
+.match .wrong .aside {
+  color: inherit;
+}
+
+.match .locked .idle .face {
+  opacity: 0.5;
+}
+
+.match .over .face {
+  opacity: 0.35;
+}
+
+.match .match-bits {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+.match .match-bits i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 9px;
+  height: 17px;
+  border-radius: 0 100% 0 100%;
+  background: var(--jade);
+  opacity: 0;
+  animation: match-bit 0.42s ease-out;
+}
+
+.match .match-bits i:nth-child(1) { --from: -40px -26px; --to: -92px -62px; --turn: -80deg; }
+.match .match-bits i:nth-child(2) { --from: 34px -28px; --to: 84px -66px; --turn: 70deg; }
+.match .match-bits i:nth-child(3) { --from: -34px 18px; --to: -80px 56px; --turn: -150deg; }
+.match .match-bits i:nth-child(4) { --from: 38px 16px; --to: 90px 52px; --turn: 140deg; }
+
+.match .match-bits i:nth-child(2n) {
+  background: #d9982a;
+}
+
+/* ---------- Pöydän päällä: lähtölaskenta, tauko, loppu ---------- */
+
+.match .match-over {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  padding: 12px var(--pad) calc(20px + var(--bottom));
+}
+
+.match .match-count {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  animation: pop 0.3s var(--spring);
+}
+
+.match .match-count .cell {
+  --cell: 164px;
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+}
+
+.match .match-count b {
+  min-width: 64px;
+  padding: 2px 16px;
+  border-radius: 99px;
+  background: var(--red);
+  color: var(--on-red);
+  font-size: 28px;
+  line-height: 1.3;
+  font-weight: 800;
+  text-align: center;
+}
+
+.match .match-count b:only-child {
+  padding: 14px 44px;
+  border-radius: 32px;
+  font-size: 96px;
+  line-height: 1.1;
+}
+
+.match .match-stop {
+  padding: 12px 34px;
+  border-radius: 24px;
+  background: var(--red);
+  color: var(--on-red);
+  box-shadow: 0 0 0 5px var(--bg);
+  font-size: 46px;
+  line-height: 1.2;
+  font-weight: 800;
+  rotate: -5deg;
+  animation: stamp 0.35s cubic-bezier(0.3, 0, 0.4, 1);
+}
+
+.match .match-pause {
+  width: min(100%, 320px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+  animation: pop 0.25s var(--spring);
+}
+
+.match .match-pause .note {
+  text-wrap: balance;
+}
+
+.match .match-pause button {
+  flex: none;
+  width: 100%;
+}
+
+/* ---------- Tulos ---------- */
+
+.match.match-result .stage {
+  gap: 16px;
+  padding-top: 20px;
+}
+
+.match.match-result .finish .panda {
+  width: 120px;
+  height: 120px;
+}
+
+.match.match-result .counts b {
+  font-size: 34px;
+}
+
+.match .match-missed {
+  width: 100%;
+  display: grid;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.match .match-missed h2 {
+  font-size: 18px;
+}
+
+.match .match-missed ul {
+  padding: 4px 16px;
+  text-align: left;
+}
+
+.match .match-missed li {
+  display: grid;
+  grid-template-columns: 44px auto 1fr;
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
+  padding-block: 8px;
+}
+
+.match .match-missed li + li {
+  border-top: 1px solid var(--line);
+}
+
+.match .match-missed .w-zh {
+  min-width: 58px;
+}
+
+/* ---------- Liike ---------- */
+
+@keyframes match-deal {
+  from { opacity: 0; scale: 0.7; }
+}
+
+@keyframes match-found {
+  0% { scale: 1; }
+  25% { scale: 1.07; }
+  65% { scale: 1; opacity: 1; }
+  100% { scale: 0.6; opacity: 0; }
+}
+
+@keyframes match-bit {
+  0% { opacity: 1; translate: var(--from); }
+  100% { opacity: 0; translate: var(--to); rotate: var(--turn); }
+}
+
+@keyframes match-beat {
+  0% { transform: scale(1.35); }
+  100% { transform: none; }
+}
+
+@keyframes match-hop {
+  40% { transform: translateY(-9px) rotate(-6deg); }
+  75% { transform: translateY(1px) scale(1.05, 0.95); }
+}
+
+@keyframes match-grow {
+  from { scale: 0 1; }
+}
+
+@keyframes match-gild {
+  from { scale: 1 1.8; }
+}
+
+/* ---------- Matalat näytöt ---------- */
+
+@media (max-height: 700px) {
+  .match .match-hello .panda {
+    width: 84px;
+    height: 84px;
+  }
+
+  .match .match-modes button {
+    padding-block: 12px 10px;
+  }
+
+  .match .match-board {
+    padding-top: 6px;
+    padding-bottom: calc(14px + var(--bottom));
+  }
+
+  .match .match-col {
+    gap: 9px;
+  }
+}
+
+@media (min-height: 780px) {
+  .match .face.zh {
+    font-size: 44px;
+  }
+
+  .match .face.fi {
+    font-size: 18px;
+  }
+}

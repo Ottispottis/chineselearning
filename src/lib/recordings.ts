@@ -1,5 +1,5 @@
 import packUrl from '../assets/aanet.bin?url'
-import { RECORDINGS } from '../content/recordings'
+import { RECORDINGS, SYNTHETIC } from '../content/recordings'
 
 // Äidinkielisten puhujien äänitteet. Kaikki ovat yhdessä tiedostossa, joka tallentuu
 // sovelluksen mukana offline-käyttöön. Lähde ja lisenssi: README ja Minä-välilehti.
@@ -33,6 +33,9 @@ if (player) load().catch((err) => console.warn('Äänitteitä ei saatu ladattua'
 
 /** Onko sanalle tai tavulle (ma1) äänite, joka on ladattu tai latautumassa? */
 export const hasRecording = (key: string) => !!player && !failed && Object.hasOwn(RECORDINGS, key)
+
+/** Tekoäänellä tehty lause tai sana, josta ei ole ihmisen äänitettä. */
+export const isSynthetic = (key: string) => SYNTHETIC.has(key)
 
 export function onRecordingsChange(l: () => void): () => void {
   listeners.add(l)

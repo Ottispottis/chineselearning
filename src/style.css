@@ -754,6 +754,11 @@ main {
   align-self: flex-end;
 }
 
+/* Kaulahuivi jäisi muuten kortin taakse. */
+.hero.s1 .panda {
+  margin-bottom: 11px;
+}
+
 .hero + * {
   position: relative;
 }
@@ -873,80 +878,768 @@ main {
   border: 2px solid var(--red);
 }
 
-/* Matka kulkee pitkin bambunvartta. */
-.units {
-  margin-top: 14px;
+.from {
+  margin-top: -2px;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.3;
+  text-align: center;
 }
 
-.units li {
-  position: relative;
+/* Lisäharjoitukset: samanlaiset vierekkäiset nappikortit, päivän kertausten jälkeen. */
+.screen > .extras {
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.extra {
   display: grid;
-  grid-template-columns: 56px 1fr;
-  gap: 16px;
+  grid-template-rows: 52px auto 1fr;
+  gap: 2px;
+  justify-items: center;
+  padding: 14px 10px 13px;
+  border-radius: 22px;
+  border: 2px solid var(--line);
+  background: var(--surface);
+  box-shadow: 0 4px 0 var(--lip);
+  text-align: center;
+  transition: transform 0.08s, box-shadow 0.08s;
+}
+
+.extra:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--lip);
+}
+
+.extra b {
+  font-size: 18px;
+  line-height: 1.25;
+  font-weight: 750;
+}
+
+.extra small {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.extra:disabled {
+  border-style: dashed;
+  background: transparent;
+  box-shadow: none;
+}
+
+.extra-art {
+  display: flex;
   align-items: center;
-  padding-bottom: 20px;
+  justify-content: center;
 }
 
-.units li:not(:last-child)::before {
-  content: '';
-  position: absolute;
-  left: 24px;
-  top: 50%;
-  bottom: -50%;
-  width: 8px;
-  background: var(--line);
-}
-
-.units li.begun::before {
-  background: repeating-linear-gradient(var(--jade-pale) 0 17px, var(--jade) 17px 20px);
-}
-
-.units .emoji {
-  position: relative;
-  width: 56px;
-  height: 56px;
+.tile {
+  height: 38px;
+  min-width: 38px;
   display: grid;
   place-items: center;
-  border-radius: 50%;
-  border: 3px solid var(--line);
-  background: var(--surface);
-  font-size: 26px;
+  border-radius: 10px;
+  border: 1.5px solid var(--grid-edge);
+  background: var(--cell-bg);
+  font-size: 24px;
   line-height: 1;
+  font-style: normal;
+  transform: rotate(-7deg);
+  transition: transform 0.25s var(--spring);
 }
 
-.units .begun .emoji {
+.tile.fi {
+  margin-left: -5px;
+  padding-inline: 9px;
   border-color: var(--jade);
-}
-
-.units .full .emoji {
   background: var(--jade-soft);
+  color: var(--jade-text);
+  font-size: 15px;
+  font-weight: 750;
+  transform: rotate(5deg) translateY(3px);
 }
 
-.units li > div {
+.extra:disabled .tile {
+  border-color: var(--line);
+  background: var(--sunken);
+  color: var(--muted);
+}
+
+.extra:active:not(:disabled) .tile {
+  transform: none;
+}
+
+.extra-art.tones {
+  gap: 12px;
+}
+
+/* Panda ja taso */
+
+.growth {
+  display: grid;
+  gap: 14px;
+  padding-top: 14px;
+}
+
+.growth-panda {
+  display: grid;
+  grid-template-columns: 76px 1fr 18px;
+  gap: 14px;
+  align-items: center;
+  text-align: left;
+  border-radius: 14px;
+}
+
+.growth-pic {
+  position: relative;
+  height: 104px;
+}
+
+.growth-pic .panda {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  translate: -50%;
+}
+
+.growth-panda > .icon {
+  color: var(--muted);
+}
+
+.growth-text {
   display: grid;
   gap: 5px;
 }
 
-.units b {
+.growth b {
+  font-size: 18px;
   line-height: 1.25;
+  font-weight: 750;
 }
 
-.units small {
+.growth small,
+.gain small {
   color: var(--muted);
   font-size: 14px;
   line-height: 1.3;
 }
 
-.units .bar {
-  height: 8px;
+.growth .note {
+  margin-top: -2px;
+  font-size: 14px;
+  text-wrap: pretty;
 }
 
-.units .bar i {
-  background: var(--jade-pale);
+.growth-level,
+.gain {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 14px;
+  align-items: center;
 }
 
-.units .bar .solid {
+.growth-level {
+  padding-top: 14px;
+  border-top: 2px dashed var(--line);
+}
+
+.growth-level > div,
+.gain > div {
+  display: grid;
+  gap: 5px;
+}
+
+.growth-level p,
+.gain p {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.growth-level small,
+.gain small {
+  font-variant-numeric: tabular-nums;
+}
+
+.level-badge {
+  min-width: 44px;
+  height: 44px;
+  margin-inline: 16px;
+  display: grid;
+  place-items: center;
+  padding-inline: 6px;
+  border-radius: 13px;
   background: var(--jade);
+  box-shadow: inset 0 0 0 2px var(--jade), inset 0 0 0 3.5px color-mix(in srgb, var(--on-jade) 55%, transparent);
+  color: var(--on-jade);
+  font-size: 21px;
+  line-height: 1;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  transform: rotate(-5deg);
+}
+
+.gain {
+  width: 100%;
+  padding: 14px 20px 14px 8px;
+  text-align: left;
+  animation: pop 0.4s var(--spring) 0.6s both;
+}
+
+.gain b {
+  font-size: 19px;
+  line-height: 1.2;
+  font-weight: 800;
+}
+
+.gain .bar i {
+  animation: gain 0.9s cubic-bezier(0.2, 0.8, 0.3, 1) 0.9s backwards;
+}
+
+/* ---------- Kartta ---------- */
+
+.journey h2 + .note {
+  margin-top: -6px;
+}
+
+/* Maiseman sävyt: kuljettu osa on värikäs, edessä oleva vasta luonnosteltu. */
+.map {
+  --firm: var(--jade);
+  --d1: var(--jade-soft);
+  --d2: var(--jade-pale);
+  --d3: color-mix(in srgb, var(--red) 38%, var(--surface));
+  --d4: color-mix(in srgb, var(--jade) 55%, var(--surface));
+  position: relative;
+  margin-top: 2px;
+  padding: 0;
+  overflow: hidden;
+}
+
+@media (prefers-color-scheme: dark) {
+  .map {
+    --firm: #63bd8e;
+  }
+}
+
+.map .far {
+  --d1: color-mix(in srgb, var(--line) 42%, var(--surface));
+  --d2: color-mix(in srgb, var(--line) 75%, var(--surface));
+  --d3: color-mix(in srgb, var(--line) 75%, var(--surface));
+  --d4: var(--line);
+}
+
+.land {
+  position: absolute;
+  inset: 0;
+}
+
+.d1 { fill: var(--d1); }
+.d2 { fill: var(--d2); }
+.d3 { fill: var(--d3); }
+.d4 { fill: none; stroke: var(--d4); stroke-width: 2; stroke-linecap: round; }
+
+.trail,
+.stem,
+.nodes {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.trail {
+  stroke: color-mix(in srgb, var(--muted) 45%, var(--surface));
+  stroke-width: 5;
+  stroke-dasharray: 0.1 14;
+}
+
+/* Kuljettu matka on bambunvartta. */
+.stem {
+  stroke: var(--jade-pale);
+  stroke-width: 13;
+}
+
+.nodes {
+  stroke: var(--firm);
+  stroke-width: 13;
+  stroke-linecap: butt;
+  stroke-dasharray: 3 21;
+}
+
+.map li {
+  position: absolute;
+  height: 0;
+}
+
+.map li > button {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: -36px;
+  text-align: left;
+  border-radius: 36px;
+}
+
+.map .right > button {
+  flex-direction: row-reverse;
+  text-align: right;
+}
+
+.stop {
+  position: relative;
+  flex: none;
+  width: 72px;
+  height: 72px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--surface);
+  transition: transform 0.2s var(--spring);
+}
+
+.map button:active .stop {
+  transform: scale(0.93);
+}
+
+.ring {
+  position: absolute;
+  inset: 0;
+  rotate: -90deg;
+  fill: none;
+  stroke-width: 7;
+}
+
+.ring .track { stroke: var(--line); }
+.ring .begun { stroke: var(--jade-pale); }
+.ring .firm { stroke: var(--firm); }
+
+.stop .emoji {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--bg);
+  font-size: 27px;
+  line-height: 1;
+}
+
+.done .stop .emoji,
+.mastered .stop .emoji {
+  background: var(--jade-soft);
+}
+
+.locked .stop .emoji {
+  filter: grayscale(0.85);
+  opacity: 0.6;
+}
+
+.locked .ring {
+  stroke-dasharray: 7 6.6;
+  stroke-width: 4;
+}
+
+.here .stop {
+  scale: 1.1;
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--red) 20%, transparent);
+}
+
+.here .ring .track {
+  stroke: color-mix(in srgb, var(--red) 30%, var(--surface));
+}
+
+.stop .seal,
+.mark {
+  position: absolute;
+  right: -5px;
+  bottom: -3px;
+}
+
+.stop .seal {
+  width: 29px;
+  height: 29px;
+  font-size: 18px;
+  box-shadow: 0 0 0 3px var(--surface);
+}
+
+.mark {
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--sunken);
+  color: var(--muted);
+  box-shadow: 0 0 0 3px var(--surface);
+}
+
+.mark.check {
+  background: var(--jade);
+  color: var(--on-jade);
+}
+
+.sign {
+  display: grid;
+  gap: 1px;
+  text-wrap: balance;
+}
+
+.sign b {
+  font-size: 17px;
+  line-height: 1.2;
+  font-weight: 750;
+}
+
+.sign small {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+.here .sign {
+  gap: 4px;
+  padding-inline: 5px;
+}
+
+.here .sign small {
+  justify-self: start;
+  padding: 3px 9px;
+  border-radius: 8px;
+  background: var(--red);
+  color: var(--on-red);
+  font-weight: 650;
+}
+
+.here.right .sign small {
+  justify-self: end;
+}
+
+.locked .sign b {
+  color: var(--muted);
+}
+
+.map li > .panda {
+  position: absolute;
+  z-index: 2;
+  bottom: 32px;
+  left: 3px;
+  pointer-events: none;
+  transform-origin: 50% 100%;
+  animation: sway 3.6s ease-in-out infinite;
+}
+
+.map .right > .panda {
+  left: auto;
+  right: 3px;
+}
+
+/* ---------- Ikkunat ---------- */
+
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
+dialog {
+  border: 0;
+  padding: 0;
+  color: inherit;
+  background: none;
+}
+
+dialog::backdrop {
+  background: #16201c8c;
+  animation: fade 0.2s ease-out;
+}
+
+dialog.leaving::backdrop {
+  opacity: 0;
+  transition: opacity 0.17s;
+}
+
+dialog h2:focus {
+  outline: none;
+}
+
+.sheet {
+  width: 100%;
+  max-width: 520px;
+  max-height: min(88dvh, 780px);
+  margin: auto auto 0;
+  overflow: hidden;
+  border-radius: 28px 28px 0 0;
+  background: var(--bg);
+  transition: translate 0.2s ease-out;
+  animation: sheet 0.3s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.sheet.leaving {
+  translate: 0 100% !important;
+  transition: translate 0.17s ease-in;
+}
+
+.sheet-body {
+  display: flex;
+  flex-direction: column;
+  max-height: inherit;
+}
+
+.sheet header {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 20px 10px 8px var(--pad);
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.sheet header::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 8px;
+  width: 40px;
+  height: 5px;
+  translate: -50%;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--muted) 45%, transparent);
+}
+
+.sheet header h2 {
+  font-size: 22px;
+}
+
+.sheet-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 4px var(--pad) calc(24px + var(--bottom));
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+
+.sheet-scroll > * {
+  flex: none;
+}
+
+.sheet-play {
+  display: grid;
+  gap: 10px;
+}
+
+.primary.jade:not(:disabled) {
+  --face: var(--jade);
+  --edge: var(--jade-lip);
+  color: var(--on-jade);
+}
+
+.soon {
+  display: grid;
+  grid-template-columns: 76px 1fr;
+  gap: 18px;
+  align-items: center;
+  padding-top: 8px;
+}
+
+.taste {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.taste li {
+  padding: 6px 12px;
+  border-radius: 12px;
+  border: 1.5px solid var(--grid-edge);
+  background: var(--cell-bg);
+  font-size: 16px;
+}
+
+.taste span {
+  margin-right: 4px;
+  font-size: 20px;
+}
+
+.stages {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.stages li {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 2px;
+  padding: 10px 2px 12px;
+  border-radius: 18px;
+  border: 2px solid transparent;
+  text-align: center;
+}
+
+.stages .now {
+  border-color: var(--jade);
+  background: var(--surface);
+}
+
+.stages b {
+  margin-top: 8px;
+  font-size: 15px;
+  line-height: 1.2;
+  hyphens: auto;
+}
+
+.stages small {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.25;
+}
+
+.stages .now small {
+  color: var(--jade-text);
+  font-weight: 700;
+}
+
+.ahead .panda {
+  filter: brightness(0) opacity(0.2);
+}
+
+@media (prefers-color-scheme: dark) {
+  .ahead .panda {
+    filter: brightness(0) invert(1) opacity(0.2);
+  }
+}
+
+/* Juhlahetki */
+
+@media (prefers-color-scheme: dark) {
+  .party {
+    box-shadow: 0 0 0 1.5px var(--line);
+  }
+}
+
+.party {
+  width: min(100% - 32px, 380px);
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  overflow: hidden auto;
+  border-radius: 30px;
+  background: var(--surface);
+  animation: party 0.45s var(--spring);
+}
+
+.party.leaving {
+  opacity: 0;
+  scale: 0.94;
+  transition: opacity 0.17s, scale 0.17s;
+}
+
+.party-body {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 24px 22px 24px;
+  text-align: center;
+}
+
+.party-panda {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.party-panda .panda {
+  position: relative;
+  transform-origin: 50% 100%;
+  animation: cheer 0.9s ease-out 0.25s;
+}
+
+.rays {
+  position: absolute;
+  width: 250px;
+  height: 250px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(var(--jade-soft) 0 15deg, transparent 0 30deg);
+  -webkit-mask: radial-gradient(closest-side, #000 45%, transparent);
+  mask: radial-gradient(closest-side, #000 45%, transparent);
+  animation: spin 40s linear infinite;
+}
+
+.party-zh {
+  position: relative;
+  margin-top: 8px;
+  font-size: 26px;
+  line-height: 1.2;
+  color: var(--red-text);
+}
+
+.party h2 {
+  position: relative;
+  font-size: 25px;
+  font-weight: 800;
+}
+
+.party ul {
+  position: relative;
+  width: 100%;
+  display: grid;
+  gap: 8px;
+  margin-block: 12px 18px;
+}
+
+.party li {
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  gap: 12px;
+  align-items: center;
+  padding: 9px 14px;
+  border-radius: 16px;
+  background: var(--bg);
+  text-align: left;
+  line-height: 1.25;
+}
+
+.party-icon {
+  display: grid;
+  place-items: center;
+}
+
+.party .level-badge {
+  margin: 0;
+}
+
+.party-icon.emoji {
+  font-size: 30px;
+  line-height: 1;
+}
+
+.party li b,
+.party li small {
+  display: block;
+}
+
+.party li small {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.party .primary {
+  width: 100%;
+}
+
+@media (min-width: 600px) {
+  .sheet {
+    margin: auto;
+    border-radius: 28px;
+  }
 }
 
 /* ---------- Harjoitus ---------- */
@@ -1686,6 +2379,16 @@ main {
   position: relative;
 }
 
+/* Hatut ulottuvat pään yläpuolelle, huivi ja parta alapuolelle. */
+.finish:not(.s0, .s1) {
+  margin-top: 18px;
+}
+
+.finish.s1,
+.finish.s5 {
+  margin-bottom: 14px;
+}
+
 .finish .panda {
   animation: cheer 0.9s ease-out 0.1s;
 }
@@ -1919,6 +2622,15 @@ details[open] > summary .icon {
   font-size: 16px;
 }
 
+.settings a {
+  /* Rivin sisäinen linkki kasvaa sormenkokoiseksi muuttamatta riviväliä. */
+  padding-block: 13px;
+  color: var(--jade-text);
+  font-weight: 650;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1.5px;
+}
+
 .settings p {
   font-size: 16px;
 }
@@ -2054,6 +2766,31 @@ details[open] > summary .icon {
   70% { opacity: 1; scale: 0.92; }
 }
 
+@keyframes gain {
+  from { width: var(--from); }
+}
+
+@keyframes sway {
+  0%, 100% { rotate: -2.5deg; }
+  50% { rotate: 2.5deg; }
+}
+
+@keyframes fade {
+  from { opacity: 0; }
+}
+
+@keyframes sheet {
+  from { transform: translateY(100%); }
+}
+
+@keyframes party {
+  from { opacity: 0; transform: scale(0.8) translateY(30px); }
+}
+
+@keyframes spin {
+  to { rotate: 1turn; }
+}
+
 @keyframes fall {
   from { opacity: 1; transform: translate(0, 0) rotate(var(--r)); }
   75% { opacity: 1; }
@@ -2100,6 +2837,15 @@ details[open] > summary .icon {
 
   .prompt {
     font-size: 27px;
+  }
+
+  .finish .panda {
+    width: 116px;
+    height: 116px;
+  }
+
+  .summary .stage {
+    gap: 14px;
   }
 }
 

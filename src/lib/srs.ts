@@ -276,8 +276,8 @@ const senses = (w: Word) =>
 // Lasketaan kerran: vertailuja tehdään satoja jokaista monivalintaa kohti.
 const COMPARE = new Map(WORDS.map((w) => [w, { sound: sound(w), senses: senses(w) }]))
 
-/** Kelpaisiko toinen sana vastaukseksi toisen paikalle? */
-function confusable(a: Word, b: Word): boolean {
+/** Kelpaisiko toinen sana vastaukseksi toisen paikalle? Myös sana itse kelpaa. */
+export function confusable(a: Word, b: Word): boolean {
   const [x, y] = [COMPARE.get(a)!, COMPARE.get(b)!]
   return a.fi === b.fi || x.sound === y.sound || x.senses.some((m) => y.senses.includes(m))
 }
@@ -320,12 +320,18 @@ export function strength(s: State, word: string): Strength {
   return min >= 21 ? 'strong' : min >= 5 ? 'growing' : 'learning'
 }
 
+/** Näin monta Pikaparin paria tekee päivästä harjoituspäivän. */
+export const PAIRS_FOR_STREAK = 10
+
+/**
+ * Onko päivänä harjoiteltu? Pikapari on oikeaa muistelua, joten se kelpaa kuten
+ * Toonikorva, mutta pelkkä pelin avaaminen ja muutama osuma ei vielä riitä.
+ */
+export const isActiveDay = (d: DayLog | undefined): boolean => !!d && (d.reviews + d.tones > 0 || d.pairs >= PAIRS_FOR_STREAK)
+
 /** Peräkkäiset opiskelupäivät. Tämä päivä ei katkaise putkea ennen kuin se on ohi. */
 export function streak(s: State, now: number): number {
-  const active = (t: number) => {
-    const d = s.days[dayKey(t)]
-    return !!d && d.reviews + d.tones > 0
-  }
+  const active = (t: number) => isActiveDay(s.days[dayKey(t)])
   // Keskipäivä, jotta kesäajan vaihtuminen ei siirrä päivää.
   const noon = new Date(nextDayStart(now) - DAY / 2)
   let n = 0

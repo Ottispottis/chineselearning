@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { matchReadiness, recordMatch } from '../src/lib/match'
+import { celebrations, levelOf, markCelebrated, pandaStage, totalPoints, unitProgress } from '../src/lib/progress'
 import { buildSession, dueToday, grade, streak, strength, type Skill } from '../src/lib/srs'
 import { emptyState, parseState, type State } from '../src/lib/store'
 import { nextTrial, recordTones } from '../src/lib/tones'
@@ -23,6 +25,11 @@ const exercise = (s: State) => {
   for (const mode of ['single', 'pair'] as const) expect(nextTrial(s, mode).text).toBeTruthy()
   expect(Number.isFinite(streak(s, now))).toBe(true)
   strength(s, '我')
+  for (const c of celebrations(s)) expect(Number.isFinite(c.kind === 'level' ? c.level : c.kind === 'panda' ? c.stage : c.unit)).toBe(true)
+  expect(celebrations(markCelebrated(s))).toEqual([])
+  expect(Number.isFinite(levelOf(totalPoints(s)).into)).toBe(true)
+  expect(unitProgress(s, 1).total).toBeGreaterThan(0)
+  matchReadiness(s, now, 'listen', true)
   JSON.stringify(s)
 }
 type Json = Record<string, unknown>
@@ -292,5 +299,138 @@ describe('tallennus', () => {
     a.update(answer('我'))
     expect(a.saveFailed).toBe(true)
     expect(a.getState().cards['我:read'].reps).toBe(1)
+  })
+})
+
+// Ensimmäisen julkaistun version (26ba732) oikealla koodilla tehty tallennus: kuusi päivää
+// istuntoja ja toonikierroksia, yksi päivä välissä, virheitä ja tutuiksi merkittyjä sanoja.
+// Tätä ei saa päivittää: juuri tällainen tallennus on käyttäjän puhelimessa.
+// prettier-ignore
+const OLD_SAVE = '{"version":1,"cards":{"我:listen":{"due":1799460000000,"stability":16.17726312,"difficulty":2.11121424,"elapsed_days":4,"scheduled_days":16,"learning_steps":0,"reps":2,"lapses":0,"state":2,"last_review":1798135993057},"我:read":{"due":1799460000000,"stability":18.1678499,"difficulty":2.11121424,"elapsed_days":5,"scheduled_days":15,"learning_steps":0,"reps":2,"lapses":0,"state":2,"last_review":1798222387205},"你:listen":{"due":1799287200000,"stability":16.17726312,"difficulty":2.11121424,"elapsed_days":4,"scheduled_days":14,"learning_steps":0,"reps":2,"lapses":0,"state":2,"last_review":1798136029691},"你:read":{"due":1799632800000,"stability":18.1678499,"difficulty":2.11121424,"elapsed_days":5,"scheduled_days":17,"learning_steps":0,"reps":2,"lapses":0,"state":2,"last_review":1798222427879},"好:listen":{"due":1799719200000,"stability":16.17726312,"difficulty":2.11121424,"elapsed_days":4,"scheduled_days":19,"learning_steps":0,"reps":2,"lapses":0,"state":2,"last_review":1798136054899},"好:read":{"due":1799892000000,"stability":18.1678499,"difficulty":2.11121424,"elapsed_days":5,"scheduled_days":20,"learning_steps":0,"reps":2,"lapses":0,"state":2,"last_review":1798222449712},"你好:listen":{"due":1799460000000,"stability":16.17726312,"difficulty":2.11121424,"elapsed_days":4,"scheduled_days":16,"learning_steps":0,"reps":2,"lapses":0,"state":2,"last_review":1798136077780},"你好:read":{"due":1799546400000,"stability":18.1678499,"difficulty":2.11121424,"elapsed_days":5,"scheduled_days":16,"learning_steps":0,"reps":2,"lapses":0,"state":2,"last_review":1798222472951},"很:listen":{"due":1798336800000,"stability":8.2956,"difficulty":1,"elapsed_days":0,"scheduled_days":6,"learning_steps":0,"reps":1,"lapses":0,"state":2,"last_review":1797876810036},"很:read":{"due":1798682400000,"stability":8.2956,"difficulty":1,"elapsed_days":0,"scheduled_days":10,"learning_steps":0,"reps":1,"lapses":0,"state":2,"last_review":1797876833520},"谢谢:listen":{"due":1798596000000,"stability":3.33802679,"difficulty":7.38233661,"elapsed_days":2,"scheduled_days":4,"learning_steps":0,"reps":3,"lapses":1,"state":2,"last_review":1798308794755},"谢谢:read":{"due":1799546400000,"stability":16.17726312,"difficulty":2.11121424,"elapsed_days":4,"scheduled_days":16,"learning_steps":0,"reps":2,"lapses":0,"state":2,"last_review":1798222516615},"不客气:listen":{"due":1798682400000,"stability":8.2956,"difficulty":1,"elapsed_days":0,"scheduled_days":10,"learning_steps":0,"reps":1,"lapses":0,"state":2,"last_review":1797876874952},"不客气:read":{"due":1798509600000,"stability":8.2956,"difficulty":1,"elapsed_days":0,"scheduled_days":8,"learning_steps":0,"reps":1,"lapses":0,"state":2,"last_review":1797876895341},"再见:listen":{"due":1799200800000,"stability":13.82690327,"difficulty":2.11121424,"elapsed_days":3,"scheduled_days":13,"learning_steps":0,"reps":2,"lapses":0,"state":2,"last_review":1798136223084},"再见:read":{"due":1799460000000,"stability":16.17726312,"difficulty":2.11121424,"elapsed_days":4,"scheduled_days":15,"learning_steps":0,"reps":2,"lapses":0,"state":2,"last_review":1798222546392},"人:listen":{"due":1799460000000,"stability":13.82690327,"difficulty":2.11121424,"elapsed_days":3,"scheduled_days":15,"learning_steps":0,"reps":2,"lapses":0,"state":2,"last_review":1798222571382},"人:read":{"due":1798336800000,"stability":2.4329485,"difficulty":6.40211507,"elapsed_days":2,"scheduled_days":3,"learning_steps":0,"reps":2,"lapses":0,"state":2,"last_review":1798136115957},"中国:listen":{"due":1798336800000,"stability":2.4329485,"difficulty":6.40211507,"elapsed_days":2,"scheduled_days":3,"learning_steps":0,"reps":2,"lapses":0,"state":2,"last_review":1798136142530},"中国:read":{"due":1798336800000,"stability":0.06337243,"difficulty":9.59286876,"elapsed_days":1,"scheduled_days":1,"learning_steps":0,"reps":3,"lapses":2,"state":2,"last_review":1798308991363},"芬兰:listen":{"due":1799200800000,"stability":13.82690327,"difficulty":2.11121424,"elapsed_days":3,"scheduled_days":12,"learning_steps":0,"reps":2,"lapses":0,"state":2,"last_review":1798222597656},"芬兰:read":{"due":1799546400000,"stability":16.17726312,"difficulty":2.11121424,"elapsed_days":4,"scheduled_days":15,"learning_steps":0,"reps":2,"lapses":0,"state":2,"last_review":1798308829712},"是:listen":{"due":1798768800000,"stability":8.2956,"difficulty":1,"elapsed_days":0,"scheduled_days":10,"learning_steps":0,"reps":1,"lapses":0,"state":2,"last_review":1797963287862},"是:read":{"due":1798423200000,"stability":0.72648383,"difficulty":8.79272653,"elapsed_days":1,"scheduled_days":3,"learning_steps":0,"reps":3,"lapses":1,"state":2,"last_review":1798222625039},"他:listen":{"due":1798423200000,"stability":1.88678762,"difficulty":6.40211507,"elapsed_days":1,"scheduled_days":3,"learning_steps":0,"reps":2,"lapses":0,"state":2,"last_review":1798222651823},"他:read":{"due":1798336800000,"stability":2.3065,"difficulty":2.11810397,"elapsed_days":0,"scheduled_days":3,"learning_steps":0,"reps":1,"lapses":0,"state":2,"last_review":1798136193432},"不:listen":{"due":1798336800000,"stability":2.3065,"difficulty":2.11810397,"elapsed_days":0,"scheduled_days":3,"learning_steps":0,"reps":1,"lapses":0,"state":2,"last_review":1798136126604},"不:read":{"due":1798336800000,"stability":2.3065,"difficulty":2.11810397,"elapsed_days":0,"scheduled_days":3,"learning_steps":0,"reps":1,"lapses":0,"state":2,"last_review":1798136212330},"这:listen":{"due":1798336800000,"stability":2.3065,"difficulty":2.11810397,"elapsed_days":0,"scheduled_days":3,"learning_steps":0,"reps":1,"lapses":0,"state":2,"last_review":1798136154089},"这:read":{"due":1798336800000,"stability":2.3065,"difficulty":2.11810397,"elapsed_days":0,"scheduled_days":3,"learning_steps":0,"reps":1,"lapses":0,"state":2,"last_review":1798136231454},"吗:read":{"due":1798682400000,"stability":8.2956,"difficulty":1,"elapsed_days":0,"scheduled_days":7,"learning_steps":0,"reps":1,"lapses":0,"state":2,"last_review":1798136179344},"我:produce":{"due":1798509600000,"stability":2.3065,"difficulty":2.11810397,"elapsed_days":0,"scheduled_days":3,"learning_steps":0,"reps":1,"lapses":0,"state":2,"last_review":1798308852908},"你:produce":{"due":1798509600000,"stability":2.3065,"difficulty":2.11810397,"elapsed_days":0,"scheduled_days":3,"learning_steps":0,"reps":1,"lapses":0,"state":2,"last_review":1798308875227},"什么:listen":{"due":1798423200000,"stability":2.3065,"difficulty":2.11810397,"elapsed_days":0,"scheduled_days":3,"learning_steps":0,"reps":1,"lapses":0,"state":2,"last_review":1798222439263},"什么:read":{"due":1798423200000,"stability":2.3065,"difficulty":2.11810397,"elapsed_days":0,"scheduled_days":3,"learning_steps":0,"reps":1,"lapses":0,"state":2,"last_review":1798222485556},"好:produce":{"due":1798336800000,"stability":0.212,"difficulty":6.4133,"elapsed_days":0,"scheduled_days":1,"learning_steps":0,"reps":1,"lapses":0,"state":2,"last_review":1798308903238},"叫:listen":{"due":1798423200000,"stability":2.3065,"difficulty":2.11810397,"elapsed_days":0,"scheduled_days":3,"learning_steps":0,"reps":1,"lapses":0,"state":2,"last_review":1798222460854},"叫:read":{"due":1798423200000,"stability":2.3065,"difficulty":2.11810397,"elapsed_days":0,"scheduled_days":3,"learning_steps":0,"reps":1,"lapses":0,"state":2,"last_review":1798222502279},"你好:produce":{"due":1798509600000,"stability":2.3065,"difficulty":2.11810397,"elapsed_days":0,"scheduled_days":3,"learning_steps":0,"reps":1,"lapses":0,"state":2,"last_review":1798308946873},"再见:produce":{"due":1798509600000,"stability":2.3065,"difficulty":2.11810397,"elapsed_days":0,"scheduled_days":3,"learning_steps":0,"reps":1,"lapses":0,"state":2,"last_review":1798308966331},"名字:listen":{"due":1798855200000,"stability":8.2956,"difficulty":1,"elapsed_days":0,"scheduled_days":8,"learning_steps":0,"reps":1,"lapses":0,"state":2,"last_review":1798222587280},"名字:read":{"due":1798509600000,"stability":1.88678762,"difficulty":6.40211507,"elapsed_days":1,"scheduled_days":3,"learning_steps":0,"reps":2,"lapses":0,"state":2,"last_review":1798309016491},"那:listen":{"due":1798941600000,"stability":8.2956,"difficulty":1,"elapsed_days":0,"scheduled_days":9,"learning_steps":0,"reps":1,"lapses":0,"state":2,"last_review":1798222610127},"那:read":{"due":1798941600000,"stability":8.2956,"difficulty":1,"elapsed_days":0,"scheduled_days":9,"learning_steps":0,"reps":1,"lapses":0,"state":2,"last_review":1798222667185},"谢谢:produce":{"due":1798336800000,"stability":0,"difficulty":0,"elapsed_days":0,"scheduled_days":0,"learning_steps":0,"reps":0,"lapses":0,"state":0,"last_review":null},"芬兰:produce":{"due":1798336800000,"stability":0,"difficulty":0,"elapsed_days":0,"scheduled_days":0,"learning_steps":0,"reps":0,"lapses":0,"state":0,"last_review":null},"谁:listen":{"due":1798509600000,"stability":2.3065,"difficulty":2.11810397,"elapsed_days":0,"scheduled_days":3,"learning_steps":0,"reps":1,"lapses":0,"state":2,"last_review":1798308888241},"谁:read":{"due":1798509600000,"stability":2.3065,"difficulty":2.11810397,"elapsed_days":0,"scheduled_days":3,"learning_steps":0,"reps":1,"lapses":0,"state":2,"last_review":1798308976752},"她:listen":{"due":1798509600000,"stability":2.3065,"difficulty":2.11810397,"elapsed_days":0,"scheduled_days":3,"learning_steps":0,"reps":1,"lapses":0,"state":2,"last_review":1798308918573},"她:read":{"due":1798509600000,"stability":2.3065,"difficulty":2.11810397,"elapsed_days":0,"scheduled_days":3,"learning_steps":0,"reps":1,"lapses":0,"state":2,"last_review":1798309006301},"我们:listen":{"due":1798509600000,"stability":2.3065,"difficulty":2.11810397,"elapsed_days":0,"scheduled_days":3,"learning_steps":0,"reps":1,"lapses":0,"state":2,"last_review":1798308931776},"我们:read":{"due":1798509600000,"stability":2.3065,"difficulty":2.11810397,"elapsed_days":0,"scheduled_days":3,"learning_steps":0,"reps":1,"lapses":0,"state":2,"last_review":1798309030359},"的:read":{"due":1798941600000,"stability":8.2956,"difficulty":1,"elapsed_days":0,"scheduled_days":8,"learning_steps":0,"reps":1,"lapses":0,"state":2,"last_review":1798308959098}},"days":{"2026-12-20":{"new":4,"reviews":8,"correct":8,"tones":12},"2026-12-21":{"new":2,"reviews":8,"correct":8,"tones":0},"2026-12-22":{"new":4,"reviews":8,"correct":4,"tones":12},"2026-12-24":{"new":3,"reviews":16,"correct":13,"tones":12},"2026-12-25":{"new":3,"reviews":19,"correct":17,"tones":0},"2026-12-26":{"new":3,"reviews":16,"correct":14,"tones":12}},"toneStats":{"single":[[0,0,0,0,0],[0,12,1,0,0],[0,0,11,2,0],[0,0,1,10,0],[0,0,0,1,10]],"pair":[[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0]]},"seenTips":[0,1],"settings":{"newPerDay":5,"rate":0.75,"voice":"com.apple.voice.premium.zh-CN.Lilian"}}'
+
+describe('ensimmäisen version tallennus', () => {
+  const old = JSON.parse(OLD_SAVE)
+  /** Tallennus niin kuin vanha versio sen näkee: uudet kentät jäävät siltä huomaamatta. */
+  const asOld = (json: string) => {
+    const { best: _b, seen: _s, earned: _e, ...rest } = JSON.parse(json)
+    for (const d of Object.values<Json>(rest.days)) delete d.pairs
+    return rest
+  }
+  let disk: Map<string, string>
+  beforeEach(() => {
+    disk = new Map([[KEY, OLD_SAVE]])
+    vi.stubGlobal('localStorage', { getItem: (k: string) => disk.get(k) ?? null, setItem: (k: string, v: string) => disk.set(k, v) })
+  })
+  afterEach(() => vi.unstubAllGlobals())
+  const open = async () => {
+    vi.resetModules()
+    return await import('../src/lib/store')
+  }
+
+  it('on realistinen', () => {
+    expect(Object.keys(old.cards).length).toBeGreaterThan(50)
+    expect(Object.keys(old.days)).toHaveLength(6)
+    expect(Object.keys(old).sort()).toEqual(['cards', 'days', 'seenTips', 'settings', 'toneStats', 'version'])
+  })
+
+  it('jokainen kortti, päivä, toonitilasto, vinkki ja asetus säilyy avauksesta toiseen', async () => {
+    const a = await open()
+    expect(a.loadProblem).toBeNull()
+    // Pelkkä avaaminen ei kirjoita mitään.
+    expect(disk.get(KEY)).toBe(OLD_SAVE)
+    const first = a.getState()
+    a.update((s) => s)
+    expect(asOld(disk.get(KEY)!)).toEqual(old)
+    const b = await open()
+    expect(b.loadProblem).toBeNull()
+    expect(b.getState()).toEqual(first)
+    b.update((s) => s)
+    expect(b.getState()).toEqual(first)
+    expect([...disk.keys()]).toEqual([KEY])
+  })
+
+  it('vanha versio voi avata uuden version tallennuksen menettämättä oppimista', async () => {
+    const a = await open()
+    const t = new Date(2026, 11, 28, 19).getTime()
+    a.update((s) => grade(s, dueToday(s, t, true)[0].word.id, dueToday(s, t, true)[0].skill, 'good', t))
+    a.update((s) => recordMatch(s, 'read', 20, t))
+    a.update(markCelebrated)
+    // Vanha tarkistus vaatii version 1 ja samat kentät samoilla tyypeillä; ylimääräiset se ohittaa.
+    const seen = asOld(disk.get(KEY)!)
+    expect(Object.keys(seen).sort()).toEqual(Object.keys(old).sort())
+    expect(seen.version).toBe(1)
+    const shape = (c: Json) => Object.entries(c).map(([k, v]) => `${k}:${v === null ? 'null' : typeof v}`).sort()
+    for (const c of Object.values<Json>(seen.cards)) if (c.reps) expect(shape(c)).toEqual(shape(old.cards['我:read']))
+    for (const d of Object.values<Json>(seen.days)) expect(shape(d)).toEqual(shape(old.days['2026-12-20']))
+    // Vanha versio kirjoittaa vain tuntemansa kentät. Takaisin uudessa kaikki opittu on tallella.
+    disk.set(KEY, JSON.stringify(seen))
+    const b = await open()
+    expect(b.loadProblem).toBeNull()
+    const { cards, toneStats, seenTips, settings } = a.getState()
+    expect(b.getState()).toMatchObject({ cards, toneStats, seenTips, settings })
+    expect(celebrations(b.getState())).toEqual([])
+  })
+
+  it('pisteet tulevat jo tehdystä työstä, eikä ensimmäinen avaus laukaise vanhoja juhlia', async () => {
+    const s = (await open()).getState()
+    // 75 kertausta, 64 oikein, 48 kuuntelua.
+    expect(totalPoints(s)).toBe(64 * 10 + 11 * 3 + 48 * 2)
+    expect(levelOf(totalPoints(s)).level).toBeGreaterThan(3)
+    expect(pandaStage(s)).toBeGreaterThan(0)
+    expect(unitProgress(s, 1).status).toBe('started')
+    expect(celebrations(s)).toEqual([])
+    expect(s.seen).toEqual({ level: levelOf(totalPoints(s)).level, panda: pandaStage(s), units: 2 })
+  })
+
+  it('seuraava oikea saavutus juhlitaan kerran, myös vanhan varmuuskopion palautuksen jälkeen', async () => {
+    for (const restore of [false, true]) {
+      if (restore) disk.clear()
+      const a = await open()
+      if (restore) a.setState(a.parseState(OLD_SAVE))
+      const { level } = levelOf(totalPoints(a.getState()))
+      let t = new Date(2026, 11, 28, 19).getTime()
+      while (levelOf(totalPoints(a.getState())).level === level) {
+        for (const d of dueToday(a.getState(), t, true)) a.update((s) => grade(s, d.word.id, d.skill, 'good', t))
+        t += DAY
+      }
+      // Sovellus ehtii sulkeutua ennen kuin juhla on näytetty.
+      const b = await open()
+      expect(celebrations(b.getState())).toContainEqual({ kind: 'level', level: level + 1 })
+      b.update(markCelebrated)
+      expect(celebrations(b.getState())).toEqual([])
+      expect(celebrations((await open()).getState())).toEqual([])
+      disk.set(KEY, OLD_SAVE)
+    }
+  })
+
+  it('tallennus kirjaa korkeimmat saavutukset, eivätkä ne laske seuraavassakaan avauksessa', async () => {
+    const a = await open()
+    const before = a.getState().earned
+    expect(before.points).toBeGreaterThan(700)
+    a.update((s) => ({ ...s, days: {}, cards: {} }))
+    const b = await open()
+    expect(b.getState().earned).toEqual(before)
+    expect(totalPoints(b.getState())).toBe(before.points)
+    expect(pandaStage(b.getState())).toBe(before.panda)
+    // Myös avauksen jälkeen ansaittu jää talteen.
+    b.update((s) => recordMatch(grade(s, '我', 'read', 'good', now), 'read', 30, now))
+    b.update((s) => ({ ...s, earned: { ...s.earned, points: 0 } }))
+    const points = totalPoints(b.getState())
+    b.update((s) => ({ ...s, days: {} }))
+    expect(points).toBe(40)
+    expect(totalPoints((await open()).getState())).toBe(40)
+  })
+
+  it('sotketut palkintokentät eivät estä avaamista tai tuontia', () => {
+    for (const junk of [null, 5, 'x', [], { level: 'x', points: -1, panda: null, units: {}, mastered: 'x', read: -3 }]) {
+      const days = Object.fromEntries(Object.entries<Json>(old.days).map(([k, d]) => [k, { ...d, pairs: junk === 5 ? -5 : junk }]))
+      const s = parseState(JSON.stringify({ ...old, days, best: junk, seen: junk, earned: junk }))
+      expect(asOld(JSON.stringify(s))).toEqual(old)
+      expect(s.best).toEqual({ read: 0, listen: 0 })
+      expect(totalPoints(s)).toBeGreaterThan(700)
+      exercise(s)
+    }
+    // Jos vain toinen kenttä puuttuu, juhlien ryöppyä ei silti tule.
+    for (const rest of [{ earned: {} }, { seen: {} }, { earned: {}, seen: { level: 'x' } }]) expect(celebrations(parseState(JSON.stringify({ ...old, ...rest })))).toEqual([])
   })
 })

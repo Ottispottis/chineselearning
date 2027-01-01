@@ -20,7 +20,16 @@ async function install() {
   try {
     const cache = await caches.open(CACHE)
     // reload ohittaa GitHub Pagesin 10 minuutin HTTP-välimuistin.
-    await cache.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))
+    await Promise.all(
+      FILES.map(async (f) => {
+        // assets-tiedostojen nimessä on sisällön tiiviste, joten vanhan version kopio kelpaa.
+        // Näin megatavujen äänipakettia ei ladata jokaisessa päivityksessä uudelleen.
+        const old = f.startsWith('assets/') && (await cached(f))
+        if (old) await cache.put(f, old)
+        // Muut haetaan HTTP-välimuistin ohi, koska GitHub Pages pitää niitä siellä 10 minuuttia.
+        else await cache.add(new Request(f, { cache: f.startsWith('assets/') ? 'default' : 'reload' }))
+      }),
+    )
     await cache.put('./', page(HTML))
   } catch (err) {
     await caches.delete(CACHE)

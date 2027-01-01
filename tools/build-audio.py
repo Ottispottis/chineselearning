@@ -2,9 +2,11 @@
 
 Lähde: https://github.com/hugolpz/audio-cmn (CC BY-SA 4.0), puhujat Yue Tan ja Chen Wang.
 Käyttö:  git clone --depth 1 https://github.com/hugolpz/audio-cmn <kansio>
-         python3 tools/build-audio.py <kansio>        (tarvitsee ffmpegin, numpyn ja Noden)
+         python3 tools/build-audio.py <kansio> [<tools/build-sentences.py:n tuloskansio>]
+         (tarvitsee ffmpegin, numpyn ja Noden)
 
-Äänitteistä leikataan hiljaisuus ja tasataan voimakkuus. Jos lisäät sanoja, kuuntele
+Äänitteistä leikataan hiljaisuus ja tasataan voimakkuus. Näytteenottotaajuutta ei
+muuteta ja pakkaus on kevyt, jotta laatu ei heikkene. Jos lisäät sanoja, kuuntele
 niiden äänitteet: kokoelmassa on muutama väärällä toonilla luettu merkki (ks. SKIP).
 """
 import json, os, subprocess, sys
@@ -12,7 +14,6 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 
 SRC = sys.argv[1]
-SR = 24000
 # Äänite on väärä tai toonista epäselvä (mitattu sävelkulusta).
 SKIP = {'掏'}
 # Sanat, joiden äänite luetaan toisin kuin meillä opetetaan -> käytetään tavun äänitettä.
@@ -46,6 +47,8 @@ for syl, chars in content['syl']:
 
 
 def process(path):
+    rate = '64k' if path.endswith('.wav') else '112k'  # tekoäänelle riittää vähempi
+    SR = int(subprocess.check_output(['ffprobe', '-v', 'error', '-show_entries', 'stream=sample_rate', '-of', 'csv=p=0', path], text=True).strip(', \n'))
     raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', path, '-f', 'f32le', '-ac', '1', '-ar', str(SR), '-'], capture_output=True, check=True).stdout
     a = np.frombuffer(raw, np.float32).copy()
     n = SR // 100
@@ -58,8 +61,18 @@ def process(path):
     a[:k] *= np.linspace(0, 1, k); a[-k:] *= np.linspace(1, 0, k)
     # Pieni tauko alkuun, ettei toisto leikkaa ensimmäistä äännettä.
     a = np.concatenate([np.zeros(int(0.05 * SR), np.float32), a])
-    return subprocess.run(['ffmpeg', '-v', 'error', '-f', 'f32le', '-ac', '1', '-ar', str(SR), '-i', '-', '-c:a', 'libmp3lame', '-b:a', '64k', '-map_metadata', '-1', '-id3v2_version', '0', '-write_id3v1', '0', '-f', 'mp3', '-'], input=a.astype(np.float32).tobytes(), capture_output=True, check=True).stdout
+    return subprocess.run(['ffmpeg', '-v', 'error', '-f', 'f32le', '-ac', '1', '-ar', str(SR), '-i', '-', '-c:a', 'libmp3lame', '-b:a', rate, '-compression_level', '0', '-map_metadata', '-1', '-id3v2_version', '0', '-write_id3v1', '0', '-f', 'mp3', '-'], input=a.astype(np.float32).tobytes(), capture_output=True, check=True).stdout
 
+
+# Puhesynteesillä tehdyt lauseet ja puuttuvat sanat. Ihmisen äänite menee aina edelle.
+synthetic = []
+if len(sys.argv) > 2:
+    for name in sorted(os.listdir(sys.argv[2])):
+        text = name.removesuffix('.wav')
+        if name.endswith('.wav') and text not in clips:
+            clips[text] = [os.path.join(sys.argv[2], name)]
+            synthetic.append(text)
+    missing = [h for h in missing if h not in clips]
 
 files = list(dict.fromkeys(f for fs in clips.values() for f in fs))
 with ThreadPoolExecutor(4) as ex: data = dict(zip(files, ex.map(process, files)))
@@ -74,5 +87,7 @@ open('src/content/recordings.ts', 'w', encoding='utf8').write(
     '// Luotu: tools/build-audio.py. Älä muokkaa käsin.\n'
     '// Avain on sana (今天) tai tavu ja tooni (ma1). Arvo: [alku, pituus] tavuina tiedostossa\n'
     '// src/assets/aanet.bin, yksi jokaista puhujaa kohti.\n'
-    'export const RECORDINGS: Record<string, Array<[start: number, length: number]>> = {\n' + rows + '}\n')
+    'export const RECORDINGS: Record<string, Array<[start: number, length: number]>> = {\n' + rows + '}\n\n'
+    '/** Nämä ovat puhesynteesiä, muut ihmisten äänitteitä. */\n'
+    f'export const SYNTHETIC = new Set<string>({json.dumps(synthetic, ensure_ascii=False)})\n')
 print(len(clips), 'avainta,', len(files), 'äänitettä,', len(pack) // 1024, 'kt. Ilman äänitettä:', ' '.join(missing))

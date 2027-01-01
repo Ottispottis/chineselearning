@@ -5,65 +5,13 @@ import { plainSentence, sentencePinyin, syllables, toneOf, type Tone } from '../
 import { speak } from '../lib/speech'
 import { hasListen, homophones } from '../lib/srs'
 
-export type Mood = 'calm' | 'happy' | 'oops' | 'sleepy'
-
-/** Ääriviiva piirretään ensin kaikkien osien alle, jotta korvat erottuvat myös tummalla taustalla. */
-export function Panda({ mood = 'calm', size = 96 }: { mood?: Mood; size?: number }) {
-  return (
-    <svg class={`panda ${mood}`} width={size} height={size} viewBox="0 0 120 120" aria-hidden="true">
-      <g class="p-rim">
-        <circle cx="26" cy="28" r="16" />
-        <circle cx="94" cy="28" r="16" />
-        <ellipse cx="60" cy="64" rx="48" ry="44" />
-      </g>
-      <g fill="#22302b">
-        <circle class="p-ear" cx="26" cy="28" r="16" />
-        <circle class="p-ear" cx="94" cy="28" r="16" />
-      </g>
-      <ellipse cx="60" cy="64" rx="48" ry="44" fill="#fffdf7" stroke="#22302b" stroke-width="4" />
-      <ellipse cx="39" cy="61" rx="13" ry="16" fill="#22302b" transform="rotate(24 39 61)" />
-      <ellipse cx="81" cy="61" rx="13" ry="16" fill="#22302b" transform="rotate(-24 81 61)" />
-      {mood === 'happy' && (
-        <g stroke="#fffdf7" stroke-width="4" fill="none" stroke-linecap="round">
-          <path d="M33 62 q7 -9 13 0" />
-          <path d="M74 62 q7 -9 13 0" />
-        </g>
-      )}
-      {mood === 'sleepy' && (
-        <g stroke="#fffdf7" stroke-width="4" fill="none" stroke-linecap="round">
-          <path d="M33 60 q7 7 13 0" />
-          <path d="M74 60 q7 7 13 0" />
-        </g>
-      )}
-      {(mood === 'calm' || mood === 'oops') && (
-        <g class="p-eyes" fill="#fffdf7">
-          <circle cx="41" cy="59" r="5.5" />
-          <circle cx="79" cy="59" r="5.5" />
-        </g>
-      )}
-      <circle cx="26" cy="80" r="6" fill="#f2a08c" opacity=".7" />
-      <circle cx="94" cy="80" r="6" fill="#f2a08c" opacity=".7" />
-      <ellipse cx="60" cy="76" rx="6" ry="4.5" fill="#22302b" />
-      {mood === 'oops' ? (
-        <ellipse cx="60" cy="91" rx="5" ry="6" fill="#22302b" />
-      ) : (
-        <path
-          d={mood === 'happy' ? 'M47 85 q13 17 26 0 z' : 'M50 86 q10 9 20 0'}
-          fill={mood === 'happy' ? '#d8492f' : 'none'}
-          stroke="#22302b"
-          stroke-width="3.5"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        />
-      )}
-    </svg>
-  )
-}
+export { Panda, type Mood } from './Panda'
 
 const ICONS = {
   close: 'M6 6l12 12M18 6L6 18',
   check: 'M5 12.5l4.5 4.5L19 7.5',
   chevron: 'M9 5l7 7-7 7',
+  lock: 'M6 11h12v9.5H6zM8.5 11V7.5a3.5 3.5 0 0 1 7 0V11',
   share: 'M12 15V3.5M8 7l4-3.8L16 7M8 10.5H5.5V21h13V10.5H16',
 }
 

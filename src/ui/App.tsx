@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks'
 import { Home } from './Home'
 import { Match } from './Match'
+import { Celebrations } from './Rewards'
 import { Session } from './Session'
 import { Tones } from './Tones'
 import { Words } from './Words'
@@ -52,6 +53,7 @@ export function App() {
           ))}
         </nav>
       )}
+      {mode === 'tabs' && <Celebrations />}
     </>
   )
 }

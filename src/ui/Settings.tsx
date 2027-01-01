@@ -1,8 +1,7 @@
 import { useRef, useState } from 'preact/hooks'
-import { isRobotic, preferredVoice, speak, useVoices, voicesPending } from '../lib/speech'
+import { speak } from '../lib/speech'
 import { getState, parseState, saveFailed, setState, update, useStore } from '../lib/store'
 import { dayKey } from '../lib/srs'
-import { Icon } from './bits'
 
 const METHODS: Array<[title: string, text: string, source: string]> = [
   [
@@ -30,12 +29,16 @@ const METHODS: Array<[title: string, text: string, source: string]> = [
     'Ymmärtäminen ja tuottaminen ovat eri taitoja. Kun tunnistat sanan varmasti, alat tuottaa sen itse toonin kanssa.',
     'Nation 2007',
   ],
+  [
+    'Pikapari tekee tutusta sujuvaa',
+    'Sanan tunnistaminen on vasta alku, sen pitää myös tulla mieleen nopeasti. Siksi Pikaparissa on vain sanoja, jotka olet jo aloittanut, ja aikaa on vähän. Pelin pisteet eivät muuta kertausten aikataulua.',
+    'Nation 2007 (The four strands: sujuvuuden harjoittelu)',
+  ],
   ['Lyhyet selitykset suomeksi', 'Kielioppi ja ääntäminen selitetään lyhyesti, koska suora opetus tehoaa paremmin kuin pelkkä altistus.', 'Norris & Ortega 2000'],
 ]
 
 export function Settings() {
   const s = useStore()
-  const voices = useVoices()
   const file = useRef<HTMLInputElement>(null)
   const [message, setMessage] = useState('')
   const set = (patch: Partial<typeof s.settings>) => update((x) => ({ ...x, settings: { ...x.settings, ...patch } }))
@@ -94,62 +97,31 @@ export function Settings() {
 
       <section class="card">
         <h2>Ääni</h2>
-        <p>Sanat ja Toonikorva kuuluvat oikeiden ihmisten ääninä. Lauseet ja muutaman sanan lukee puhelimen oma ääni.</p>
-        {voices.length > 0 ? (
-          <>
-            {voices.length > 1 && (
-              <label class="field">
-                <span>Lauseiden ääni</span>
-                <select value={preferredVoice(voices)?.voiceURI ?? ''} onChange={(e) => set({ voice: e.currentTarget.value || null })}>
-                  {voices.every(isRobotic) && <option value="">Puhelimen oletusääni</option>}
-                  {voices.map((v) => (
-                    <option key={v.voiceURI} value={v.voiceURI}>
-                      {v.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            <div class="field">
-              <span>Puhenopeus</span>
-              <div class="segmented" role="group" aria-label="Puhenopeus">
-              {(
-                [
-                  [0.65, 'Hidas'],
-                  [0.85, 'Rauhallinen'],
-                  [1, 'Normaali'],
-                ] as const
-              ).map(([r, l]) => (
-                <button key={r} type="button" aria-pressed={s.settings.rate === r} onClick={() => set({ rate: r })}>
-                  {l}
-                </button>
-              ))}
-              </div>
-            </div>
-            <button type="button" class="secondary" onClick={() => speak('你好！我是你的朋友。')}>
-              Testaa puhelimen ääni
-            </button>
-            {voices.every(isRobotic) && (
-              <p class="note">Puhelin tarjoaa selaimelle vain robottimaisia kiinan ääniä. Toonit voivat kuulostaa epäluonnollisilta.</p>
-            )}
-          </>
-        ) : voicesPending() ? (
-          <p class="note">Etsitään kiinankielisiä ääniä…</p>
-        ) : (
-          <p class="alert">
-            <b>Kiinankielistä ääntä ei löytynyt.</b> Lataa ääni puhelimen asetuksista alla olevan ohjeen mukaan.
-          </p>
-        )}
-        <details>
-          <summary>
-            Jos lauseiden ääni puuttuu iPhonesta
-            <Icon name="chevron" size={18} />
-          </summary>
-          <p>
-            Avaa Asetukset, Käyttöapu ja sieltä puhuttua sisältöä koskeva kohta (nimi vaihtelee iOS-version mukaan). Valitse Äänet ja kiina (Manner-Kiina), ja lataa
-            yksi tai useampi ääni. Avaa sovellus sen jälkeen uudelleen. iPhone antaa selaimelle yleensä vain perusäänen, joten paremman äänen valinta ei välttämättä kuulu täällä.
-          </p>
-        </details>
+        <p>Sanat ja Toonikorva ovat kahden kiinaa äidinkielenään puhuvan äänitteitä. Lauseet ja 16 sanaa on tehty tekoäänellä.</p>
+        <div class="field">
+          <span>Puhenopeus</span>
+          <div class="segmented" role="group" aria-label="Puhenopeus">
+            {(
+              [
+                [0.65, 'Hidas'],
+                [0.85, 'Normaali'],
+              ] as const
+            ).map(([r, l]) => (
+              <button key={r} type="button" aria-pressed={s.settings.rate >= 0.8 === r >= 0.8} onClick={() => set({ rate: r })}>
+                {l}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div class="row">
+          <button type="button" class="secondary" onClick={() => speak('老师')}>
+            Kuuntele sana
+          </button>
+          <button type="button" class="secondary" onClick={() => speak('我想喝咖啡。')}>
+            Kuuntele lause
+          </button>
+        </div>
+        <p class="note">Muutama lause luetaan puhelimen omalla äänellä, koska tekoääni ei lausunut niitä tarpeeksi selvästi.</p>
       </section>
 
       <section class="card">
@@ -200,6 +172,7 @@ export function Settings() {
           <a href="https://github.com/hugolpz/audio-cmn">Audio-CMN</a>, 2015: Chen Wang, Yue Tan, Nicolas Vion ja Hugo Pierre Lopez. Lisenssi{' '}
           <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fi">CC BY-SA 4.0</a>. Äänitteistä on leikattu hiljaisuus ja tasattu voimakkuus.
         </p>
+        <p>Tekoääni: Matcha-TTS (icefall), jonka opetusaineisto on DataBakerin kiinan puheaineisto. Se on tarkoitettu vain ei-kaupalliseen käyttöön.</p>
       </section>
     </div>
   )

@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { RECORDINGS } from '../src/content/recordings'
+import { RECORDINGS, SYNTHETIC } from '../src/content/recordings'
 import { PAIRS, SYLLABLES } from '../src/content/tones'
 import { WORDS } from '../src/content/vocab'
+import { plainSentence } from '../src/lib/pinyin'
 import { emptyState } from '../src/lib/store'
 import { buildSession, hasListen } from '../src/lib/srs'
 
@@ -24,15 +25,23 @@ describe('äänipaketti', () => {
     expect(keys.filter((k) => RECORDINGS[k].length === 2).length / keys.length).toBeGreaterThan(0.8)
   })
 
-  it('vain tunnetut sanat jäävät puhelimen äänen varaan', () => {
-    const silent = WORDS.filter((w) => hasListen(w.id) && !RECORDINGS[w.hanzi]).map((w) => w.hanzi)
-    expect(silent.sort()).toEqual(
+  it('jokaisella kuunneltavalla sanalla on äänite, ja tekoääntä käytetään vain, kun ihmisen äänitettä ei ole', () => {
+    const words = WORDS.filter((w) => hasListen(w.id)).map((w) => w.hanzi)
+    expect(words.filter((h) => !RECORDINGS[h])).toEqual([])
+    expect(words.filter((h) => SYNTHETIC.has(h)).sort()).toEqual(
       ['你好', '不客气', '中国', '芬兰', '面条', '一点', '买单', '哪儿', '洗手间', '火车站', '这儿', '那儿', '出租车', '早上', '英文', '手机'].sort(),
     )
+    const tones = [...SYLLABLES.flatMap(([syl]) => [1, 2, 3, 4].map((t) => `${syl}${t}`)), ...PAIRS.map(([h]) => h)]
+    expect(tones.filter((k) => SYNTHETIC.has(k))).toEqual([])
+  })
+
+  it('lähes kaikki esimerkkilauseet kuuluvat ilman puhelimen ääntä', () => {
+    const sentences = WORDS.filter((w) => w.ex).map((w) => plainSentence(w.ex!))
+    expect(sentences.filter((x) => !RECORDINGS[x]).length).toBeLessThanOrEqual(8)
   })
 
   it('ilman puhelimen ääntä kuunnellaan vain äänitettyjä sanoja', () => {
-    const steps = buildSession({ ...emptyState() }, Date.UTC(2027, 0, 5, 12), (w) => w in RECORDINGS)
+    const steps = buildSession({ ...emptyState() }, Date.UTC(2027, 0, 5, 12), (w) => w in RECORDINGS && !SYNTHETIC.has(w))
     const heard = steps.flatMap((s) => (s.kind === 'choice' && s.skill === 'listen' ? [s.word.hanzi] : []))
     expect(heard).toEqual(['我', '你', '好'])
   })

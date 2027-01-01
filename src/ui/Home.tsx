@@ -1,9 +1,13 @@
-import { useEffect, useState } from 'preact/hooks'
+import { useEffect, useMemo, useState } from 'preact/hooks'
 import { UNITS, WORDS } from '../content/vocab'
-import { dayKey, dayLog, dueToday, isStarted, nextDayStart, nextNewWords, strength, streak, BACKLOG_LIMIT } from '../lib/srs'
+import { dayKey, dayLog, dueToday, isActiveDay, isStarted, nextDayStart, nextNewWords, streak, BACKLOG_LIMIT } from '../lib/srs'
 import { canHear, unlockSpeech, useVoices, voicesPending } from '../lib/speech'
+import { matchReadiness, MATCH_SECONDS, type MatchReadiness } from '../lib/match'
 import { getState, loadProblem, useStore } from '../lib/store'
-import { Bar, Bubble, Icon, Panda, Seal } from './bits'
+import { Bubble, Contour, Icon, Panda, Seal } from './bits'
+import { shownStage } from './Panda'
+import { Journey } from './Journey'
+import { Growth } from './Rewards'
 
 const DAY_NAMES = ['su', 'ma', 'ti', 'ke', 'to', 'pe', 'la']
 
@@ -25,11 +29,19 @@ export function Home({ onStart, onMatch, onTones, onSettings }: { onStart: () =>
     return () => document.removeEventListener('visibilitychange', onShow)
   }, [])
   const now = Date.now()
-  const due = dueToday(s, now, canHear)
-  const fresh = nextNewWords(s, now, due.length, s.settings.newPerDay)
+  const today = dayKey(now)
+  // Kaikki sanat käydään läpi vain, kun edistyminen, päivä tai äänet muuttuvat.
+  const { due, fresh, started, game } = useMemo(() => {
+    const due = dueToday(s, now, canHear)
+    return {
+      due,
+      fresh: nextNewWords(s, now, due.length, s.settings.newPerDay),
+      started: WORDS.filter((w) => isStarted(s, w.id)).length,
+      game: matchReadiness(s, now, 'read', canHear),
+    }
+  }, [s, today, voices.length])
   const log = dayLog(s, now)
   const days = streak(s, now)
-  const started = WORDS.filter((w) => isStarted(s, w.id)).length
   const nothing = due.length + fresh.length === 0
   const firstTime = started === 0
 
@@ -38,7 +50,7 @@ export function Home({ onStart, onMatch, onTones, onSettings }: { onStart: () =>
     const t = new Date(nextDayStart(now) - 12 * 3_600_000)
     t.setDate(t.getDate() - 6 + i)
     const d = s.days[dayKey(t.getTime())]
-    return { name: DAY_NAMES[t.getDay()], done: !!d && d.reviews + d.tones > 0, today: i === 6 }
+    return { name: DAY_NAMES[t.getDay()], done: isActiveDay(d), today: i === 6 }
   })
 
   const install = isIos && !isStandalone() && (
@@ -51,7 +63,7 @@ export function Home({ onStart, onMatch, onTones, onSettings }: { onStart: () =>
 
   return (
     <div class="screen home">
-      <header class="hero">
+      <header class={`hero s${shownStage()}`}>
         <Panda mood={nothing ? 'sleepy' : log.reviews ? 'happy' : 'calm'} size={104} />
         {firstTime ? (
           <Bubble zh="你好!">Aloitetaan alusta. Jos sana on tuttu vaikka Duolingosta, pääset suoraan testiin.</Bubble>
@@ -100,13 +112,26 @@ export function Home({ onStart, onMatch, onTones, onSettings }: { onStart: () =>
           {nothing ? 'Valmis tältä päivältä' : log.reviews ? 'Jatka' : 'Aloita'}
         </button>
         {due.length > BACKLOG_LIMIT && <p class="note">Kerrataan ensin vanhat. Uusia sanoja tulee, kun rästit vähenevät.</p>}
-        <button type="button" class="secondary" onClick={() => onMatch()}>
-          Pikapari
-        </button>
-        <button type="button" class="secondary" onClick={onTones}>
-          {log.tones ? `Toonikorva: tänään ${log.tones} kuuntelua` : 'Harjoita toonikorvaa 2 minuuttia'}
+        {fresh.length > 0 && (
+          <p class="from">
+            Uudet sanat: <span aria-hidden="true">{UNITS[fresh[0].unit].emoji}</span> {UNITS[fresh[0].unit].title}
+          </p>
+        )}
+      </section>
+
+      <section class="extras" aria-label="Lisäharjoitukset">
+        <PlayMatch game={game} best={Math.max(s.best.read, s.best.listen)} onPlay={() => onMatch()} />
+        <button type="button" class="extra" onClick={onTones}>
+          <span class="extra-art tones" aria-hidden="true">
+            <Contour tone={2} size={30} />
+            <Contour tone={4} size={30} />
+          </span>
+          <b>Toonikorva</b>
+          <small>{log.tones ? `Tänään ${log.tones} ${log.tones === 1 ? 'kuuntelu' : 'kuuntelua'}` : 'Erota toonit, 2 minuuttia'}</small>
         </button>
       </section>
+
+      <Growth s={s} />
 
       <section class="week card" aria-label="Viimeiset seitsemän päivää">
         <p>
@@ -129,35 +154,38 @@ export function Home({ onStart, onMatch, onTones, onSettings }: { onStart: () =>
         </ol>
       </section>
 
-      {voices.length === 0 && !voicesPending() && (
+      {!canHear('我') && !voicesPending() && (
         <button type="button" class="alert" onClick={onSettings}>
-          <b>Kiinankielistä ääntä ei löytynyt.</b> Lauseet ja muutama sana jäävät siksi ilman ääntä. Katso ohje Minä-välilehdeltä.
+          <b>Ääniä ei saatu ladattua.</b> Kuunteluharjoitukset ovat tauolla. Avaa sovellus uudelleen, kun netti toimii.
         </button>
       )}
       {!firstTime && install}
 
-      <section>
-        <h2>Matka</h2>
-        <ol class="units">
-          {UNITS.map((u, i) => {
-            const words = WORDS.filter((w) => w.unit === i)
-            const begun = words.filter((w) => isStarted(s, w.id)).length
-            const firm = words.filter((w) => ['growing', 'strong'].includes(strength(s, w.id))).length
-            return (
-              <li key={u.title} class={`${begun ? 'begun' : ''} ${begun === words.length ? 'full' : ''}`}>
-                <span class="emoji" aria-hidden="true">
-                  {u.emoji}
-                </span>
-                <div>
-                  <b>{u.title}</b>
-                  <Bar value={begun / words.length} solid={firm / words.length} label={`${begun}/${words.length} sanaa aloitettu`} />
-                  <small>{begun ? `${begun}/${words.length} aloitettu${firm ? `, ${firm} pysyy muistissa` : ''}` : `${words.length} sanaa`}</small>
-                </div>
-              </li>
-            )
-          })}
-        </ol>
-      </section>
+      <Journey s={s} onMatch={onMatch} />
     </div>
+  )
+}
+
+function PlayMatch({ game, best, onPlay }: { game: MatchReadiness; best: number; onPlay: () => void }) {
+  const { ready } = game
+  return (
+    <button type="button" class="extra" disabled={!ready} onClick={onPlay}>
+      <span class="extra-art" aria-hidden="true">
+        <i class="tile" lang="zh-CN">
+          {ready ? '好' : <Icon name="lock" size={20} />}
+        </i>
+        <i class="tile fi">{ready ? 'hyvä' : '?'}</i>
+      </span>
+      <b>Pikapari</b>
+      <small>
+        {game.ready
+          ? best
+            ? `Ennätys ${best} ${best === 1 ? 'pari' : 'paria'}`
+            : `Yhdistä sanat, ${MATCH_SECONDS} sekuntia`
+          : game.reason === 'due'
+            ? 'Aukeaa, kun olet kerrannut päivän sanat'
+            : `Aukeaa, kun aloitat vielä ${game.missing} ${game.missing === 1 ? 'sanan' : 'sanaa'}`}
+      </small>
+    </button>
   )
 }

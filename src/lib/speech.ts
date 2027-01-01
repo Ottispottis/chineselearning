@@ -107,8 +107,11 @@ export interface SpeakOptions {
   speaker?: number
 }
 
-/** Äänitteissä puhutaan jo valmiiksi selvästi, joten niitä hidastetaan vähemmän. */
-const recordingRate = (rate: number) => Math.min(1, 0.35 + 0.65 * rate)
+/**
+ * Äänitteissä puhutaan jo valmiiksi rauhallisesti. Venyttäminen huonontaa ääntä
+ * kuuluvasti, joten ne soitetaan muuttamattomina, ellei pyydetä selvästi hitaampaa.
+ */
+const recordingRate = (rate: number) => (rate >= 0.8 ? 1 : rate >= 0.6 ? 0.85 : 0.7)
 
 /** Soittaa ihmisen äänitteen, jos sellainen on, ja muuten puhuu puhelimen äänellä. */
 export function speak(text: string, opts: SpeakOptions = {}) {

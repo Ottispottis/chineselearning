@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks'
+import { earn, levelOf } from './progress'
 import { freshCard, hasListen, type CardState } from './srs'
 
 export interface DayLog {
@@ -21,6 +22,8 @@ export interface State {
   best: { read: number; listen: number }
   /** Viimeksi juhlitut saavutukset */
   seen: { level: number; panda: number; units: number }
+  /** Korkeimmat saavutukset, jotta mikään ei koskaan vie niitä takaisin. mastered = teemojen numerot */
+  earned: { points: number; panda: number; units: number; mastered: number[] }
   settings: { newPerDay: number; rate: number; voice: string | null }
 }
 
@@ -35,6 +38,7 @@ export const emptyState = (): State => ({
   seenTips: [],
   best: { read: 0, listen: 0 },
   seen: { level: 1, panda: 0, units: 1 },
+  earned: { points: 0, panda: 0, units: 1, mastered: [] },
   settings: { newPerDay: 4, rate: 0.85, voice: null },
 })
 
@@ -74,8 +78,9 @@ function parseCard(v: unknown): CardState | null {
 
 function parseDay(v: unknown): DayLog | null {
   if (!isObj(v)) return null
-  const { new: fresh = 0, reviews = 0, correct = 0, tones = 0, pairs = 0 } = v
-  return isCount(fresh) && isCount(reviews) && isCount(correct) && isCount(tones) && isCount(pairs) ? { new: fresh, reviews, correct, tones, pairs } : null
+  const { new: fresh = 0, reviews = 0, correct = 0, tones = 0, pairs } = v
+  // Pelin parimäärä ei ole oppimista: sen vika ei saa hävittää päivän kertauksia.
+  return isCount(fresh) && isCount(reviews) && isCount(correct) && isCount(tones) ? { new: fresh, reviews, correct, tones, pairs: isCount(pairs) ? pairs : 0 } : null
 }
 
 const isMatrix = (m: unknown): m is number[][] =>
@@ -123,19 +128,33 @@ export function parseState(json: string, onProblem: (problem: string) => void = 
   }
 
   // Asetukset ja nähdyt vinkit eivät ole edistymistä: kelvoton arvo korvataan hiljaa.
-  if (Array.isArray(raw.seenTips)) base.seenTips = [...new Set(raw.seenTips.filter((t) => isCount(t) && Number.isInteger(t)))]
+  const indexes = (v: unknown): number[] => (Array.isArray(v) ? [...new Set(v.filter((t) => isCount(t) && Number.isInteger(t)))] : [])
+  base.seenTips = indexes(raw.seenTips)
   const counts = <T extends Record<string, number>>(v: unknown, into: T) => {
     if (isObj(v)) for (const k of Object.keys(into) as Array<keyof T & string>) if (isCount(v[k])) into[k] = Math.floor(v[k]) as T[typeof k]
   }
   counts(raw.best, base.best)
-  counts(raw.seen, base.seen)
   if (isObj(raw.settings)) {
     const { newPerDay, rate, voice } = raw.settings
     base.settings.newPerDay = Math.round(clamp(newPerDay, 0, 30, base.settings.newPerDay))
     base.settings.rate = clamp(rate, 0.5, 1.5, base.settings.rate)
     if (typeof voice === 'string') base.settings.voice = voice
   }
-  return base
+
+  // Ensimmäinen versio ei tuntenut palkintoja. Sen tallennuksessa jo ansaittu merkitään
+  // juhlituksi, jottei päivitys tai vanhan varmuuskopion palautus laukaise juhlien ryöppyä.
+  // Seuraava oikea saavutus juhlitaan normaalisti.
+  const old = isObj(raw.earned) ? raw.earned : null
+  if (old) {
+    const { mastered: _m, ...marks } = base.earned
+    counts(old, marks)
+    base.earned = { ...marks, mastered: indexes(old.mastered) }
+  }
+  const { earned } = earn(base)
+  const next = old ? base : { ...base, earned }
+  next.seen = { level: levelOf(earned.points).level, panda: earned.panda, units: earned.units }
+  counts(raw.seen, next.seen)
+  return next
 }
 
 /** Viimeksi luettu tai kirjoitettu tallennus. Jos levyllä on muuta, toinen välilehti on ehtinyt väliin. */
@@ -186,7 +205,7 @@ const listeners = new Set<() => void>()
 export const getState = () => state
 
 export function setState(next: State) {
-  state = next
+  state = earn(next)
   try {
     keepBroken()
     const json = JSON.stringify(state)

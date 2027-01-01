@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { withTone, type Tone } from '../lib/pinyin'
+import { totalPoints } from '../lib/progress'
 import { speak, stopSpeaking, unlockSpeech } from '../lib/speech'
 import { getState, update, useStore } from '../lib/store'
 import { nextTrial, readyForPairs, recordTones, ROUND, toneAccuracy, type ToneMode, type Trial } from '../lib/tones'
 import { Bar, Bubble, Contour, Icon, Listen, Pinyin, TONE_NAMES } from './bits'
+import { Gain } from './Rewards'
 import { Finish, Frame, SessionHeader, Verdict, verdictClass } from './Session'
 
 export function Tones({ onPlaying }: { onPlaying: (p: boolean) => void }) {
@@ -81,6 +83,7 @@ function Game({ mode, onExit }: { mode: ToneMode; onExit: () => void }) {
   const [trial, setTrial] = useState<Trial>(() => nextTrial(getState(), mode))
   const [count, setCount] = useState(0)
   const [score, setScore] = useState(0)
+  const [before, setBefore] = useState(() => totalPoints(getState()))
   const [given, setGiven] = useState<Array<Tone | null>>(trial.tones.map(() => null))
   const delivery = useRef(randomDelivery())
   const answered = given.every((g) => g !== null)
@@ -128,6 +131,7 @@ function Game({ mode, onExit }: { mode: ToneMode; onExit: () => void }) {
             </b>{' '}
             {score >= ROUND * 0.8 ? 'Korvasi erottaa toonit hyvin.' : 'Erot alkavat kuulua, kun harjoittelet vähän joka päivä.'}
           </Bubble>
+          <Gain before={before} />
         </div>
         <footer class="actions">
           <button
@@ -136,6 +140,7 @@ function Game({ mode, onExit }: { mode: ToneMode; onExit: () => void }) {
             onClick={() => {
               setCount(0)
               setScore(0)
+              setBefore(totalPoints(getState()))
               const t = nextTrial(getState(), mode, trial.text)
               setGiven(t.tones.map(() => null))
               setTrial(t)
