@@ -41,7 +41,10 @@ export interface RecordOptions {
   onLevel: (level: number, speaking: boolean) => void
   /** Pisin äänitys sekunteina */
   limit?: number
+  /** Keskeyttää: tulosta ei tule */
   signal: AbortSignal
+  /** Oppija napautti valmiiksi itse, ennen kuin hiljaisuus lopetti äänityksen */
+  finish?: AbortSignal
 }
 
 /* ---------- Puheen alun ja lopun tunnistus ---------- */
@@ -172,7 +175,7 @@ const db = (x: Float32Array) => {
 }
 
 /** Äänittää, kunnes puhe loppuu. Mikrofoni sulkeutuu aina, kävi miten kävi. */
-export async function record({ onReady, onLevel, limit = 6, signal }: RecordOptions): Promise<Take> {
+export async function record({ onReady, onLevel, limit = 6, signal, finish }: RecordOptions): Promise<Take> {
   let stream: MediaStream | undefined
   let ctx: AudioContext | undefined
   let node: AudioWorkletNode | undefined
@@ -201,6 +204,8 @@ export async function record({ onReady, onLevel, limit = 6, signal }: RecordOpti
     await new Promise<void>((done, fail) => {
       const stop = () => fail(new MicError('interrupted'))
       signal.addEventListener('abort', stop)
+      const onFinish = () => (gate.phase === 'speaking' ? done() : stop())
+      finish?.addEventListener('abort', onFinish)
       const onHide = () => document.hidden && stop()
       document.addEventListener('visibilitychange', onHide)
       track.addEventListener('ended', stop)
@@ -209,6 +214,7 @@ export async function record({ onReady, onLevel, limit = 6, signal }: RecordOpti
       const dead = setTimeout(() => !chunks.length && fail(new MicError('busy')), 3000)
       cleanup.push(() => {
         signal.removeEventListener('abort', stop)
+        finish?.removeEventListener('abort', onFinish)
         document.removeEventListener('visibilitychange', onHide)
         track.removeEventListener('ended', stop)
         track.removeEventListener('mute', stop)

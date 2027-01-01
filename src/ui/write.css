@@ -579,3 +579,23 @@
     font-size: 22px;
   }
 }
+
+/* Puhelin kyljellään: sana ja ohje ruudun vierelle, jotta ruutu saa koko korkeuden. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .write.playing {
+    max-width: 760px;
+  }
+
+  .write .write-stage {
+    display: grid;
+    grid-template: auto auto / minmax(0, 1fr) calc(100dvh - 150px - var(--top) - var(--bottom));
+    align-content: center;
+    gap: 8px 24px;
+    padding-inline: max(24px, env(safe-area-inset-left)) max(24px, env(safe-area-inset-right));
+  }
+
+  .write .write-room {
+    grid-area: 1 / 2 / 3;
+    aspect-ratio: 1;
+  }
+}

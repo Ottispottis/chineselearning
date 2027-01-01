@@ -382,7 +382,7 @@ function rulesOf(target: string[]): Rule[] {
     if (w === '的' && next) add(w, `的 tulee omistajan ja omistettavan väliin: ${target[i - 1]}的${next}.`, loose(w, next))
     if (MODAL.has(w) && (VERB.has(next) || ADVERB.has(next))) add(w, `${w} tulee toisen verbin eteen: ${w}${next}.`, (g) => after(g, w, next))
   })
-  if (PRONOUN.has(target[0])) add(target[0], `Tekijä sanotaan ensin. Tässä se on ${target[0]}.`, (g) => g.length > 0 && g[0] !== target[0])
+  if (PRONOUN.has(target[0])) add(target[0], `Tekijä sanotaan ensin: ${target[0]}.`, (g) => g.length > 0 && g[0] !== target[0])
   else add(target[0], `${target[0]} tulee tässä lauseen alkuun.`, (g) => g.length > 0 && g[0] !== target[0])
   target.forEach((w, i) => {
     if (QUESTION.has(w)) add(w, 'Kysymyssana jää samaan paikkaan, johon vastaus tulisi.', (g) => g.includes(w) && g[g.indexOf(w) - 1] !== target[i - 1])

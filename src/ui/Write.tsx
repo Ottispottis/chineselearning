@@ -615,6 +615,8 @@ interface Attempt {
   /** Hudit tässä vedossa */
   tries: number
   misses: number
+  /** Vedot, joissa oli ainakin yksi huti */
+  fixed: number
   hints: number
   hinted: boolean
   ink: Ink[]
@@ -629,6 +631,7 @@ const attempt = (level: Level, phase: Attempt['phase']): Attempt => ({
   at: 0,
   tries: 0,
   misses: 0,
+  fixed: 0,
   hints: 0,
   hinted: level === 1,
   ink: [],
@@ -708,6 +711,7 @@ function Character({ task, strokes, first, secret, onDone, onNext }: CharacterPr
       a.say = TASK[a.level]
       accept(ink)
     } else {
+      if (!a.tries) a.fixed++
       a.tries++
       a.misses++
       a.mood = 'oops'
@@ -718,6 +722,7 @@ function Character({ task, strokes, first, secret, onDone, onNext }: CharacterPr
         a.say = 'Tämä veto oli hankala, joten malli auttoi. Jatka seuraavaan.'
       } else if (a.tries >= MISSES_BEFORE_HINT && !a.hinted) {
         showHint()
+        if (why === 'shape' || why === 'place') a.say = TASK[1]
       }
     }
     draw()
@@ -841,14 +846,14 @@ function Character({ task, strokes, first, secret, onDone, onNext }: CharacterPr
 const times = (n: number) => (n === 1 ? 'yhden vedon' : `${n} vetoa`)
 
 /** Ystävällinen mutta tosi arvio ja se, mitä seuraavalla kerralla tapahtuu. */
-function verdict({ level, misses, hints, ok }: Attempt, extra: boolean, after: Level): [text: string, note: string] {
+function verdict({ level, misses, fixed, hints, ok }: Attempt, extra: boolean, after: Level): [text: string, note: string] {
   const clean = !misses && !hints
   const text = ok
     ? clean
       ? { 1: 'Hienosti jäljennetty!', 2: 'Joka veto kohdallaan!', 3: 'Ulkoa ja ilman virheitä!' }[level]
       : 'Hyvin meni!'
     : 'Hyvä yritys!'
-  const count = clean ? '' : misses ? `Korjasit matkalla ${times(misses)}.` : `Katsoit mallista ${times(hints)}.`
+  const count = clean ? '' : misses ? `Korjasit matkalla ${times(fixed)}.` : `Katsoit mallista ${times(hints)}.`
   const next = extra
     ? ''
     : !ok
