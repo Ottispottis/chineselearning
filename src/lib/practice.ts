@@ -1,4 +1,5 @@
-import { dayKey, dayLog } from './srs'
+import { WORDS } from '../content/vocab'
+import { dayKey, dayLog, isStarted } from './srs'
 import type { State } from './store'
 
 // Lisäharjoitukset: puhuminen (speak), lauseet (build) ja kirjoittaminen (write).
@@ -44,4 +45,44 @@ export function recordPractice(s: State, drill: Drill, item: string, ok: boolean
 export function practiceWeight(p: PracticeItem | undefined): number {
   if (!p) return 2
   return p.lastOk ? 0.5 + 2 * (1 - p.ok / p.n) : 4
+}
+
+export type DrillReadiness =
+  | { ready: true }
+  /** words: aloita vielä missing sanaa. due: harjoitus aukeaa, kun päivän kertaukset on tehty. */
+  | { ready: false; reason: 'words' | 'due'; missing: number }
+
+/** Näin monta aloitettua sanaa Puhu ja Piirrä merkki vähintään tarvitsevat. */
+export const DRILL_MIN_WORDS = 4
+
+/** Voiko sanoja puhua tai kirjoittaa jo? Sanat voivat olla mitä vain aloitettuja. */
+export function wordsReadiness(s: State, unit?: number): DrillReadiness {
+  let n = 0
+  for (const w of WORDS) if ((unit === undefined || w.unit === unit) && isStarted(s, w.id) && ++n >= DRILL_MIN_WORDS) return { ready: true }
+  return { ready: false, reason: 'words', missing: DRILL_MIN_WORDS - n }
+}
+
+/** Kaikki harjoitukset kertausten lisäksi, helpoimmasta aloittaen. */
+export const PRACTICES = ['tones', 'match', 'speak', 'build', 'write'] as const
+export type Practice = (typeof PRACTICES)[number]
+
+/** Montako päivää harjoituksesta on. 0 = tänään, null = ei vielä kertaakaan. */
+export function daysSince(s: State, practice: Practice, now: number): number | null {
+  const count = (d: State['days'][string]) => (practice === 'tones' ? d.tones : practice === 'match' ? d.pairs : (d.drills?.[practice] ?? 0))
+  const today = dayKey(now)
+  // Tulevat päivät (kello ollut väärässä) lasketaan täksi päiväksi.
+  const last = Object.keys(s.days).reduce((a, k) => (k > a && count(s.days[k]) > 0 ? k : a), '')
+  if (!last) return null
+  return Math.max(0, Math.round((Date.parse(today) - Date.parse(last)) / 86_400_000))
+}
+
+/**
+ * Päivän ehdotus: se mahdollisista harjoituksista, jota ei ole tehty pisimpään aikaan.
+ * Kokeilemattomat tulevat ensin. Tänään jo tehtyä ei ehdoteta, joten lopulta ehdotuksia ei ole.
+ */
+export function suggestPractice(s: State, now: number, ready: (p: Practice) => boolean): { practice: Practice; days: number | null } | null {
+  const all = PRACTICES.filter(ready)
+    .map((practice) => ({ practice, days: daysSince(s, practice, now) }))
+    .filter((x) => x.days !== 0)
+  return all.sort((a, b) => (b.days ?? Infinity) - (a.days ?? Infinity) || PRACTICES.indexOf(a.practice) - PRACTICES.indexOf(b.practice))[0] ?? null
 }

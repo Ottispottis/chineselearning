@@ -1,0 +1,271 @@
+import { UNITS, WORDS, WORD_BY_ID, type Word } from '../content/vocab'
+import type { Analysis } from './analyse'
+import { plainSentence, sentencePinyin, stripTone, syllables, toneAccepted, toneOf, type Tone } from './pinyin'
+import { practiceOf, practiceWeight } from './practice'
+import { hasListen, isStarted, strength } from './srs'
+import type { State } from './store'
+
+// Puhu-harjoituksen säännöt: mitä sanotaan, milloin se kelpaa ja mitä palautteessa kerrotaan.
+
+export const SPEAK_ROUND = 8
+export const SPEAK_MIN = 3
+export const TRIES = 3
+/** Lauseita enintään näin monta kierroksessa, ja vasta kun niiden sanat ovat tuttuja. */
+const SENTENCES_PER_ROUND = 2
+
+export interface SpeakItem {
+  /** Harjoituskirjanpidon avain: sana tai lause ilman välejä */
+  id: string
+  hanzi: string
+  fi: string
+  /** Kuten sanakirjassa: näytetään oppijalle */
+  pinyin: string
+  word: Word
+  sentence: boolean
+}
+
+/* ---------- Kierroksen sanat ---------- */
+
+/** Kieliopillisia pikkusanoja (了, 的…) ei sanota yksinään. */
+const sayable = (w: Word) => hasListen(w.id)
+
+export const speakPool = (s: State, unit?: number): Word[] => WORDS.filter((w) => isStarted(s, w.id) && sayable(w) && (unit === undefined || w.unit === unit))
+
+const PUNCT = /[，。？！、]/g
+
+/** Esimerkkilauseet, joiden jokainen sana kantaa jo viikon verran. */
+export function sayableSentences(s: State, unit?: number): SpeakItem[] {
+  const firm = (w: string) => ['growing', 'strong'].includes(strength(s, w))
+  return WORDS.flatMap((word) => {
+    if (!word.ex || word.ex.includes('、') || (unit !== undefined && word.unit !== unit)) return []
+    const tokens = word.ex.replace(PUNCT, ' ').split(/\s+/).filter(Boolean)
+    const pinyin = tokens.map((t) => WORD_BY_ID.get(t)?.pinyin)
+    if (tokens.length < 2 || tokens.join('').length > 8 || pinyin.some((p) => !p) || !tokens.every(firm)) return []
+    const id = plainSentence(word.ex)
+    return [{ id, hanzi: id, fi: word.exFi!, pinyin: sentencePinyin(word.ex, (h) => WORD_BY_ID.get(h)?.pinyin), word, sentence: true }]
+  })
+}
+
+const item = (word: Word): SpeakItem => ({ id: word.id, hanzi: word.hanzi, fi: word.fi, pinyin: word.pinyin, word, sentence: false })
+
+/** Arpoo ilman takaisinpanoa; suurempi paino tulee useammin. */
+function draw<T>(from: T[], weight: (x: T) => number, n: number, rand: () => number): T[] {
+  return from
+    .map((x) => ({ x, key: Math.max(rand(), 1e-9) ** (1 / weight(x)) }))
+    .sort((a, b) => b.key - a.key)
+    .slice(0, n)
+    .map(({ x }) => x)
+}
+
+/** Kierros: vaikeat ja kokeilemattomat useammin, juuri sanotut harvemmin. Lauseet tulevat viimeisenä. */
+export function speakRound(s: State, now: number, unit?: number, rand = Math.random): SpeakItem[] {
+  const weight = (x: { id: string }) => {
+    const p = practiceOf(s, 'speak', x.id)
+    return practiceWeight(p) * (p && now - p.last < 20 * 60_000 ? 0.15 : 1)
+  }
+  const sentences = draw(sayableSentences(s, unit), weight, SENTENCES_PER_ROUND, rand)
+  const words = draw(speakPool(s, unit), weight, SPEAK_ROUND, rand)
+  const room = Math.max(0, Math.min(sentences.length, SPEAK_ROUND - SPEAK_MIN, words.length + sentences.length - SPEAK_ROUND + SENTENCES_PER_ROUND))
+  const chosen = sentences.slice(0, room)
+  return [...words.slice(0, SPEAK_ROUND - chosen.length).map(item), ...chosen]
+}
+
+/** Montako sanaa puuttuu, ennen kuin harjoituksen voi aloittaa? */
+export const speakMissing = (s: State, unit?: number) => Math.max(0, SPEAK_MIN - speakPool(s, unit).length)
+
+export const unitTitle = (unit?: number) => (unit === undefined ? 'Kaikki aloittamasi sanat' : `${UNITS[unit].emoji} ${UNITS[unit].title}`)
+
+/* ---------- Odotettu ääntämys ---------- */
+
+/** Muut yleiset ääntämykset: 谁 on puhekielessä shéi, mutta myös shuí on oikein. */
+const ALSO: Record<string, string[]> = { 谁: ['shuí'] }
+
+/** Ääntämykset, joihin ääntä verrataan. Lauseesta poistetaan välimerkit ja jaetaan tavuiksi. */
+export function spoken(x: SpeakItem): string[] {
+  if (!x.sentence) return [x.pinyin, ...(ALSO[x.id] ?? [])]
+  const tokens = x.word.ex!.replace(PUNCT, ' ').split(/\s+/).filter(Boolean)
+  return [tokens.map((t) => WORD_BY_ID.get(t)!.pinyin).join(' ')]
+}
+
+/** Tooni, jollaisena tavu oikeasti kuullaan: kahdesta kolmosesta ensimmäinen nousee. */
+export function heardTones(hanzi: string, pinyin: string): Tone[] {
+  const tones = syllables(pinyin).map(toneOf)
+  const out = [...tones]
+  // Kolmen kolmosen sanassa kaikki paitsi viimeinen nousevat.
+  for (let i = 0; i < tones.length - 1; i++) if (tones[i] === 3 && tones[i + 1] === 3) out[i] = 2
+  // 不 ja 一 on sanastossa kirjoitettu niin kuin ne kuuluvat, joten niille riittää sanakirjan muoto.
+  return hanzi ? out : tones
+}
+
+/** Kelpaako tooni? Kevyt tavu saa kuulua myös täydellä toonillaan (知道: zhī dào tai zhī dao). */
+function accepts(x: SpeakItem, i: number, expected: Tone[], given: Tone): boolean {
+  if (given === expected[i]) return true
+  if (x.sentence) return false
+  // Kaksi kolmosta peräkkäin: toneAccepted hyväksyy sanakirjamuodon, mutta ääneen sanottuna se on virhe.
+  if (toneOf(syllables(x.pinyin)[i]) === 3 && expected[i] === 2) return false
+  return toneAccepted(x.hanzi, x.pinyin, i, given)
+}
+
+/* ---------- Arvio ---------- */
+
+export type Mark = 'ok' | 'near' | 'off'
+export interface SyllableResult {
+  syllable: string
+  expected: Tone
+  /** null = tavusta ei saanut selvää, joten sitä ei arvioida */
+  mark: Mark | null
+  /** Miltä tavu kuulosti */
+  given: Tone | null
+  note: string | null
+}
+
+export interface Judgement {
+  mark: Mark
+  /** Äänteiden arvio. null = tunnistin ei ole käytössä, joten sanaa ei ole tarkistettu. */
+  word: Mark | null
+  /** Mitä kuultiin, jos se poikkeaa odotetusta */
+  heard: string | null
+  syllables: SyllableResult[]
+  /** Yksi tärkein neuvo */
+  tip: string
+}
+
+/** Rajat on valittu äänitteillä (tools/speech/evaluate.mjs): oikea sana hylätään harvoin. */
+export const LIMITS = { word: 2, wordNear: 4.5, tone: 0.3, toneNear: 0.08 }
+
+// Äänteet, jotka sekoittuvat suomalaiselta helposti ja joista tunnistinkin erehtyy.
+const CLOSE: string[][] = [
+  ['b', 'p'],
+  ['d', 't'],
+  ['g', 'k', 'h'],
+  ['z', 'zh', 'c', 'ch', 'j', 'q'],
+  ['s', 'sh', 'x'],
+  ['l', 'r', 'n'],
+  ['f', 'h', 'p'],
+  ['y', 'j', ''],
+  ['w', ''],
+]
+const INITIAL = /^(zh|ch|sh|[bpmfdtnlgkhjqxrzcsyw])?(.*)$/
+const parts = (syl: string) => INITIAL.exec(stripTone(syl))!.slice(1).map((p) => p ?? '')
+const distance = (a: string, b: string): number => {
+  const row = Array.from({ length: b.length + 1 }, (_, i) => i)
+  for (let i = 1; i <= a.length; i++) {
+    let diagonal = row[0]
+    row[0] = i
+    for (let j = 1; j <= b.length; j++) {
+      const next = Math.min(row[j] + 1, row[j - 1] + 1, diagonal + (a[i - 1] === b[j - 1] ? 0 : 1))
+      diagonal = row[j]
+      row[j] = next
+    }
+  }
+  return row[b.length]
+}
+
+/** Onko kuultu melkein sama: samat tavut, ja enintään yksi lähiäänne erilainen tavua kohti? */
+export function almostHeard(expected: string[], heard: string[]): boolean {
+  if (expected.length !== heard.length) return false
+  return expected.every((e, i) => {
+    const [[a, b], [c, d]] = [parts(e), parts(heard[i])]
+    const initial = a === c || CLOSE.some((g) => g.includes(a) && g.includes(c))
+    const final = b === d || (distance(b, d) === 1 && b[0] === d[0])
+    return initial && final && (a === c || b === d)
+  })
+}
+
+const PUFF: Record<string, string> = { p: 'b', t: 'd', k: 'g', q: 'j', ch: 'zh', c: 'z' }
+
+/** Neuvo äänteen korjaamiseen, kun kuultu poikkesi odotetusta yhdellä tunnetulla tavalla. */
+function soundTip(expected: string[], heard: string[]): string | null {
+  if (expected.length !== heard.length) return null
+  for (let i = 0; i < expected.length; i++) {
+    const [[a, b], [c, d]] = [parts(expected[i]), parts(heard[i])]
+    if (a === c && b === d) continue
+    if (PUFF[a] === c) return `${a} kuulosti äänteeltä ${c}. Puhalla enemmän ilmaa: kämmenen pitää tuntea henkäys.`
+    if (PUFF[c] === a) return `${a} kuulosti äänteeltä ${c}. Sano se ilman henkäystä.`
+    if (['zh', 'ch', 'sh', 'r'].includes(a) && ['z', 'c', 's', 'l', 'j', 'q', 'x'].includes(c)) return `${a}: taivuta kielenkärki ylös taakse.`
+    if (['j', 'q', 'x'].includes(a) && a !== c) return `${a}: kielenkärki alas, suupielet hymyyn.`
+    if (b !== d && `${b}g` === d) return `Lopussa on n eikä ng: kieli koskettaa hampaiden taakse.`
+    if (b !== d && b === `${d}g`) return `Lopussa on ng, kuin sanassa ”kengät”.`
+    return null
+  }
+  return null
+}
+
+const SHOULD: Record<Tone, string> = {
+  1: 'sävelen pitäisi pysyä korkealla ja tasaisena',
+  2: 'sävelen pitäisi nousta',
+  3: 'sävelen pitäisi jäädä matalaksi',
+  4: 'sävelen pitäisi laskea jyrkästi',
+  0: 'tavun pitäisi olla lyhyt ja kevyt',
+}
+const MORE: Record<Tone, string> = {
+  1: 'pidä sävel korkeampana ja tasaisempana loppuun asti',
+  2: 'nosta säveltä reilummin, kuin kysyisit ”häh?”',
+  3: 'aloita matalammalta ja pysy siellä',
+  4: 'aloita korkeammalta ja pudota jyrkemmin, kuin käskisit',
+  0: 'sano tavu lyhyemmin ja kevyemmin',
+}
+
+/** Mitä käyrä teki, suoraan mitattuna: sama asia, jonka oppija näkee kuvasta. */
+export function movement(curve: number[]): 'rose' | 'fell' | 'flat' {
+  const end = curve.length - 1
+  const change = (curve[end] + curve[end - 1] - curve[0] - curve[1]) / 2
+  return change > 2 ? 'rose' : change < -2 ? 'fell' : 'flat'
+}
+const DID = { rose: 'se nousi', fell: 'se laski', flat: 'se pysyi melkein tasaisena' }
+
+function toneNote(expected: Tone, curve: number[], index: number, count: number): string {
+  const which = count > 1 ? `${index + 1}. tavu: ` : ''
+  const did = movement(curve)
+  const right = expected === 2 ? 'rose' : expected === 4 ? 'fell' : expected === 1 ? 'flat' : null
+  const text = expected === 0 || expected === 3 || did === right ? MORE[expected] : `${SHOULD[expected]}, sinulla ${DID[did]}`
+  return which ? which + text : text[0].toUpperCase() + text.slice(1)
+}
+
+/** Arvio yhdestä yrityksestä. */
+export function judge(x: SpeakItem, a: Analysis): Judgement {
+  const pinyin = spoken(x)[0]
+  const names = syllables(pinyin)
+  const expected = heardTones(x.hanzi, pinyin)
+  const plain = names.map((s) => stripTone(s))
+
+  let word: Mark | null = null
+  if (a.gap !== null) {
+    word = a.gap <= LIMITS.word ? 'ok' : a.gap <= LIMITS.wordNear || almostHeard(plain, a.heard) ? 'near' : 'off'
+    if (!a.heard.length) word = 'off'
+  }
+  const heard = a.heard.length && a.heard.join(' ') !== plain.join(' ') ? a.heard.join(' ') : null
+
+  const results = names.map((syllable, i): SyllableResult => {
+    const s = a.syllables[i]
+    const base = { syllable, expected: expected[i], given: null, note: null }
+    // Lauseessa toonit sulautuvat puheeseen, eikä yksittäistä tavua voi arvioida luotettavasti.
+    // Väärästä sanasta toonien arvioiminen taas johtaisi harhaan.
+    if (x.sentence || word === 'off' || !s?.tones || !s.shape) return { ...base, mark: null }
+    const given = s.tones.indexOf(Math.max(...s.tones)) as Tone
+    const p = s.tones.reduce((sum, v, t) => sum + (accepts(x, i, expected, t as Tone) ? v : 0), 0)
+    const mark: Mark = p >= LIMITS.tone ? 'ok' : p >= LIMITS.toneNear || expected[i] === 0 ? 'near' : 'off'
+    return { ...base, given, mark, note: mark === 'ok' ? null : toneNote(expected[i], s.shape.curve, i, names.length) }
+  })
+
+  const off = results.filter((r) => r.mark === 'off').length
+  const near = results.filter((r) => r.mark === 'near').length
+  const unknown = results.every((r) => r.mark === null)
+  // Yksi väärä tooni pitkässä sanassa on ”melkein”, mutta ainoa tooni väärin on eri sana.
+  const tones: Mark = off > names.length / 2 || (names.length === 1 && off) ? 'off' : off || near ? 'near' : 'ok'
+  const mark: Mark = word === 'off' || (!x.sentence && tones === 'off') || (word === null && unknown) ? 'off' : word === 'near' || tones === 'near' ? 'near' : 'ok'
+
+  const worst = results.find((r) => r.mark === 'off') ?? results.find((r) => r.mark === 'near')
+  const sound = word === 'near' || word === 'off' ? soundTip(plain, a.heard) : null
+  const tip =
+    word === 'off'
+      ? sound ?? (heard ? `Kuulin: ”${heard}”. Kuuntele malli ja matki sitä.` : 'En saanut sanasta selvää. Puhu reippaasti lähellä puhelinta.')
+      : word === null && unknown
+        ? 'En saanut sävelestä selvää. Puhu reippaasti lähellä puhelinta.'
+        : (worst?.note && `${worst.note}.`) ?? sound ?? (word === 'near' ? (heard ? `Kuulin: ”${heard}”. Melkein sama!` : 'Melkein! Kuuntele malli vielä kerran.') : x.sentence ? 'Koko lause kuului selvästi.' : 'Äänteet ja sävel osuivat kohdalleen.')
+  return { mark, word, heard, syllables: results, tip }
+}
+
+const RANK: Record<Mark, number> = { off: 0, near: 1, ok: 2 }
+/** Paras yritys jää voimaan: uusi yritys ei voi huonontaa tulosta. */
+export const better = (a: Mark | null, b: Mark): Mark => (a && RANK[a] > RANK[b] ? a : b)

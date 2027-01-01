@@ -63,10 +63,12 @@ export const PANDA_STAGES: PandaStage[] = [
   { name: 'Pikkupanda', words: 0 },
   { name: 'Utelias panda', words: 10 },
   { name: 'Koululaispanda', words: 30 },
-  { name: 'Matkailijapanda', words: 60 },
-  { name: 'Keskustelijapanda', words: 100 },
-  // Sanoja unohtuu aina välillä, joten kaikkia 164:ää ei voi vaatia yhtä aikaa.
-  { name: 'Mestaripanda', words: 150 },
+  // Välit pitenevät loppua kohti, jotta vaiheita riittää koko sanastolle. Neljällä uudella
+  // sanalla päivässä viimeiset kolme tulevat noin päivinä 25, 44 ja 68 (sanat loppuvat päivänä 83).
+  { name: 'Matkailijapanda', words: 70 },
+  { name: 'Keskustelijapanda', words: 140 },
+  // Sanoja unohtuu aina välillä, joten koko sanastoa ei voi vaatia yhtä aikaa.
+  { name: 'Mestaripanda', words: 240 },
 ]
 
 interface Counts {

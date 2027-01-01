@@ -1,11 +1,11 @@
+import type { Game } from './App'
 import { useEffect, useMemo, useState } from 'preact/hooks'
 import { UNITS, WORDS } from '../content/vocab'
 import { currentUnit, unitProgress, type UnitProgress } from '../lib/progress'
-import { matchReadiness } from '../lib/match'
-import { canHear } from '../lib/speech'
 import { isStarted } from '../lib/srs'
 import type { State } from '../lib/store'
 import { Icon, Panda, Seal, TipCard } from './bits'
+import { practiceReady, UnitPractice } from './Practice'
 import { Sheet } from './Sheet'
 import { WordLegend, WordList } from './Words'
 
@@ -120,7 +120,7 @@ function Ring({ p }: { p: UnitProgress }) {
   )
 }
 
-export function Journey({ s, onMatch }: { s: State; onMatch: (unit?: number) => void }) {
+export function Journey({ s, onPlay }: { s: State; onPlay: (game: Game, unit?: number) => void }) {
   const width = useColumn()
   const [open, setOpen] = useState<number | null>(null)
   const units = useMemo(() => UNITS.map((_, i) => unitProgress(s, i)), [s])
@@ -198,7 +198,7 @@ export function Journey({ s, onMatch }: { s: State; onMatch: (unit?: number) => 
           })}
         </ol>
       </div>
-      {open !== null && <UnitSheet s={s} unit={open} p={units[open]} current={current} onMatch={onMatch} onClose={() => setOpen(null)} />}
+      {open !== null && <UnitSheet s={s} unit={open} p={units[open]} current={current} onPlay={onPlay} onClose={() => setOpen(null)} />}
     </section>
   )
 }
@@ -208,12 +208,14 @@ interface UnitSheetProps {
   unit: number
   p: UnitProgress
   current: number
-  onMatch: (unit?: number) => void
+  onPlay: (game: Game, unit?: number) => void
   onClose: () => void
 }
 
-function UnitSheet({ s, unit, p, current, onMatch, onClose }: UnitSheetProps) {
+function UnitSheet({ s, unit, p, current, onPlay, onClose }: UnitSheetProps) {
   const u = UNITS[unit]
+  const now = Date.now()
+  const ready = useMemo(() => practiceReady(s, now, unit), [s, unit])
   const title = (
     <>
       <span aria-hidden="true">{u.emoji}</span> {u.title}
@@ -250,7 +252,6 @@ function UnitSheet({ s, unit, p, current, onMatch, onClose }: UnitSheetProps) {
     )
   }
 
-  const game = matchReadiness(s, Date.now(), 'read', canHear, unit)
   return (
     <Sheet title={title} onClose={onClose}>
       <p>
@@ -266,16 +267,8 @@ function UnitSheet({ s, unit, p, current, onMatch, onClose }: UnitSheetProps) {
       </p>
       {p.started > 0 && (
         <div class="sheet-play">
-          <button type="button" class="primary jade" disabled={!game.ready} onClick={() => onMatch(unit)}>
-            Pelaa Pikaparia teeman sanoilla
-          </button>
-          {!game.ready && (
-            <p class="note">
-              {game.reason === 'due'
-                ? 'Kertaa ensin päivän sanat, ettei peli paljasta vastauksia.'
-                : `Aloita teemasta vielä ${game.missing} ${game.missing === 1 ? 'sana' : 'sanaa'}, niin peli aukeaa.`}
-            </p>
-          )}
+          <h3>Harjoittele teeman sanoilla</h3>
+          <UnitPractice s={s} now={now} ready={ready} onPlay={(p) => p !== 'tones' && onPlay(p, unit)} />
         </div>
       )}
       <details class="tip-toggle">

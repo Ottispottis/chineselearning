@@ -7,7 +7,7 @@ import { stripTone, syllables, toneOf, withTone } from '../src/lib/pinyin'
 const PUNCT = /^[，。？！、]$/
 // pinyin-pro antaa näille täyden toonin, mutta yleiskielessä viimeinen (tai
 // keskimmäinen) tavu on tooniton. Tarkistettu CC-CEDICT-sanakirjasta.
-const NEUTRAL = new Set(['谢谢', '不客气', '名字', '朋友', '学生', '多少', '饺子', '了', '左边', '右边', '早上', '晚上', '时候', '对不起', '没关系'])
+const NEUTRAL = new Set(['谢谢', '不客气', '名字', '朋友', '学生', '多少', '饺子', '了', '左边', '右边', '早上', '晚上', '时候', '对不起', '没关系', '过', '东西', '得', '有时候', '裤子', '还是', '地方', '告诉', '肚子', '眼睛', '舒服', '意思', '有意思'])
 const SPOKEN: Record<string, string> = { 谁: 'shéi' }
 const agrees = (h: string, ours: string, theirs: string) =>
   ours === (SPOKEN[h] ?? theirs) ||

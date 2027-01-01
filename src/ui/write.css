@@ -1,1 +1,581 @@
-/* Piirrä */
+/* Piirrä merkki. Tämä tiedosto latautuu ennen style.css:ää, joten kaikki säännöt ovat .write-luokan alla. */
+
+/* ---------- Ruutu, malli ja muste ---------- */
+
+/* 田字格-ruutu, johon merkki piirretään. Sama kaikissa näkymissä, koko tulee ympäristöstä. */
+.write .write-cell {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  border: 2px solid var(--grid-edge);
+  border-radius: 16px;
+  background:
+    linear-gradient(90deg, var(--grid) 60%, transparent 0) 1px 50% / 10px 1.5px repeat-x,
+    linear-gradient(var(--grid) 60%, transparent 0) 50% 1px / 1.5px 10px repeat-y,
+    var(--cell-bg);
+  background-clip: padding-box;
+  color: var(--ink);
+  overflow: hidden;
+}
+
+.write .write-glyph,
+.write .write-ink {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.write .write-glyph .ghost {
+  fill: color-mix(in srgb, var(--ink) 15%, transparent);
+}
+
+.write .write-glyph .done {
+  fill: var(--ink);
+}
+
+.write .trace path[clip-path] {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 200;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  animation: write-trace linear both;
+}
+
+.write .hinted > path {
+  fill: color-mix(in srgb, var(--jade) 38%, var(--cell-bg));
+}
+
+.write .trace.loop path[clip-path] {
+  stroke: var(--jade);
+  animation-name: write-loop;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+.write .begin circle {
+  fill: var(--red);
+  stroke: var(--cell-bg);
+  stroke-width: 10;
+}
+
+.write .begin text {
+  fill: var(--on-red);
+  font: 800 58px var(--ui);
+}
+
+/* ---------- Aloitus ---------- */
+
+.write .write-start {
+  gap: 10px;
+}
+
+.write .write-start .task {
+  font-size: 30px;
+  line-height: 1.2;
+  font-weight: 800;
+}
+
+.write .write-theme {
+  color: var(--muted);
+  font-weight: 650;
+  text-align: center;
+}
+
+.write .write-hello {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding-block: 8px;
+}
+
+.write .write-show {
+  position: relative;
+  width: clamp(150px, 27dvh, 232px);
+}
+
+.write .write-show .write-cell {
+  border-radius: 22px;
+  box-shadow: var(--shadow);
+}
+
+.write .write-show .panda {
+  position: absolute;
+  right: -52px;
+  bottom: -14px;
+}
+
+.write .write-hello .bubble {
+  max-width: 330px;
+  font-size: 17px;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.write .write-hello .bubble::before {
+  top: -6px;
+  left: calc(50% + 78px);
+}
+
+.write .write-levels {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 0;
+}
+
+.write .write-levels div {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  padding: 10px 4px;
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.write .write-levels dt {
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.write .write-levels dd {
+  margin: 0;
+  font-size: 26px;
+  line-height: 1.15;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.write .write-help {
+  align-self: center;
+}
+
+/* ---------- Säännöt ---------- */
+
+.write .write-lead {
+  color: var(--muted);
+}
+
+.write .write-rules {
+  display: grid;
+  gap: 14px;
+}
+
+.write .write-rules li {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.write .write-rules .write-cell {
+  flex: none;
+  width: 96px;
+  height: 96px;
+}
+
+.write .write-rules .begin circle {
+  r: 62px;
+}
+
+.write .write-rules .begin text {
+  font-size: 84px;
+  transform: translateY(9px);
+}
+
+.write .write-rules p {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.write .write-license {
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.write .write-license summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  color: var(--jade-text);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.write .write-license pre {
+  max-height: 200px;
+  margin: 10px 0 0;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--sunken);
+  font: 12px/1.4 ui-monospace, monospace;
+  white-space: pre-wrap;
+  overflow: hidden auto;
+}
+
+/* ---------- Piirtäminen ---------- */
+
+/* Näkymä ei vieri, zoomaudu eikä valitse tekstiä kesken vedon. */
+.write.playing {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.write .write-stage,
+.write .write-stage ~ .actions {
+  touch-action: none;
+}
+
+.write .write-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: 8px;
+  padding: 0 16px;
+}
+
+.write .write-word {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 60px;
+}
+
+.write .write-mini {
+  display: flex;
+  gap: 5px;
+}
+
+.write .write-mini > span {
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 29px;
+  line-height: 1;
+}
+
+.write .write-mini .now {
+  border-color: var(--red);
+  color: var(--ink);
+}
+
+.write .write-about {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.write .write-fi {
+  font-size: 20px;
+  font-weight: 750;
+}
+
+.write .write-fi .aside,
+.write .write-card .aside {
+  display: inline;
+  font-size: 15px;
+}
+
+.write .write-about .pinyin {
+  font-size: 18px;
+}
+
+.write .write-talk {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  /* Kiinteä korkeus: ruutu ei saa hypätä sormen alla, kun palaute vaihtuu. */
+  height: 80px;
+}
+
+.write .write-panda.happy .panda {
+  animation: write-hop 0.4s ease-out;
+}
+
+.write .write-panda.oops .panda {
+  animation: tilt 0.5s ease-out;
+}
+
+.write .write-say {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+  line-height: 1.3;
+}
+
+.write .write-say b {
+  color: var(--jade-text);
+  font-size: 14px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.write .write-say p {
+  text-wrap: pretty;
+}
+
+/* Ruutu on näytön levyinen ja pienenee vain, jos korkeus loppuu. */
+.write .write-room {
+  flex: 0 1 calc(min(100vw, 520px) - 32px);
+  min-height: 0;
+  container-type: size;
+  display: grid;
+  place-items: center;
+}
+
+/* Veto saa alkaa vähän ruudun ulkopuoleltakin: reunaan asti piirtävä sormi osuu usein ohi. */
+.write .write-reach {
+  margin: -16px;
+  padding: 16px;
+  cursor: crosshair;
+}
+
+.write .write-pad {
+  width: min(100cqw, 100cqh);
+  border-radius: 22px;
+  box-shadow: var(--shadow);
+}
+
+.write .write-pad.live .done {
+  animation: write-settle 0.19s ease-in backwards;
+}
+
+.write .write-stage ~ .actions::before {
+  display: none;
+}
+
+.write .actions [aria-disabled='true'] {
+  color: var(--muted);
+}
+
+/* ---------- Valmis merkki ---------- */
+
+.write .write-done {
+  justify-content: safe center;
+  gap: 16px;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.write .write-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 176px));
+  justify-content: center;
+  gap: 14px;
+}
+
+.write figure {
+  margin: 0;
+  text-align: center;
+}
+
+.write figure .write-cell {
+  width: 100%;
+  box-shadow: var(--shadow);
+}
+
+.write figcaption {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.write .write-card {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  text-align: center;
+  animation: reveal 0.3s ease-out;
+}
+
+.write .write-whole {
+  color: var(--muted);
+  font-size: 34px;
+  line-height: 1.1;
+  letter-spacing: 0.08em;
+}
+
+.write .write-whole mark {
+  background: none;
+  color: var(--ink);
+}
+
+.write .write-verdict {
+  min-height: calc(190px + max(var(--bottom) - 8px, 0px));
+}
+
+/* ---------- Tulos ---------- */
+
+.write .write-gallery {
+  width: 100%;
+  display: grid;
+  gap: 10px;
+}
+
+.write .write-gallery h2 {
+  font-size: 18px;
+}
+
+.write .write-gallery ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.write .write-keep {
+  width: 100px;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  line-height: 1.25;
+}
+
+.write .write-keep .write-cell {
+  width: 100%;
+  margin-bottom: 4px;
+  overflow: visible;
+}
+
+.write .write-keep .seal {
+  position: absolute;
+  right: -7px;
+  bottom: -7px;
+  box-shadow: 0 0 0 3px var(--bg);
+}
+
+.write .write-keep .pinyin {
+  justify-content: center;
+  font-size: 16px;
+}
+
+.write .write-keep small {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.write.write-result .stage {
+  gap: 16px;
+  padding-top: 20px;
+}
+
+.write.write-result .finish .panda {
+  width: 120px;
+  height: 120px;
+}
+
+/* ---------- Liike ---------- */
+
+@keyframes write-trace {
+  from { stroke-dashoffset: var(--length); }
+}
+
+@keyframes write-loop {
+  0% { stroke-dashoffset: var(--length); opacity: 1; }
+  65% { stroke-dashoffset: 0; opacity: 1; }
+  85%, 100% { stroke-dashoffset: 0; opacity: 0; }
+}
+
+@keyframes write-settle {
+  from { opacity: 0; }
+}
+
+@keyframes write-hop {
+  40% { transform: translateY(-8px) rotate(-5deg); }
+  75% { transform: translateY(1px) scale(1.04, 0.96); }
+}
+
+/* Ilman liikettä vihje on pelkkä väritetty veto ja numero. */
+@media (prefers-reduced-motion: reduce) {
+  .write .trace.loop {
+    display: none;
+  }
+}
+
+/* ---------- Näytön koko ---------- */
+
+@media (min-height: 780px) {
+  .write .write-stage {
+    gap: 12px;
+  }
+
+  .write .write-word {
+    min-height: 84px;
+  }
+
+  .write .write-mini > span {
+    width: 56px;
+    height: 56px;
+    font-size: 36px;
+  }
+
+  .write .write-fi {
+    font-size: 22px;
+  }
+
+  .write .write-about .pinyin {
+    font-size: 20px;
+  }
+
+  .write .write-talk {
+    height: 92px;
+  }
+
+  .write .write-say {
+    font-size: 17px;
+  }
+
+  .write .write-done {
+    gap: 22px;
+  }
+}
+
+@media (max-height: 700px) {
+  .write .write-stage ~ .actions {
+    padding-block: 8px calc(12px + max(var(--bottom) - 8px, 0px));
+  }
+
+  .write .write-pair {
+    grid-template-columns: repeat(2, minmax(0, 140px));
+  }
+
+  .write .write-verdict {
+    min-height: 0;
+  }
+
+  .write .write-start {
+    gap: 6px;
+  }
+
+  .write .write-hello {
+    gap: 14px;
+  }
+
+  .write .write-levels div {
+    padding-block: 6px;
+  }
+
+  .write .write-levels dd {
+    font-size: 22px;
+  }
+}

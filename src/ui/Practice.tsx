@@ -1,0 +1,144 @@
+import type { Game } from './App'
+import { matchReadiness, MATCH_SECONDS } from '../lib/match'
+import { suggestPractice, wordsReadiness, type DrillReadiness, type Practice } from '../lib/practice'
+import { buildReadiness } from '../lib/sentences'
+import { canHear } from '../lib/speech'
+import { dayLog } from '../lib/srs'
+import type { State } from '../lib/store'
+import { Contour, Icon } from './bits'
+
+// Harjoitukset kertausten lisäksi: etusivun ryhmä, päivän ehdotus ja teeman omat harjoitukset.
+
+const ABOUT: Record<Practice, { name: string; short: string; long: string }> = {
+  tones: { name: 'Toonikorva', short: 'Erota toonit', long: 'Kuuntele ja tunnista sävelkulku.' },
+  match: { name: 'Pikapari', short: `${MATCH_SECONDS} sekuntia`, long: 'Yhdistä merkit ja merkitykset aikaa vastaan.' },
+  speak: { name: 'Puhu', short: 'Sano ääneen', long: 'Sano sanat itse ääneen.' },
+  build: { name: 'Lauseet', short: 'Rakenna lause', long: 'Ymmärrä ja rakenna lauseita tutuista sanoista.' },
+  write: { name: 'Piirrä merkki', short: 'Sormella', long: 'Kirjoita merkit sormella, veto kerrallaan.' },
+}
+
+/** Ne, jotka voi rajata yhteen teemaan. */
+const GAMES: Game[] = ['match', 'speak', 'build', 'write']
+
+export type Ready = Record<Practice, DrillReadiness>
+
+/** Mitä voi harjoitella juuri nyt. Käy sanat läpi, joten laske vain, kun tila, päivä tai äänet muuttuvat. */
+export function practiceReady(s: State, now: number, unit?: number): Ready {
+  const match = matchReadiness(s, now, 'read', canHear, unit)
+  const words = wordsReadiness(s, unit)
+  return {
+    tones: { ready: true },
+    match: match.ready ? match : { ready: false, reason: match.reason === 'due' ? 'due' : 'words', missing: match.missing },
+    speak: words,
+    build: buildReadiness(s, now, canHear, unit),
+    write: words,
+  }
+}
+
+/** Mitä puuttuu, tai miten tänään on sujunut. */
+function status(s: State, now: number, p: Practice, r: DrillReadiness): string {
+  if (!r.ready) return r.reason === 'due' ? 'Kertaa ensin päivän sanat' : `Aloita vielä ${r.missing} ${r.missing === 1 ? 'sana' : 'sanaa'}`
+  const log = dayLog(s, now)
+  const n = p === 'tones' ? log.tones : p === 'match' ? log.pairs : (log.drills?.[p] ?? 0)
+  if (n) return `Tänään ${n}`
+  const best = Math.max(s.best.read, s.best.listen)
+  return p === 'match' && best ? `Ennätys ${best}` : ABOUT[p].short
+}
+
+/** Kuva kertoo, mitä tehdään: kuunnellaan, yhdistetään, puhutaan, rakennetaan tai piirretään. */
+function Art({ p, locked = false }: { p: Practice; locked?: boolean }) {
+  return (
+    <span class={`drill-art ${p}`} aria-hidden="true">
+      {p === 'tones' && <Contour tone={2} size={30} />}
+      {p === 'match' && (
+        <>
+          <i lang="zh-CN">好</i>
+          <i class="fi">ok</i>
+        </>
+      )}
+      {p === 'speak' && (
+        <svg viewBox="0 0 32 32" width="32" height="32">
+          <rect x="11.5" y="4" width="9" height="15" rx="4.5" fill="currentColor" />
+          <path d="M7 15.5a9 9 0 0 0 18 0M16 24.5V28M11.5 28h9" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" />
+        </svg>
+      )}
+      {p === 'build' && (
+        <svg viewBox="0 0 32 32" width="32" height="32">
+          <rect x="3" y="17" width="11" height="11" rx="3" fill="currentColor" />
+          <rect x="17.5" y="17" width="11" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-dasharray="3.4 2.6" />
+          <rect x="17" y="3" width="11" height="11" rx="3" fill="currentColor" transform="rotate(12 22.5 8.5)" />
+        </svg>
+      )}
+      {p === 'write' && (
+        <svg viewBox="0 0 32 32" width="32" height="32">
+          <path d="M26.5 3.5l2.5 2.3-10.5 13-3.6-3.3z" fill="currentColor" />
+          <path d="M13.5 17l3.4 3.1c-1 4-4.7 5.9-9.9 5.4 2.2-1.5 2-5.7 6.5-8.5z" fill="currentColor" />
+          <path d="M4 29.3h21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+        </svg>
+      )}
+      {locked && (
+        <span class="lock">
+          <Icon name="lock" size={13} />
+        </span>
+      )}
+    </span>
+  )
+}
+
+interface ListProps {
+  s: State
+  now: number
+  ready: Ready
+  onPlay: (p: Practice) => void
+}
+
+function Cells({ s, now, ready, onPlay, items }: ListProps & { items: readonly Practice[] }) {
+  return (
+    <div class="drill-grid">
+      {items.map((p) => (
+        <button key={p} type="button" class="drill" disabled={!ready[p].ready} onClick={() => onPlay(p)}>
+          <Art p={p} locked={!ready[p].ready} />
+          <span>
+            <b>{p === 'write' ? 'Piirrä' : ABOUT[p].name}</b>
+            <small>{status(s, now, p, ready[p])}</small>
+          </span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
+const ORDER: Practice[] = ['speak', 'build', 'write', 'match', 'tones']
+
+const why = (days: number | null) => (days === null ? 'Et ole vielä kokeillut tätä.' : days === 1 ? 'Tätä et ole tehnyt vielä tänään.' : `Viime kerrasta on ${days} päivää.`)
+
+/** Etusivun ryhmä. Ensin päivän ehdotus perusteluineen, sitten muut. */
+export function PracticeGroup({ s, now, ready, firstTime, onPlay }: ListProps & { firstTime: boolean }) {
+  const pick = firstTime ? { practice: 'tones' as const, days: null } : suggestPractice(s, now, (p) => ready[p].ready)
+  return (
+    <section class="drills" aria-labelledby="drills-title">
+      <h2 id="drills-title">{firstTime ? 'Kokeile korvaasi' : 'Harjoittele lisää'}</h2>
+      {pick ? (
+        <button type="button" class="drill suggested" onClick={() => onPlay(pick.practice)}>
+          <Art p={pick.practice} />
+          <span>
+            {!firstTime && <em>Päivän ehdotus</em>}
+            <b>{ABOUT[pick.practice].name}</b>
+            <small>{firstTime ? 'Kuuntele ja tunnista sävelkulku. Sanoja ei tarvitse vielä osata.' : pick.days === null ? `${why(null)} ${ABOUT[pick.practice].long}` : why(pick.days)}</small>
+          </span>
+          <Icon name="chevron" size={20} />
+        </button>
+      ) : (
+        <p class="note">Olet tehnyt tänään kaikkia harjoituksia. Hieno päivä!</p>
+      )}
+      {firstTime ? (
+        <p class="note">Puhu, Lauseet, Piirrä merkki ja Pikapari aukeavat, kun olet aloittanut ensimmäiset sanasi.</p>
+      ) : (
+        <Cells s={s} now={now} ready={ready} onPlay={onPlay} items={ORDER.filter((p) => p !== pick?.practice)} />
+      )}
+    </section>
+  )
+}
+
+/** Teeman omat harjoitukset kartan ikkunassa. */
+export const UnitPractice = (props: ListProps) => <Cells {...props} items={ORDER.filter((p) => (GAMES as string[]).includes(p))} />

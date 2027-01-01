@@ -1,4 +1,6 @@
 import { useRef, useState } from 'preact/hooks'
+import { WORDS } from '../content/vocab'
+import { isSynthetic } from '../lib/recordings'
 import { speak } from '../lib/speech'
 import { getState, parseState, saveFailed, setState, update, useStore } from '../lib/store'
 import { dayKey } from '../lib/srs'
@@ -34,8 +36,25 @@ const METHODS: Array<[title: string, text: string, source: string]> = [
     'Sanan tunnistaminen on vasta alku, sen pitää myös tulla mieleen nopeasti. Siksi Pikaparissa on vain sanoja, jotka olet jo aloittanut, ja aikaa on vähän. Pelin pisteet eivät muuta kertausten aikataulua.',
     'Nation 2007 (The four strands: sujuvuuden harjoittelu)',
   ],
+  [
+    'Lauseet: ensin ymmärrät, sitten rakennat',
+    'Kielen oppii käyttämällä sitä: ymmärtämällä viestejä ja tuottamalla niitä itse. Siksi sama lause tulee ensin luettavaksi, sitten rakennettavaksi ja lopuksi vain kuultavaksi.',
+    'Nation 2007 (merkitykseen keskittyvä syöte ja tuotos)',
+  ],
+  [
+    'Puhut itse ja näet sävelkulun',
+    'Oma tuottaminen on eri taito kuin ymmärtäminen. Kun opiskelijat vertasivat oman puheensa sävelkäyrää äidinkielisen puhujan käyrään yhdeksän viikon ajan, heidän tooninsa paranivat. Tutkimus oli pieni (35 opiskelijaa), joten tulos on suuntaa antava.',
+    'Chun, Jiang, Meyr & Yang 2015',
+  ],
+  [
+    'Merkit käsin, veto kerrallaan',
+    'Kiinan opiskelijat tunnistivat merkit ja muistivat niiden merkityksen paremmin, kun he kirjoittivat ne käsin. Merkin ääntämistä kirjoittaminen ei auttanut muistamaan, joten sitä harjoitellaan erikseen.',
+    'Guan, Liu, Chan, Ye & Perfetti 2011',
+  ],
   ['Lyhyet selitykset suomeksi', 'Kielioppi ja ääntäminen selitetään lyhyesti, koska suora opetus tehoaa paremmin kuin pelkkä altistus.', 'Norris & Ortega 2000'],
 ]
+
+const SYNTHETIC_WORDS = WORDS.filter((w) => isSynthetic(w.id)).length
 
 export function Settings() {
   const s = useStore()
@@ -97,7 +116,7 @@ export function Settings() {
 
       <section class="card">
         <h2>Ääni</h2>
-        <p>Sanat ja Toonikorva ovat kahden kiinaa äidinkielenään puhuvan äänitteitä. Lauseet ja 16 sanaa on tehty tekoäänellä.</p>
+        <p>Sanat ja Toonikorva ovat kahden kiinaa äidinkielenään puhuvan äänitteitä. Lauseet ja {SYNTHETIC_WORDS} sanaa on tehty tekoäänellä.</p>
         <div class="field">
           <span>Puhenopeus</span>
           <div class="segmented" role="group" aria-label="Puhenopeus">
@@ -160,7 +179,7 @@ export function Settings() {
         <div class="method">
           <h3>Mitä tämä ei korvaa</h3>
           <p>
-            Sovellus rakentaa sanaston, korvan ja perusrakenteet. Puhumaan oppii puhumalla, joten ota rinnalle oikeita keskusteluja heti, kun ensimmäiset teemat
+            Sovellus rakentaa sanaston, korvan ja perusrakenteet. Puhu-harjoitus auttaa ääntämisessä, mutta keskustelemaan oppii keskustelemalla. Ota siis rinnalle oikeita keskusteluja heti, kun ensimmäiset teemat
             sujuvat. Sanojen äänitteissä on vain kaksi puhujaa, joten kuuntele muutakin aitoa puhetta.
           </p>
         </div>

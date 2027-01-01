@@ -886,94 +886,200 @@ main {
   text-align: center;
 }
 
-/* Lisäharjoitukset: samanlaiset vierekkäiset nappikortit, päivän kertausten jälkeen. */
-.screen > .extras {
+/* Lisäharjoitukset päivän kertausten jälkeen: ehdotus isompana, muut tiiviisti. */
+
+.drill-grid {
+  display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  gap: 10px;
 }
 
-.extra {
+.drill {
   display: grid;
-  grid-template-rows: 52px auto 1fr;
-  gap: 2px;
-  justify-items: center;
-  padding: 14px 10px 13px;
-  border-radius: 22px;
+  grid-template-columns: 42px 1fr;
+  gap: 9px;
+  align-items: center;
+  min-height: 68px;
+  padding: 9px 6px 9px 9px;
+  border-radius: 20px;
   border: 2px solid var(--line);
   background: var(--surface);
-  box-shadow: 0 4px 0 var(--lip);
-  text-align: center;
+  box-shadow: 0 3px 0 var(--lip);
+  text-align: left;
   transition: transform 0.08s, box-shadow 0.08s;
 }
 
-.extra:active:not(:disabled) {
-  transform: translateY(3px);
+.drill:active:not(:disabled) {
+  transform: translateY(2px);
   box-shadow: 0 1px 0 var(--lip);
 }
 
-.extra b {
-  font-size: 18px;
-  line-height: 1.25;
+/* Pariton viimeinen täyttää rivin. */
+.drill-grid .drill:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.drill > span:nth-child(2) {
+  min-width: 0;
+}
+
+.drill b,
+.drill small,
+.drill em {
+  display: block;
+}
+
+.drill b {
+  font-size: 16px;
+  line-height: 1.2;
   font-weight: 750;
 }
 
-.extra small {
+.drill small {
+  margin-top: 2px;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 13.5px;
   line-height: 1.25;
-  text-wrap: balance;
 }
 
-.extra:disabled {
+.drill:disabled {
   border-style: dashed;
   background: transparent;
   box-shadow: none;
 }
 
-.extra-art {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.tile {
-  height: 38px;
-  min-width: 38px;
+.drill-art {
+  position: relative;
+  width: 42px;
+  height: 42px;
   display: grid;
   place-items: center;
-  border-radius: 10px;
-  border: 1.5px solid var(--grid-edge);
-  background: var(--cell-bg);
-  font-size: 24px;
-  line-height: 1;
-  font-style: normal;
-  transform: rotate(-7deg);
-  transition: transform 0.25s var(--spring);
+  border-radius: 13px;
+  background: var(--jade-soft);
+  color: var(--jade-text);
 }
 
-.tile.fi {
-  margin-left: -5px;
-  padding-inline: 9px;
+.drill-art.tones {
+  background: color-mix(in srgb, var(--t2) var(--tint), var(--surface));
+}
+
+.drill-art.speak {
+  background: var(--red-soft);
+  color: var(--red-text);
+}
+
+.drill-art.write {
+  background: color-mix(in srgb, var(--t3) var(--tint), var(--surface));
+  color: var(--t3);
+}
+
+.drill-art.match {
+  background: color-mix(in srgb, var(--t1) var(--tint), var(--surface));
+}
+
+.drill-art i {
+  position: absolute;
+  left: 3px;
+  top: 6px;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  border: 1.5px solid var(--grid-edge);
+  background: var(--cell-bg);
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1;
+  font-style: normal;
+  rotate: -7deg;
+}
+
+.drill-art .fi {
+  left: 17px;
+  top: 15px;
   border-color: var(--jade);
   background: var(--jade-soft);
   color: var(--jade-text);
-  font-size: 15px;
-  font-weight: 750;
-  transform: rotate(5deg) translateY(3px);
+  font-size: 12px;
+  font-weight: 800;
+  rotate: 6deg;
 }
 
-.extra:disabled .tile {
-  border-color: var(--line);
+.drill:disabled .drill-art {
   background: var(--sunken);
   color: var(--muted);
 }
 
-.extra:active:not(:disabled) .tile {
-  transform: none;
+.drill:disabled .drill-art > :not(.lock) {
+  opacity: 0.55;
 }
 
-.extra-art.tones {
-  gap: 12px;
+.drill:disabled b {
+  color: var(--muted);
+}
+
+.drill-art .lock {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--muted);
+}
+
+/* Vihreä reuna erottaa ehdotuksen muista mutta jättää punaisen päivän aloitusnapille. */
+.drill.suggested {
+  grid-template-columns: 56px 1fr 20px;
+  gap: 14px;
+  padding: 14px 14px 14px 16px;
+  border-color: var(--jade);
+  box-shadow: 0 4px 0 var(--jade);
+}
+
+.suggested .drill-art {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+}
+
+.suggested .drill-art > * {
+  scale: 1.25;
+}
+
+.suggested .drill-art i {
+  left: 7px;
+  top: 10px;
+}
+
+.suggested .drill-art .fi {
+  left: 25px;
+  top: 22px;
+}
+
+.suggested em {
+  color: var(--jade-text);
+  font-size: 13.5px;
+  line-height: 1.3;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.suggested b {
+  font-size: 19px;
+}
+
+.suggested small {
+  font-size: 15px;
+  line-height: 1.3;
+}
+
+.suggested > .icon {
+  color: var(--muted);
 }
 
 /* Panda ja taso */
