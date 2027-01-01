@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks'
 import { Home } from './Home'
+import { Match } from './Match'
 import { Session } from './Session'
 import { Tones } from './Tones'
 import { Words } from './Words'
@@ -16,18 +17,25 @@ const TABS: Array<[Tab, string, string]> = [
 
 export function App() {
   const [tab, setTab] = useState<Tab>('home')
-  const [mode, setMode] = useState<'tabs' | 'session' | 'game'>('tabs')
+  const [mode, setMode] = useState<'tabs' | 'session' | 'game' | 'match'>('tabs')
+  const [unit, setUnit] = useState<number>()
   const go = (t: Tab) => {
     setTab(t)
     window.scrollTo(0, 0)
   }
 
   if (mode === 'session') return <Session onExit={() => setMode('tabs')} />
+  if (mode === 'match') return <Match unit={unit} onExit={() => setMode('tabs')} />
+
+  const startMatch = (u?: number) => {
+    setUnit(u)
+    setMode('match')
+  }
 
   return (
     <>
       <main>
-        {tab === 'home' && <Home onStart={() => setMode('session')} onTones={() => go('tones')} onSettings={() => go('settings')} />}
+        {tab === 'home' && <Home onStart={() => setMode('session')} onMatch={startMatch} onTones={() => go('tones')} onSettings={() => go('settings')} />}
         {tab === 'tones' && <Tones onPlaying={(p) => setMode(p ? 'game' : 'tabs')} />}
         {tab === 'words' && <Words />}
         {tab === 'settings' && <Settings />}

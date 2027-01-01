@@ -14,7 +14,7 @@ const isIos = /iPhone|iPad|iPod/.test(navigator.userAgent)
 // Katsotaan heti latauksen jälkeen, ennen kuin uusia kortteja ehtii syntyä.
 const rescued = Object.keys(getState().cards).length > 0
 
-export function Home({ onStart, onTones, onSettings }: { onStart: () => void; onTones: () => void; onSettings: () => void }) {
+export function Home({ onStart, onMatch, onTones, onSettings }: { onStart: () => void; onMatch: (unit?: number) => void; onTones: () => void; onSettings: () => void }) {
   const s = useStore()
   const voices = useVoices()
   const [, refresh] = useState(0)
@@ -100,6 +100,9 @@ export function Home({ onStart, onTones, onSettings }: { onStart: () => void; on
           {nothing ? 'Valmis tältä päivältä' : log.reviews ? 'Jatka' : 'Aloita'}
         </button>
         {due.length > BACKLOG_LIMIT && <p class="note">Kerrataan ensin vanhat. Uusia sanoja tulee, kun rästit vähenevät.</p>}
+        <button type="button" class="secondary" onClick={() => onMatch()}>
+          Pikapari
+        </button>
         <button type="button" class="secondary" onClick={onTones}>
           {log.tones ? `Toonikorva: tänään ${log.tones} kuuntelua` : 'Harjoita toonikorvaa 2 minuuttia'}
         </button>

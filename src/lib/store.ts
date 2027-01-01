@@ -6,6 +6,8 @@ export interface DayLog {
   reviews: number
   correct: number
   tones: number
+  /** Pikaparissa löydetyt parit */
+  pairs: number
 }
 
 export interface State {
@@ -15,6 +17,10 @@ export interface State {
   /** kuultu tooni -> vastattu tooni -> lukumäärä */
   toneStats: { single: number[][]; pair: number[][] }
   seenTips: number[]
+  /** Pikaparin ennätykset */
+  best: { read: number; listen: number }
+  /** Viimeksi juhlitut saavutukset */
+  seen: { level: number; panda: number; units: number }
   settings: { newPerDay: number; rate: number; voice: string | null }
 }
 
@@ -27,6 +33,8 @@ export const emptyState = (): State => ({
   days: {},
   toneStats: { single: matrix(), pair: matrix() },
   seenTips: [],
+  best: { read: 0, listen: 0 },
+  seen: { level: 1, panda: 0, units: 1 },
   settings: { newPerDay: 4, rate: 0.85, voice: null },
 })
 
@@ -66,8 +74,8 @@ function parseCard(v: unknown): CardState | null {
 
 function parseDay(v: unknown): DayLog | null {
   if (!isObj(v)) return null
-  const { new: fresh = 0, reviews = 0, correct = 0, tones = 0 } = v
-  return isCount(fresh) && isCount(reviews) && isCount(correct) && isCount(tones) ? { new: fresh, reviews, correct, tones } : null
+  const { new: fresh = 0, reviews = 0, correct = 0, tones = 0, pairs = 0 } = v
+  return isCount(fresh) && isCount(reviews) && isCount(correct) && isCount(tones) && isCount(pairs) ? { new: fresh, reviews, correct, tones, pairs } : null
 }
 
 const isMatrix = (m: unknown): m is number[][] =>
@@ -116,6 +124,11 @@ export function parseState(json: string, onProblem: (problem: string) => void = 
 
   // Asetukset ja nähdyt vinkit eivät ole edistymistä: kelvoton arvo korvataan hiljaa.
   if (Array.isArray(raw.seenTips)) base.seenTips = [...new Set(raw.seenTips.filter((t) => isCount(t) && Number.isInteger(t)))]
+  const counts = <T extends Record<string, number>>(v: unknown, into: T) => {
+    if (isObj(v)) for (const k of Object.keys(into) as Array<keyof T & string>) if (isCount(v[k])) into[k] = Math.floor(v[k]) as T[typeof k]
+  }
+  counts(raw.best, base.best)
+  counts(raw.seen, base.seen)
   if (isObj(raw.settings)) {
     const { newPerDay, rate, voice } = raw.settings
     base.settings.newPerDay = Math.round(clamp(newPerDay, 0, 30, base.settings.newPerDay))

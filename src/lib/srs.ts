@@ -69,7 +69,7 @@ export const nextDayStart = (now: number) => dayStart(now, 1)
 
 export const cardId = (word: string, skill: Skill) => `${word}:${skill}`
 
-export const dayLog = (s: State, now: number): DayLog => s.days[dayKey(now)] ?? { new: 0, reviews: 0, correct: 0, tones: 0 }
+export const dayLog = (s: State, now: number): DayLog => s.days[dayKey(now)] ?? { new: 0, reviews: 0, correct: 0, tones: 0, pairs: 0 }
 
 export function freshCard(due: number): CardState {
   return {

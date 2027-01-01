@@ -114,7 +114,7 @@ describe('tuonnin tarkistus', () => {
 
   it('viallinen päivä tai toonitilasto hylätään tuonnissa', () => {
     for (const d of [null, { reviews: '5' }, { reviews: -1 }, { tones: 1e99 }]) expect(() => parseState(damaged((raw) => (raw.days['2027-01-01'] = d as Json)))).toThrow('päivä')
-    expect(parseState(damaged((raw) => (raw.days['2027-01-01'] = { reviews: 2 }))).days['2027-01-01']).toEqual({ new: 0, reviews: 2, correct: 0, tones: 0 })
+    expect(parseState(damaged((raw) => (raw.days['2027-01-01'] = { reviews: 2 }))).days['2027-01-01']).toEqual({ new: 0, reviews: 2, correct: 0, tones: 0, pairs: 0 })
     const row = [0, 0, 0, 0, 0]
     for (const m of [5, null, [], [row, row, row, row], [row, row, row, row, [0, 0, 0, 0]], [row, row, row, row, [0, 0, 0, 0, -1]], [row, row, row, row, [0, 0, 0, 0, 1e308]]])
       expect(() => parseState(damaged((raw) => (raw.toneStats.single = m)))).toThrow('toonitilasto')
@@ -202,7 +202,7 @@ describe('tallennus', () => {
     a.update(answer('好'))
     const { cards, days } = (await open()).getState()
     expect(['我', '你', '好'].map((w) => cards[`${w}:read`]?.reps)).toEqual([1, 1, 1])
-    expect(Object.values(days)).toEqual([{ new: 3, reviews: 3, correct: 3, tones: 0 }])
+    expect(Object.values(days)).toEqual([{ new: 3, reviews: 3, correct: 3, tones: 0, pairs: 0 }])
     expect(b.getState().cards['好:read']).toBeUndefined()
     onStorage.forEach((l) => l())
     expect(b.getState()).toEqual(a.getState())

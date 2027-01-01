@@ -116,7 +116,7 @@ for (const zone of ['Europe/Helsinki', 'UTC', 'America/Los_Angeles', 'Asia/Shang
       ])
         for (const hour of [0, 3, 4, 5, 12, 23]) {
           let s = emptyState()
-          for (let i = -5; i <= 2; i++) s = { ...s, days: { ...s.days, [dayKey(at(2027, m, d + i))]: { new: 0, reviews: 1, correct: 1, tones: 0 } } }
+          for (let i = -5; i <= 2; i++) s = { ...s, days: { ...s.days, [dayKey(at(2027, m, d + i))]: { new: 0, reviews: 1, correct: 1, tones: 0, pairs: 0 } } }
           const now = at(2027, m, d + 3, hour)
           expect(streak(s, now), `${d}.${m}. klo ${hour}`).toBe(8)
         }
@@ -154,7 +154,7 @@ describe('arviointi', () => {
     const one = grade(emptyState(), A, 'listen', 'again', now)
     const both = grade(one, A, 'read', 'good', now + 60_000)
     expect(card(both, A, 'read').reps).toBe(1)
-    expect(dayLog(both, now)).toEqual({ new: 1, reviews: 2, correct: 1, tones: 0 })
+    expect(dayLog(both, now)).toEqual({ new: 1, reviews: 2, correct: 1, tones: 0, pairs: 0 })
     expect(grade(both, A, 'listen', 'good', now + 120_000)).toBe(both)
     expect(grade(both, A, 'read', 'easy', now + 120_000)).toBe(both)
   })
@@ -314,7 +314,7 @@ describe('uudet sanat ja istunto', () => {
     const s = emptyState()
     expect(nextNewWords(s, now, 0)).toHaveLength(SESSION_NEW)
     expect(nextNewWords(s, now, 0, 99)).toHaveLength(s.settings.newPerDay)
-    const used = { ...s, days: { [dayKey(now)]: { new: s.settings.newPerDay - 1, reviews: 0, correct: 0, tones: 0 } } }
+    const used = { ...s, days: { [dayKey(now)]: { new: s.settings.newPerDay - 1, reviews: 0, correct: 0, tones: 0, pairs: 0 } } }
     expect(nextNewWords(used, now, 0)).toHaveLength(1)
     expect(nextNewWords({ ...used, settings: { ...s.settings, newPerDay: 1 } }, now, 0)).toEqual([])
     expect(nextNewWords(s, now, BACKLOG_LIMIT)).toHaveLength(SESSION_NEW)
@@ -444,7 +444,7 @@ describe('putki ja vahvuus', () => {
   const now = at(2027, 1, 12)
   const active = (...offsets: number[]): State => ({
     ...emptyState(),
-    days: Object.fromEntries(offsets.map((o) => [dayKey(now - o * DAY), { new: 0, reviews: 0, correct: 0, tones: 1 }])),
+    days: Object.fromEntries(offsets.map((o) => [dayKey(now - o * DAY), { new: 0, reviews: 0, correct: 0, tones: 1, pairs: 0 }])),
   })
 
   it('tämä päivä ei katkaise putkea ennen kuin se on ohi', () => {
