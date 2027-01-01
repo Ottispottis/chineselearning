@@ -186,10 +186,16 @@ export function Settings() {
       </section>
 
       <section class="card">
-        <h2>Äänitteiden tekijät</h2>
+        <h2>Äänien ja merkkien tekijät</h2>
         <p>
           <a href="https://github.com/hugolpz/audio-cmn">Audio-CMN</a>, 2015: Chen Wang, Yue Tan, Nicolas Vion ja Hugo Pierre Lopez. Lisenssi{' '}
           <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fi">CC BY-SA 4.0</a>. Äänitteistä on leikattu hiljaisuus ja tasattu voimakkuus.
+        </p>
+        <p>
+          Merkkien vedot: <a href="https://github.com/skishore/makemeahanzi">Make Me a Hanzi</a> (Shaunak Kishore) ja{' '}
+          <a href="https://github.com/chanind/hanzi-writer-data">hanzi-writer-data</a> (David Chanin), jotka perustuvat Arphic Technologyn kirjasimiin (© 1999 Arphic
+          Technology Co., Ltd.). Lisenssi: Arphic Public License. Aineistosta on valittu sovelluksen merkit ja muutettu tallennusmuoto. Lisenssi on kokonaan Piirrä merkki
+          -harjoituksen säännöissä.
         </p>
         <p>Tekoääni: Matcha-TTS (icefall), jonka opetusaineisto on DataBakerin kiinan puheaineisto. Se on tarkoitettu vain ei-kaupalliseen käyttöön.</p>
       </section>

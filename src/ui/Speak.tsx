@@ -250,10 +250,10 @@ function Say({ item, first, onNext, onQuiet }: { item: SpeakItem; first: boolean
   const tries = useRef(0)
   const best = useRef<Mark | null>(null)
   const weak = useRef(new Set<Tone>())
-  const abort = useRef<AbortController>()
-  const finish = useRef<AbortController>()
+  const abort = useRef<AbortController | undefined>(undefined)
+  const finish = useRef<AbortController | undefined>(undefined)
   const mic = useRef<HTMLButtonElement>(null)
-  const timer = useRef<ReturnType<typeof setTimeout>>()
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const alive = useRef(true)
 
   useEffect(
@@ -343,10 +343,14 @@ function Say({ item, first, onNext, onQuiet }: { item: SpeakItem; first: boolean
                 ? item.sentence
                   ? 'Kuuntele lause ja sano se sitten itse.'
                   : 'Kuuntele sana ja sano se sitten itse.'
+                : tries.current
+                  ? 'Napauta mikrofonia, kun olet valmis.'
                 : first
                   ? 'Muistele rauhassa, napauta mikrofonia ja sano.'
                   : 'Miten sanot tämän?'
   const busy = phase !== 'idle'
+  // Ensimmäisen yrityksen jälkeen vastaus on jo nähty.
+  const shown = hint || tries.current > 0
   return (
     <Frame
       title="Sano kiinaksi"
@@ -380,8 +384,8 @@ function Say({ item, first, onNext, onQuiet }: { item: SpeakItem; first: boolean
         </>
       }
     >
-      <Prompt item={item} shown={hint}>
-        {hint ? (
+      <Prompt item={item} shown={shown}>
+        {shown ? (
           <Listen text={item.hanzi} label="Kuuntele malli" />
         ) : (
           <button type="button" class="link" disabled={busy} onClick={() => setHint(true)}>

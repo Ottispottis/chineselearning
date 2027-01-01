@@ -50,6 +50,10 @@ Ihmisten äänitteet tiedostossa `src/assets/aanet.bin` perustuvat kokoelmaan [A
 
 Samassa tiedostossa on puhesynteesillä tehtyjä lauseita ja sanoja (`SYNTHETIC` tiedostossa `src/content/recordings.ts`). Ne on tehty mallilla matcha-icefall-zh-baker, jonka opetusaineisto (DataBaker) on **vain ei-kaupalliseen käyttöön**.
 
+## Vetotietojen lisenssi
+
+`src/assets/strokes.bin` on johdettu npm-paketista [hanzi-writer-data](https://github.com/chanind/hanzi-writer-data) 2.0.1, joka perustuu projektiin [Make Me a Hanzi](https://github.com/skishore/makemeahanzi) ja Arphicin kirjasimiin AR PL KaitiM GB ja AR PL UKai (© 1999 Arphic Technology Co., Ltd.). Lisenssi: Arphic Public License, `src/assets/strokes-ARPHICPL.txt`. Muutokset: valittu sanaston merkit, käännetty y-akseli, pyöristetty koordinaatit ja pakattu omaan muotoon. Muokattu aineisto on saatavilla samalla lisenssillä. Kun sanasto muuttuu, aja `node tools/build-strokes.mjs`.
+
 ## Esimerkkilauseet
 
 **Esimerkkilauseiden sääntö:** lauseessa saa olla vain opeteltava sana ja sanoja, jotka on opetettu jo ennen sitä. Sanat erotetaan `ex`-kentässä välilyönneillä. Sanojen järjestys sanastossa on siis opetusjärjestys. Testit tarkistavat säännön ja vertaavat pinyinin riippumattomaan sanakirjaan.

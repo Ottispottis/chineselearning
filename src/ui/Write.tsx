@@ -450,8 +450,8 @@ function Pad({ label, onStroke, children }: { label: string; onStroke: (ink: Ink
     const down = (e: PointerEvent) => {
       if (e.button !== 0) return
       e.preventDefault()
-      // Kämmen koskettaa leveältä alueelta.
-      if (e.pointerType === 'touch' && Math.max(e.width, e.height) > 100) return
+      // Kämmen koskettaa leveältä alueelta. Raja on reilu, jotta litteä peukalo kelpaa aina.
+      if (e.pointerType === 'touch' && Math.max(e.width, e.height) > 140) return
       if (live) {
         // Toinen sormi ohitetaan, paitsi jos ensimmäinen on vain levännyt paikallaan tai sen nosto jäi kuulematta.
         const resting = pixels(live.ink) < TAP && e.timeStamp - live.began > 120
@@ -738,7 +738,7 @@ function Character({ task, strokes, first, secret, onDone, onNext }: CharacterPr
     <>
       <div class="write-stage">
         <h1 class="sr">{watching ? `Katso, miten ${char} piirretään` : 'Piirrä merkki'}</h1>
-        <div class="write-word">
+        <div class={`write-word ${word.hanzi.length > 2 ? 'long' : ''}`}>
           <div class="write-mini" lang="zh-CN">
             {[...word.hanzi].map((c, i) => {
               const hide = secret.has(c)

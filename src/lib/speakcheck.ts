@@ -244,7 +244,10 @@ export function judge(x: SpeakItem, a: Analysis): Judgement {
     if (x.sentence || word === 'off' || !s?.tones || !s.shape) return { ...base, mark: null }
     const given = s.tones.indexOf(Math.max(...s.tones)) as Tone
     const p = s.tones.reduce((sum, v, t) => sum + (accepts(x, i, expected, t as Tone) ? v : 0), 0)
-    const mark: Mark = p >= LIMITS.tone ? 'ok' : p >= LIMITS.toneNear || expected[i] === 0 ? 'near' : 'off'
+    const before = a.syllables[i - 1]?.shape?.length
+    // Kevyen tavun korkeus riippuu edellisestä toonista, joten siitä tarkistetaan vain lyhyys.
+    const light = expected[i] === 0 && (!before || s.shape.length < before * 1.25)
+    const mark: Mark = p >= LIMITS.tone || light ? 'ok' : p >= LIMITS.toneNear || expected[i] === 0 ? 'near' : 'off'
     return { ...base, given, mark, note: mark === 'ok' ? null : toneNote(expected[i], s.shape.curve, i, names.length) }
   })
 
