@@ -20,7 +20,7 @@ Tee tämä **ennen ensimmäistä harjoitusta**:
 
 Safari voi poistaa sivuston tiedot, jos sivulla ei käy viikkoon. Koti-valikkoon lisättyä sovellusta tämä ei koske. Sillä on myös oma tallennustilansa, joten Safarissa kertynyt edistyminen ei siirry mukana itsestään.
 
-Puhe tulee puhelimen omista kiinan äänistä. Jos ääntä ei kuulu, katso ohje Minä-välilehdeltä ja tarkista puhelimen äänettömyyskytkin.
+Sanat ja Toonikorva ovat äidinkielisten puhujien äänitteitä. Lauseet ja 16 sanaa luetaan puhelimen omalla kiinan äänellä, koska niistä ei ole äänitettä. iPhone antaa selaimelle yleensä vain perusäänen, vaikka asetuksista valitsisi paremman.
 
 ## Varmuuskopiot
 
@@ -41,6 +41,14 @@ npm run build && npm run preview  # julkaisuversio ja offline-tuki
 - `src/lib/`: kertausaikataulu, pinyin, puhe ja tallennus
 - `src/ui/`: näkymät
 - `src/sw.js` ja `vite.config.ts`: offline-tuki
+
+- `src/assets/aanet.bin` ja `src/content/recordings.ts`: äänitteet, luotu komennolla `tools/build-audio.py`
+
+## Äänitteiden lisenssi
+
+`src/assets/aanet.bin` perustuu kokoelmaan [Audio-CMN](https://github.com/hugolpz/audio-cmn) (2015), tekijät Chen Wang, Yue Tan, Nicolas Vion ja Hugo Pierre Lopez, lisenssi [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.fi). Muutokset: valittu osa äänitteistä, leikattu hiljaisuus, tasattu voimakkuus ja pakattu uudelleen. Muokattu äänipaketti on saatavilla samalla lisenssillä.
+
+## Esimerkkilauseet
 
 **Esimerkkilauseiden sääntö:** lauseessa saa olla vain opeteltava sana ja sanoja, jotka on opetettu jo ennen sitä. Sanat erotetaan `ex`-kentässä välilyönneillä. Sanojen järjestys sanastossa on siis opetusjärjestys. Testit tarkistavat säännön ja vertaavat pinyinin riippumattomaan sanakirjaan.
 

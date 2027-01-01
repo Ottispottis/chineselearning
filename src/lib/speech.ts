@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks'
+import { hasRecording, onRecordingsChange, playRecording, stopRecording, unlockRecordings } from './recordings'
 import { getState } from './store'
 
 type Voice = SpeechSynthesisVoice
@@ -49,18 +50,23 @@ const VOICE_WAIT = 3000
 /** Tosi, kun äänilista on vielä tyhjä mutta voi yhä latautua. Silloin ei kannata varoittaa. */
 export const voicesPending = () => !!synth && Date.now() - startedAt < VOICE_WAIT && mandarinVoices().length === 0
 
-/** Päivittyy, kun selain saa äänilistan ladattua tai käyttäjä palaa asetuksista. */
+/** Kuuluuko sana jollakin tavalla: äänitteenä tai puhelimen puheena? */
+export const canHear = (word: string) => hasRecording(word) || mandarinVoices().length > 0
+
+/** Päivittyy, kun äänitteet tai selaimen äänilista latautuvat tai käyttäjä palaa asetuksista. */
 export function useVoices(): Voice[] {
   const [voices, set] = useState(mandarinVoices)
   useEffect(() => {
-    if (!synth) return
     const refresh = () => set(mandarinVoices())
+    const unsubscribe = onRecordingsChange(refresh)
+    if (!synth) return unsubscribe
     refresh()
     synth.addEventListener?.('voiceschanged', refresh)
     document.addEventListener('visibilitychange', refresh)
     // iOS ei aina lähetä tapahtumaa.
     const timers = [100, 300, 600, 1000, VOICE_WAIT].map((ms) => setTimeout(refresh, ms))
     return () => {
+      unsubscribe()
       synth.removeEventListener?.('voiceschanged', refresh)
       document.removeEventListener('visibilitychange', refresh)
       timers.forEach(clearTimeout)
@@ -81,6 +87,11 @@ let cancelledAt = -Infinity
 let unlocked = false
 
 export function stopSpeaking() {
+  stopRecording()
+  stopPhone()
+}
+
+function stopPhone() {
   clearTimeout(timer)
   current = null
   if (!synth) return
@@ -88,9 +99,30 @@ export function stopSpeaking() {
   synth.cancel()
 }
 
-export function speak(text: string, opts: { rate?: number; voice?: Voice } = {}) {
+export interface SpeakOptions {
+  rate?: number
+  /** Äänitteen avain, jos se on muu kuin teksti (Toonikorvan tavut: ma1). */
+  recording?: string
+  /** Monesko puhuja, jos samasta on useita äänitteitä. */
+  speaker?: number
+}
+
+/** Äänitteissä puhutaan jo valmiiksi selvästi, joten niitä hidastetaan vähemmän. */
+const recordingRate = (rate: number) => Math.min(1, 0.35 + 0.65 * rate)
+
+/** Soittaa ihmisen äänitteen, jos sellainen on, ja muuten puhuu puhelimen äänellä. */
+export function speak(text: string, opts: SpeakOptions = {}) {
+  const key = opts.recording ?? text
+  if (!hasRecording(key)) return speakWithPhone(text, opts)
+  stopPhone()
+  const rate = recordingRate(opts.rate ?? getState().settings.rate)
+  void playRecording(key, { speaker: opts.speaker, rate }, () => speakWithPhone(text, opts))
+}
+
+function speakWithPhone(text: string, opts: SpeakOptions) {
+  stopRecording()
   if (!synth) return
-  const voice = opts.voice && !isRobotic(opts.voice) ? opts.voice : preferredVoice()
+  const voice = preferredVoice()
   const rate = opts.rate ?? getState().settings.rate
 
   const start = (retry: boolean) => {
@@ -110,13 +142,13 @@ export function speak(text: string, opts: { rate?: number; voice?: Voice } = {})
     if (retry)
       timer = setTimeout(() => {
         if (!synth.speaking && !synth.pending) return
-        stopSpeaking()
+        stopPhone()
         timer = setTimeout(start, CANCEL_GAP, false)
       }, STUCK_AFTER)
   }
 
   clearTimeout(timer)
-  if (synth.speaking || synth.pending) stopSpeaking()
+  if (synth.speaking || synth.pending) stopPhone()
   const wait = cancelledAt + CANCEL_GAP - Date.now()
   // iOS vaatii, että ensimmäinen puhe alkaa suoraan napautuksesta. Viivettä on vain,
   // jos jokin puhe on jo ehtinyt käynnistyä, joten se ei riko tätä.
@@ -129,6 +161,7 @@ export function speak(text: string, opts: { rate?: number; voice?: Voice } = {})
  * Kutsu suoraan napautuksen käsittelijästä. Lataa samalla äänen valmiiksi.
  */
 export function unlockSpeech() {
+  unlockRecordings()
   if (!synth || unlocked) return
   const u = new SpeechSynthesisUtterance(' ')
   u.lang = 'zh-CN'
@@ -141,7 +174,5 @@ export function unlockSpeech() {
 
 // Jono voi jäädä jumiin, kun näyttö lukitaan tai sovellus siirtyy taustalle. Siksi se
 // tyhjennetään sekä lähtiessä että palatessa; seuraava speak() alkaa puhtaalta pöydältä.
-if (synth) {
-  globalThis.document?.addEventListener('visibilitychange', stopSpeaking)
-  globalThis.addEventListener?.('pageshow', stopSpeaking)
-}
+globalThis.document?.addEventListener('visibilitychange', stopSpeaking)
+globalThis.addEventListener?.('pageshow', stopSpeaking)

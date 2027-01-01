@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { UNITS, type Word } from '../content/vocab'
 import { lettersMatch, syllables, toneAccepted, toneOf, type Tone } from '../lib/pinyin'
 import { buildSession, choicesFor, dueToday, grade, homophones, nextNewWords, nextDayStart, type Result, type Skill, type Step } from '../lib/srs'
-import { mandarinVoices, speak, stopSpeaking } from '../lib/speech'
+import { canHear, speak, stopSpeaking } from '../lib/speech'
 import { getState, saveFailed, update } from '../lib/store'
 import { audioFor, Bubble, Contour, Hanzi, Icon, Leaves, ListenWord, Meaning, Panda, Pinyin, Seal, SoundsSame, TipCard, TONE_NAMES, WordBody } from './bits'
 
@@ -46,8 +46,7 @@ interface Tally {
 }
 
 export function Session({ onExit }: { onExit: () => void }) {
-  const hasVoice = useRef(mandarinVoices().length > 0)
-  const [queue, setQueue] = useState<Step[]>(() => buildSession(getState(), Date.now(), hasVoice.current))
+  const [queue, setQueue] = useState<Step[]>(() => buildSession(getState(), Date.now(), canHear))
   const [at, setAt] = useState(0)
   const [round, setRound] = useState(0)
   const known = useRef(new Set<string>())
@@ -68,7 +67,7 @@ export function Session({ onExit }: { onExit: () => void }) {
     if (!retry) {
       const isKnown = known.current.has(step.word.id)
       const final = result === 'good' && isKnown ? 'easy' : result
-      update((s) => grade(s, step.word.id, skill, final, Date.now(), { known: isKnown, voice: hasVoice.current }))
+      update((s) => grade(s, step.word.id, skill, final, Date.now(), { known: isKnown, voice: canHear }))
       tally.current.answered++
       if (result !== 'again') tally.current.correct++
       else if (!tally.current.missed.includes(step.word.hanzi)) tally.current.missed.push(step.word.hanzi)
@@ -87,11 +86,10 @@ export function Session({ onExit }: { onExit: () => void }) {
     return (
       <Summary
         tally={tally.current}
-        hasVoice={hasVoice.current}
         onExit={onExit}
         onMore={() => {
           tally.current = { answered: 0, correct: 0, learned: [], missed: [] }
-          setQueue(buildSession(getState(), Date.now(), hasVoice.current))
+          setQueue(buildSession(getState(), Date.now(), canHear))
           setAt(0)
           setRound((r) => r + 1)
         }}
@@ -519,12 +517,12 @@ export const Finish = () => (
   </div>
 )
 
-function Summary({ tally, hasVoice, onExit, onMore }: { tally: Tally; hasVoice: boolean; onExit: () => void; onMore: () => void }) {
+function Summary({ tally, onExit, onMore }: { tally: Tally; onExit: () => void; onMore: () => void }) {
   const now = Date.now()
   const s = getState()
-  const due = dueToday(s, now, hasVoice).length
+  const due = dueToday(s, now, canHear).length
   const more = due + nextNewWords(s, now, due).length
-  const tomorrow = dueToday(s, nextDayStart(now), hasVoice).length
+  const tomorrow = dueToday(s, nextDayStart(now), canHear).length
   return (
     <div class="session summary">
       <div class="stage">

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { withTone, type Tone } from '../lib/pinyin'
-import { mandarinVoices, speak, stopSpeaking, unlockSpeech, useVoices, voicesPending } from '../lib/speech'
+import { speak, stopSpeaking, unlockSpeech } from '../lib/speech'
 import { getState, update, useStore } from '../lib/store'
 import { nextTrial, readyForPairs, recordTones, ROUND, toneAccuracy, type ToneMode, type Trial } from '../lib/tones'
 import { Bar, Bubble, Contour, Icon, Listen, Pinyin, TONE_NAMES } from './bits'
@@ -8,7 +8,6 @@ import { Finish, Frame, SessionHeader, Verdict, verdictClass } from './Session'
 
 export function Tones({ onPlaying }: { onPlaying: (p: boolean) => void }) {
   const s = useStore()
-  const voices = useVoices()
   const [mode, setMode] = useState<ToneMode>(() => (readyForPairs(getState()) ? 'pair' : 'single'))
   const [playing, setPlaying] = useState(false)
 
@@ -44,7 +43,6 @@ export function Tones({ onPlaying }: { onPlaying: (p: boolean) => void }) {
       <button
         type="button"
         class="primary"
-        disabled={voices.length === 0}
         onClick={() => {
           unlockSpeech()
           play(true)
@@ -52,17 +50,6 @@ export function Tones({ onPlaying }: { onPlaying: (p: boolean) => void }) {
       >
         Aloita {ROUND} kuuntelua
       </button>
-      {voices.length === 0 && !voicesPending() && (
-        <p class="alert">
-          <b>Kiinankielistä ääntä ei löytynyt.</b> Ohje on Minä-välilehdellä.
-        </p>
-      )}
-      {voices.length === 1 && (
-        <p class="note">
-          Käytössä on yksi ääni. Korva oppii paremmin, kun puhujia on useita. Voit kokeilla ladata lisää ääniä, mutta iPhone ei aina näytä niitä selaimelle.
-        </p>
-      )}
-
       </section>
 
       <h2>Osumatarkkuus</h2>
@@ -87,8 +74,7 @@ export function Tones({ onPlaying }: { onPlaying: (p: boolean) => void }) {
 
 /** Vaihtelee puhujaa ja nopeutta, jotta opit toonin etkä yhtä äänitettä. */
 function randomDelivery() {
-  const voices = mandarinVoices()
-  return { voice: voices[Math.floor(Math.random() * voices.length)], rate: 0.7 + Math.random() * 0.3 }
+  return { speaker: Math.floor(Math.random() * 2), rate: 0.8 + Math.random() * 0.2 }
 }
 
 function Game({ mode, onExit }: { mode: ToneMode; onExit: () => void }) {
@@ -102,8 +88,12 @@ function Game({ mode, onExit }: { mode: ToneMode; onExit: () => void }) {
   const state = answered ? ok : null
   const finished = count >= ROUND
 
+  /** Yksittäiset tavut ovat äänitteissä tavun ja toonin mukaan (ma1), sanat merkkeinä. */
+  const play = (text = trial.text, tone = trial.tones[0]) =>
+    speak(text, { ...delivery.current, recording: mode === 'single' ? `${trial.syl[0]}${tone}` : text })
+
   useEffect(() => {
-    if (!finished) speak(trial.text, delivery.current)
+    if (!finished) play()
   }, [trial])
   useEffect(() => stopSpeaking, [])
 
@@ -114,7 +104,7 @@ function Game({ mode, onExit }: { mode: ToneMode; onExit: () => void }) {
     if (g.some((x) => x === null)) return
     update((s) => recordTones(s, mode, trial.tones, g as Tone[], Date.now()))
     if (g.every((x, k) => x === trial.tones[k])) setScore((n) => n + 1)
-    speak(trial.text, delivery.current)
+    play()
   }
 
   const next = () => {
@@ -173,10 +163,10 @@ function Game({ mode, onExit }: { mode: ToneMode; onExit: () => void }) {
           <Verdict state={state} text={ok ? 'Oikein!' : mode === 'single' ? 'Kuuntele ero' : 'Kuuntele vielä kerran'} onNext={next}>
             {!ok && trial.variants && (
               <div class="compare">
-                <button type="button" class="secondary" onClick={() => speak(trial.text, delivery.current)}>
+                <button type="button" class="secondary" onClick={() => play()}>
                   <Contour tone={trial.tones[0]} size={20} /> Oikea: {TONE_NAMES[trial.tones[0]]}
                 </button>
-                <button type="button" class="secondary" onClick={() => speak(trial.variants![given[0]! - 1], delivery.current)}>
+                <button type="button" class="secondary" onClick={() => play(trial.variants![given[0]! - 1], given[0]!)}>
                   <Contour tone={given[0]!} size={20} /> Sinun: {TONE_NAMES[given[0]!]}
                 </button>
               </div>
@@ -185,7 +175,7 @@ function Game({ mode, onExit }: { mode: ToneMode; onExit: () => void }) {
         }
       >
         <div class="question">
-          <Listen text={trial.text} big label="Kuuntele uudelleen" onPlay={() => speak(trial.text, delivery.current)} />
+          <Listen text={trial.text} big label="Kuuntele uudelleen" onPlay={() => play()} />
           <div class="tone-answer">
             {answered ? (
               <>

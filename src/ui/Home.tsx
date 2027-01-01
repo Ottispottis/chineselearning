@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks'
 import { UNITS, WORDS } from '../content/vocab'
 import { dayKey, dayLog, dueToday, isStarted, nextDayStart, nextNewWords, strength, streak, BACKLOG_LIMIT } from '../lib/srs'
-import { unlockSpeech, useVoices, voicesPending } from '../lib/speech'
+import { canHear, unlockSpeech, useVoices, voicesPending } from '../lib/speech'
 import { getState, loadProblem, useStore } from '../lib/store'
 import { Bar, Bubble, Icon, Panda, Seal } from './bits'
 
@@ -25,7 +25,7 @@ export function Home({ onStart, onTones, onSettings }: { onStart: () => void; on
     return () => document.removeEventListener('visibilitychange', onShow)
   }, [])
   const now = Date.now()
-  const due = dueToday(s, now, voices.length > 0)
+  const due = dueToday(s, now, canHear)
   const fresh = nextNewWords(s, now, due.length, s.settings.newPerDay)
   const log = dayLog(s, now)
   const days = streak(s, now)
@@ -128,7 +128,7 @@ export function Home({ onStart, onTones, onSettings }: { onStart: () => void; on
 
       {voices.length === 0 && !voicesPending() && (
         <button type="button" class="alert" onClick={onSettings}>
-          <b>Kiinankielistä ääntä ei löytynyt.</b> Kuunteluharjoitukset ovat tauolla. Katso ohje Minä-välilehdeltä.
+          <b>Kiinankielistä ääntä ei löytynyt.</b> Lauseet ja muutama sana jäävät siksi ilman ääntä. Katso ohje Minä-välilehdeltä.
         </button>
       )}
       {!firstTime && install}

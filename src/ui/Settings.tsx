@@ -94,11 +94,12 @@ export function Settings() {
 
       <section class="card">
         <h2>Ääni</h2>
+        <p>Sanat ja Toonikorva kuuluvat oikeiden ihmisten ääninä. Lauseet ja muutaman sanan lukee puhelimen oma ääni.</p>
         {voices.length > 0 ? (
           <>
             {voices.length > 1 && (
               <label class="field">
-                <span>Puhuja</span>
+                <span>Lauseiden ääni</span>
                 <select value={preferredVoice(voices)?.voiceURI ?? ''} onChange={(e) => set({ voice: e.currentTarget.value || null })}>
                   {voices.every(isRobotic) && <option value="">Puhelimen oletusääni</option>}
                   {voices.map((v) => (
@@ -126,7 +127,7 @@ export function Settings() {
               </div>
             </div>
             <button type="button" class="secondary" onClick={() => speak('你好！我是你的朋友。')}>
-              Testaa ääni
+              Testaa puhelimen ääni
             </button>
             {voices.every(isRobotic) && (
               <p class="note">Puhelin tarjoaa selaimelle vain robottimaisia kiinan ääniä. Toonit voivat kuulostaa epäluonnollisilta.</p>
@@ -141,12 +142,12 @@ export function Settings() {
         )}
         <details>
           <summary>
-            Näin lisäät kiinankielisiä ääniä iPhoneen
+            Jos lauseiden ääni puuttuu iPhonesta
             <Icon name="chevron" size={18} />
           </summary>
           <p>
             Avaa Asetukset, Käyttöapu ja sieltä puhuttua sisältöä koskeva kohta (nimi vaihtelee iOS-version mukaan). Valitse Äänet ja kiina (Manner-Kiina), ja lataa
-            yksi tai useampi ääni. Avaa sovellus sen jälkeen uudelleen. Kaikki ladatut äänet eivät välttämättä näy selaimelle.
+            yksi tai useampi ääni. Avaa sovellus sen jälkeen uudelleen. iPhone antaa selaimelle yleensä vain perusäänen, joten paremman äänen valinta ei välttämättä kuulu täällä.
           </p>
         </details>
       </section>
@@ -188,9 +189,17 @@ export function Settings() {
           <h3>Mitä tämä ei korvaa</h3>
           <p>
             Sovellus rakentaa sanaston, korvan ja perusrakenteet. Puhumaan oppii puhumalla, joten ota rinnalle oikeita keskusteluja heti, kun ensimmäiset teemat
-            sujuvat. Äänet ovat puhesyntetisaattorin, joten kuuntele myös aitoja ihmisiä.
+            sujuvat. Sanojen äänitteissä on vain kaksi puhujaa, joten kuuntele muutakin aitoa puhetta.
           </p>
         </div>
+      </section>
+
+      <section class="card">
+        <h2>Äänitteiden tekijät</h2>
+        <p>
+          <a href="https://github.com/hugolpz/audio-cmn">Audio-CMN</a>, 2015: Chen Wang, Yue Tan, Nicolas Vion ja Hugo Pierre Lopez. Lisenssi{' '}
+          <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fi">CC BY-SA 4.0</a>. Äänitteistä on leikattu hiljaisuus ja tasattu voimakkuus.
+        </p>
       </section>
     </div>
   )

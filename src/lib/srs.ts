@@ -20,6 +20,10 @@ export interface CardState {
   last_review: number | null
 }
 
+/** Kuuluuko ääni: kaikilla sanoilla (true), ei millään (false) tai sanakohtaisesti. */
+export type Voice = boolean | ((word: string) => boolean)
+const audible = (voice: Voice, word: string) => (typeof voice === 'function' ? voice(word) : voice)
+
 export type Result = 'again' | 'good' | 'easy'
 
 export const SESSION_REVIEWS = 20
@@ -128,7 +132,7 @@ const seenIn = (c: CardState | undefined, start: number, end: number) => !!c && 
  * Kirjaa päivän ensimmäisen yrityksen ja päivittää aikataulun. Jos sanaan on jo
  * vastattu tänään (esim. toisessa välilehdessä), vastaus ei muuta mitään.
  */
-export function grade(s: State, word: string, skill: Skill, result: Result, now: number, opts: { known?: boolean; voice?: boolean } = {}): State {
+export function grade(s: State, word: string, skill: Skill, result: Result, now: number, opts: { known?: boolean; voice?: Voice } = {}): State {
   if (skill === 'listen' && !hasListen(word)) return s
   const cards = { ...s.cards }
   const other = cardId(word, skill === 'listen' ? 'read' : 'listen')
@@ -148,7 +152,7 @@ export function grade(s: State, word: string, skill: Skill, result: Result, now:
 
   // Tuottaminen avautuu vasta, kun ymmärtäminen kantaa.
   const produce = cardId(word, 'produce')
-  const listenOk = opts.voice === false || !hasListen(word) || solid(cards[cardId(word, 'listen')])
+  const listenOk = (opts.voice !== undefined && !audible(opts.voice, word)) || !hasListen(word) || solid(cards[cardId(word, 'listen')])
   if (!cards[produce] && listenOk && solid(cards[cardId(word, 'read')])) cards[produce] = freshCard(end)
 
   const log = dayLog(s, now)
@@ -184,7 +188,7 @@ function dueAt(c: CardState, limit: number): number {
  * saman sanan toinen kortti paljastaisi vastauksen. Pisimpään odottanut tulee
  * aina ensin, joten mikään kortti ei jää ikuisesti toisten jalkoihin.
  */
-export function dueToday(s: State, now: number, voice: boolean): Due[] {
+export function dueToday(s: State, now: number, voice: Voice): Due[] {
   const start = dayStart(now, 0)
   const limit = nextDayStart(now)
   const out: Due[] = []
@@ -194,7 +198,7 @@ export function dueToday(s: State, now: number, voice: boolean): Due[] {
       return c ? [{ word, skill, c, due: dueAt(c, limit) }] : []
     })
     if (own.some(({ c }) => seenIn(c, start, limit))) continue
-    const first = own.filter(({ skill, due }) => due < limit && (voice || skill !== 'listen')).sort((a, b) => a.due - b.due)[0]
+    const first = own.filter(({ skill, due }) => due < limit && (skill !== 'listen' || audible(voice, word.id))).sort((a, b) => a.due - b.due)[0]
     if (first) out.push({ word, skill: first.skill, due: first.due })
   }
   return out.sort((a, b) => a.due - b.due)
@@ -215,7 +219,7 @@ export type Step =
   | { kind: 'recall'; word: Word; skill: 'listen' | 'read'; retry?: boolean }
   | { kind: 'produce'; word: Word; retry?: boolean }
 
-export function buildSession(s: State, now: number, voice: boolean): Step[] {
+export function buildSession(s: State, now: number, voice: Voice): Step[] {
   const due = dueToday(s, now, voice)
   const reviews: Step[] = due
     .slice(0, SESSION_REVIEWS)
@@ -226,7 +230,7 @@ export function buildSession(s: State, now: number, voice: boolean): Step[] {
   const tips = new Set(s.seenTips)
   // Pareittain, jotta vastausta ei kysytä heti sen näkemisen jälkeen. Kun jollakin sanalla
   // ei ole kuuntelua, parin toisessa sanassa ei olisi väliä, joten kaikki tulevat yhdessä.
-  const size = voice && fresh.some((w) => !hasListen(w.id)) ? fresh.length : 2
+  const size = voice && fresh.some((w) => !hasListen(w.id) || !audible(voice, w.id)) ? fresh.length : 2
   for (let i = 0; i < fresh.length; ) {
     // Pariton viimeinen liittyy edelliseen pariin.
     const group = fresh.slice(i, i + (fresh.length - i === 3 ? 3 : size))
@@ -238,7 +242,7 @@ export function buildSession(s: State, now: number, voice: boolean): Step[] {
       }
       learn.push({ kind: 'intro', word })
     }
-    const heard = group.filter((w) => voice && hasListen(w.id))
+    const heard = group.filter((w) => hasListen(w.id) && audible(voice, w.id))
     for (const word of heard) learn.push({ kind: 'choice', word, skill: 'listen' })
     // Kuulematta jääneet luetaan ensin, jotta juuri kuultua sanaa ei kysytä heti uudelleen.
     for (const word of [...group.filter((w) => !heard.includes(w)), ...heard]) learn.push({ kind: 'choice', word, skill: 'read' })

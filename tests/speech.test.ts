@@ -104,7 +104,7 @@ describe('äänten valinta', () => {
     const synth = new Synth([EDDY])
     const s = await load(synth)
     expect(s.mandarinVoices()).toHaveLength(1)
-    s.speak('你好', { voice: EDDY as SpeechSynthesisVoice })
+    s.speak('你好')
     expect(synth.spoken[0]).toMatchObject({ voice: null, lang: 'zh-CN' })
   })
 
