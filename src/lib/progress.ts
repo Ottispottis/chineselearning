@@ -1,4 +1,5 @@
 import { UNITS, WORDS } from '../content/vocab'
+import { DRILLS, DRILLS_PER_DAY, POINTS_PER_DRILL } from './practice'
 import { isStarted, strength } from './srs'
 import type { DayLog, State } from './store'
 
@@ -18,7 +19,8 @@ export const dayPoints = (d: DayLog) =>
   d.correct * POINTS.correct +
   Math.max(0, d.reviews - d.correct) * POINTS.wrong +
   Math.min(d.tones, TONES_PER_DAY) * POINTS.tone +
-  Math.min(d.pairs, PAIRS_PER_DAY) * POINTS.pair
+  Math.min(d.pairs, PAIRS_PER_DAY) * POINTS.pair +
+  DRILLS.reduce((a, k) => a + Math.min(d.drills?.[k] ?? 0, DRILLS_PER_DAY) * POINTS_PER_DRILL[k], 0)
 
 export const totalPoints = (s: State) =>
   Math.max(

@@ -1,3 +1,4 @@
+import type { Game } from './App'
 import { useEffect, useMemo, useState } from 'preact/hooks'
 import { UNITS, WORDS } from '../content/vocab'
 import { dayKey, dayLog, dueToday, isActiveDay, isStarted, nextDayStart, nextNewWords, streak, BACKLOG_LIMIT } from '../lib/srs'
@@ -18,7 +19,7 @@ const isIos = /iPhone|iPad|iPod/.test(navigator.userAgent)
 // Katsotaan heti latauksen jälkeen, ennen kuin uusia kortteja ehtii syntyä.
 const rescued = Object.keys(getState().cards).length > 0
 
-export function Home({ onStart, onMatch, onTones, onSettings }: { onStart: () => void; onMatch: (unit?: number) => void; onTones: () => void; onSettings: () => void }) {
+export function Home({ onStart, onPlay, onTones, onSettings }: { onStart: () => void; onPlay: (game: Game, unit?: number) => void; onTones: () => void; onSettings: () => void }) {
   const s = useStore()
   const voices = useVoices()
   const [, refresh] = useState(0)
@@ -120,7 +121,7 @@ export function Home({ onStart, onMatch, onTones, onSettings }: { onStart: () =>
       </section>
 
       <section class="extras" aria-label="Lisäharjoitukset">
-        <PlayMatch game={game} best={Math.max(s.best.read, s.best.listen)} onPlay={() => onMatch()} />
+        <PlayMatch game={game} best={Math.max(s.best.read, s.best.listen)} onPlay={() => onPlay('match')} />
         <button type="button" class="extra" onClick={onTones}>
           <span class="extra-art tones" aria-hidden="true">
             <Contour tone={2} size={30} />
@@ -161,7 +162,7 @@ export function Home({ onStart, onMatch, onTones, onSettings }: { onStart: () =>
       )}
       {!firstTime && install}
 
-      <Journey s={s} onMatch={onMatch} />
+      <Journey s={s} onMatch={(unit) => onPlay('match', unit)} />
     </div>
   )
 }

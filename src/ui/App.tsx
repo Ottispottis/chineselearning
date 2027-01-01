@@ -2,10 +2,17 @@ import { useState } from 'preact/hooks'
 import { Home } from './Home'
 import { Match } from './Match'
 import { Celebrations } from './Rewards'
+import { Sentences } from './Sentences'
 import { Session } from './Session'
+import { Speak } from './Speak'
 import { Tones } from './Tones'
 import { Words } from './Words'
+import { Write } from './Write'
 import { Settings } from './Settings'
+
+/** Harjoitukset, jotka peittävät koko näytön ja voi rajata yhteen teemaan. */
+const GAMES = { match: Match, speak: Speak, build: Sentences, write: Write }
+export type Game = keyof typeof GAMES
 
 type Tab = 'home' | 'tones' | 'words' | 'settings'
 
@@ -18,7 +25,7 @@ const TABS: Array<[Tab, string, string]> = [
 
 export function App() {
   const [tab, setTab] = useState<Tab>('home')
-  const [mode, setMode] = useState<'tabs' | 'session' | 'game' | 'match'>('tabs')
+  const [mode, setMode] = useState<'tabs' | 'session' | 'tones' | Game>('tabs')
   const [unit, setUnit] = useState<number>()
   const go = (t: Tab) => {
     setTab(t)
@@ -26,18 +33,21 @@ export function App() {
   }
 
   if (mode === 'session') return <Session onExit={() => setMode('tabs')} />
-  if (mode === 'match') return <Match unit={unit} onExit={() => setMode('tabs')} />
+  if (mode in GAMES) {
+    const Play = GAMES[mode as Game]
+    return <Play unit={unit} onExit={() => setMode('tabs')} />
+  }
 
-  const startMatch = (u?: number) => {
+  const play = (game: Game, u?: number) => {
     setUnit(u)
-    setMode('match')
+    setMode(game)
   }
 
   return (
     <>
       <main>
-        {tab === 'home' && <Home onStart={() => setMode('session')} onMatch={startMatch} onTones={() => go('tones')} onSettings={() => go('settings')} />}
-        {tab === 'tones' && <Tones onPlaying={(p) => setMode(p ? 'game' : 'tabs')} />}
+        {tab === 'home' && <Home onStart={() => setMode('session')} onPlay={play} onTones={() => go('tones')} onSettings={() => go('settings')} />}
+        {tab === 'tones' && <Tones onPlaying={(p) => setMode(p ? 'tones' : 'tabs')} />}
         {tab === 'words' && <Words />}
         {tab === 'settings' && <Settings />}
       </main>

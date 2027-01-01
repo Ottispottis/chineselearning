@@ -312,7 +312,7 @@ describe('ensimmäisen version tallennus', () => {
   const old = JSON.parse(OLD_SAVE)
   /** Tallennus niin kuin vanha versio sen näkee: uudet kentät jäävät siltä huomaamatta. */
   const asOld = (json: string) => {
-    const { best: _b, seen: _s, earned: _e, ...rest } = JSON.parse(json)
+    const { practice: _p, best: _b, seen: _s, earned: _e, ...rest } = JSON.parse(json)
     for (const d of Object.values<Json>(rest.days)) delete d.pairs
     return rest
   }

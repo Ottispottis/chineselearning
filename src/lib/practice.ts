@@ -1,0 +1,47 @@
+import { dayKey, dayLog } from './srs'
+import type { State } from './store'
+
+// Lisäharjoitukset: puhuminen (speak), lauseet (build) ja kirjoittaminen (write).
+// Ne täydentävät kertausta mutta eivät muuta sen aikataulua. Jokaisesta sanasta,
+// lauseesta tai merkistä muistetaan, miten se on sujunut, jotta vaikeat tulevat useammin.
+
+export const DRILLS = ['speak', 'build', 'write'] as const
+export type Drill = (typeof DRILLS)[number]
+export type DrillCounts = Record<Drill, number>
+
+export interface PracticeItem {
+  /** yritykset ja onnistumiset */
+  n: number
+  ok: number
+  /** Viimeisin kerta ja onnistuiko se */
+  last: number
+  lastOk: boolean
+}
+
+export const POINTS_PER_DRILL: DrillCounts = { speak: 3, build: 3, write: 3 }
+/** Näin monta suoritusta päivässä antaa pisteitä. */
+export const DRILLS_PER_DAY = 30
+/** Näin monta suoritusta pitää päiväputken käynnissä. */
+export const DRILLS_FOR_STREAK = 5
+
+export const practiceKey = (drill: Drill, item: string) => `${drill}:${item}`
+export const practiceOf = (s: State, drill: Drill, item: string): PracticeItem | undefined => s.practice[practiceKey(drill, item)]
+
+/** Kirjaa yhden suorituksen. Kutsu kerran sanaa, lausetta tai merkkiä kohti. */
+export function recordPractice(s: State, drill: Drill, item: string, ok: boolean, now: number): State {
+  const key = practiceKey(drill, item)
+  const p = s.practice[key]
+  const log = dayLog(s, now)
+  const drills = { speak: 0, build: 0, write: 0, ...log.drills }
+  return {
+    ...s,
+    practice: { ...s.practice, [key]: { n: (p?.n ?? 0) + 1, ok: (p?.ok ?? 0) + (ok ? 1 : 0), last: now, lastOk: ok } },
+    days: { ...s.days, [dayKey(now)]: { ...log, drills: { ...drills, [drill]: drills[drill] + 1 } } },
+  }
+}
+
+/** Kuinka kipeästi harjoitusta kaivataan: uusi 2, viimeksi epäonnistunut 4, sujuva lähelle 0,5. */
+export function practiceWeight(p: PracticeItem | undefined): number {
+  if (!p) return 2
+  return p.lastOk ? 0.5 + 2 * (1 - p.ok / p.n) : 4
+}

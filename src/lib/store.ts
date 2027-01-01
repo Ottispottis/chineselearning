@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks'
+import { DRILLS, type DrillCounts, type PracticeItem } from './practice'
 import { earn, levelOf } from './progress'
 import { freshCard, hasListen, type CardState } from './srs'
 
@@ -9,6 +10,8 @@ export interface DayLog {
   tones: number
   /** Pikaparissa löydetyt parit */
   pairs: number
+  /** Lisäharjoitusten suoritukset (puuttuu, jos niitä ei ole tehty) */
+  drills?: DrillCounts
 }
 
 export interface State {
@@ -18,6 +21,8 @@ export interface State {
   /** kuultu tooni -> vastattu tooni -> lukumäärä */
   toneStats: { single: number[][]; pair: number[][] }
   seenTips: number[]
+  /** Lisäharjoitukset: harjoitus:kohde -> miten on sujunut */
+  practice: Record<string, PracticeItem>
   /** Pikaparin ennätykset */
   best: { read: number; listen: number }
   /** Viimeksi juhlitut saavutukset */
@@ -36,6 +41,7 @@ export const emptyState = (): State => ({
   days: {},
   toneStats: { single: matrix(), pair: matrix() },
   seenTips: [],
+  practice: {},
   best: { read: 0, listen: 0 },
   seen: { level: 1, panda: 0, units: 1 },
   earned: { points: 0, panda: 0, units: 1, mastered: [] },
@@ -78,9 +84,19 @@ function parseCard(v: unknown): CardState | null {
 
 function parseDay(v: unknown): DayLog | null {
   if (!isObj(v)) return null
-  const { new: fresh = 0, reviews = 0, correct = 0, tones = 0, pairs } = v
+  const { new: fresh = 0, reviews = 0, correct = 0, tones = 0, pairs, drills } = v
   // Pelin parimäärä ei ole oppimista: sen vika ei saa hävittää päivän kertauksia.
-  return isCount(fresh) && isCount(reviews) && isCount(correct) && isCount(tones) ? { new: fresh, reviews, correct, tones, pairs: isCount(pairs) ? pairs : 0 } : null
+  if (!isCount(fresh) || !isCount(reviews) || !isCount(correct) || !isCount(tones)) return null
+  const day: DayLog = { new: fresh, reviews, correct, tones, pairs: isCount(pairs) ? pairs : 0 }
+  if (isObj(drills)) day.drills = Object.fromEntries(DRILLS.map((k) => [k, isCount(drills[k]) ? drills[k] : 0])) as DrillCounts
+  return day
+}
+
+const PRACTICE_KEY = new RegExp(`^(${DRILLS.join('|')}):.{1,60}$`)
+
+function parsePractice(v: unknown): PracticeItem | null {
+  if (!isObj(v) || !isCount(v.n) || !isCount(v.ok) || !isTime(v.last) || v.n < 1 || v.ok > v.n) return null
+  return { n: v.n, ok: v.ok, last: v.last, lastOk: v.lastOk === true }
 }
 
 const isMatrix = (m: unknown): m is number[][] =>
@@ -126,6 +142,13 @@ export function parseState(json: string, onProblem: (problem: string) => void = 
       else onProblem(`Viallinen toonitilasto: ${mode}`)
     }
   }
+
+  // Lisäharjoitusten tilasto ohjaa vain painotusta: viallinen kohta alkaa alusta.
+  if (isObj(raw.practice))
+    for (const [key, v] of Object.entries(raw.practice)) {
+      const item = parsePractice(v)
+      if (PRACTICE_KEY.test(key) && item) base.practice[key] = item
+    }
 
   // Asetukset ja nähdyt vinkit eivät ole edistymistä: kelvoton arvo korvataan hiljaa.
   const indexes = (v: unknown): number[] => (Array.isArray(v) ? [...new Set(v.filter((t) => isCount(t) && Number.isInteger(t)))] : [])
