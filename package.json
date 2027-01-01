@@ -1,0 +1,22 @@
+{
+  "name": "chineselearning",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "preact": "^11.3.0",
+    "ts-fsrs": "^5.4.2"
+  },
+  "devDependencies": {
+    "pinyin-pro": "^3.29.5",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}
