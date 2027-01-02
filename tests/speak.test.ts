@@ -9,7 +9,7 @@ import { Net } from '../src/lib/net'
 import { syllables, type Tone } from '../src/lib/pinyin'
 import { recordPractice } from '../src/lib/practice'
 import { Recognizer } from '../src/lib/recognize'
-import { almostHeard, better, heardTones, judge, sayableSentences, speakMissing, speakPool, speakRound, spoken, SPEAK_ROUND, type SpeakItem } from '../src/lib/speakcheck'
+import { almostHeard, better, heardTones, judge, sayableSentences, speakMissing, speakPool, speakReadiness, speakRound, spoken, SPEAK_ROUND, type SpeakItem } from '../src/lib/speakcheck'
 import { cardId, freshCard, hasListen, type CardState } from '../src/lib/srs'
 import { emptyState, type State } from '../src/lib/store'
 
@@ -42,7 +42,7 @@ const said = (x: SpeakItem, tones: Tone[], more: Partial<Analysis> = {}): Analys
 
 describe('kierroksen sanat', () => {
   it('vain aloitettuja sanoja ilman pikkusanoja, ja teema rajaa', () => {
-    expect(speakRound(emptyState(), now)).toEqual([])
+    expect(speakRound(emptyState(), now, true)).toEqual([])
     const s = withWords(ids.slice(0, 20))
     expect(speakPool(s).map((w) => w.id)).toEqual(ids.slice(0, 20).filter(hasListen))
     expect(speakPool(s, 1).every((w) => w.unit === 1)).toBe(true)
@@ -51,6 +51,31 @@ describe('kierroksen sanat', () => {
   it('kertoo, montako sanaa puuttuu', () => {
     expect(speakMissing(withWords(['好', '吗', '的', '了']))).toBe(2)
     expect(speakMissing(withWords(['好', '你', '我']))).toBe(0)
+    expect(speakReadiness(withWords(['好', '你', '我']))).toEqual({ ready: true })
+  })
+
+  it('puuttuvien määrä riittää, vaikka väliin osuisi pikkusanoja', () => {
+    for (let n = 0; n < 40; n++)
+      for (const unit of [undefined, 1, 2]) {
+        const started = ids.slice(0, n)
+        const missing = speakMissing(withWords(started), unit)
+        const next = WORDS.filter((w) => !started.includes(w.id) && (unit === undefined || w.unit === unit)).map((w) => w.id)
+        expect(speakMissing(withWords([...started, ...next.slice(0, missing)]), unit)).toBe(0)
+        if (missing) expect(speakMissing(withWords([...started, ...next.slice(0, missing - 1)]), unit)).toBeGreaterThan(0)
+      }
+  })
+
+  it('tänään vielä kerrattavia sanotaan vain, jos muita ei riitä', () => {
+    const s = withWords(ids.slice(0, 20))
+    const due = ids.slice(0, 20).filter(hasListen)
+    const mark = (n: number) => ({ ...s, cards: { ...s.cards, ...Object.fromEntries(due.slice(0, n).map((w) => [cardId(w, 'read'), { ...card(10), due: now - DAY, last_review: now - 5 * DAY }]),), ...Object.fromEntries(due.slice(0, n).map((w) => [cardId(w, 'listen'), { ...card(10), last_review: now - 5 * DAY }])) } })
+    const secret = new Set(due.slice(0, 5))
+    for (let i = 0; i < 30; i++) {
+      const r = speakRound(mark(5), now, true)
+      expect(r).toHaveLength(SPEAK_ROUND)
+      expect(r.some((x) => secret.has(x.word.id))).toBe(false)
+    }
+    expect(speakRound(mark(due.length), now, true)).toHaveLength(SPEAK_ROUND)
   })
 
   it('kahdeksan eri sanaa, ja epäonnistunut tulee useammin kuin sujuva', () => {
@@ -61,7 +86,7 @@ describe('kierroksen sanat', () => {
     const rand = seeded(3)
     const seen: Record<string, number> = {}
     for (let i = 0; i < 300; i++) {
-      const r = speakRound(s, now, undefined, rand)
+      const r = speakRound(s, now, true, undefined, rand)
       expect(new Set(r.map((x) => x.id)).size).toBe(SPEAK_ROUND)
       for (const x of r) seen[x.id] = (seen[x.id] ?? 0) + 1
     }
@@ -74,7 +99,7 @@ describe('kierroksen sanat', () => {
     const all = sayableSentences(s)
     expect(all.length).toBeGreaterThan(20)
     for (const x of all) expect(syllables(spoken(x)[0]).length).toBeLessThanOrEqual(8)
-    const r = speakRound(s, now, undefined, seeded(1))
+    const r = speakRound(s, now, true, undefined, seeded(1))
     expect(r).toHaveLength(SPEAK_ROUND)
     expect(r.filter((x) => x.sentence).length).toBe(2)
     expect(r.at(-1)!.sentence).toBe(true)
@@ -141,7 +166,13 @@ describe('arvio', () => {
     const j = judge(item('茶'), said(item('茶'), [2], { gap: null, heard: [] }))
     expect(j.word).toBeNull()
     expect(j.mark).toBe('ok')
+    expect(j.unclear).toBe(false)
     expect(judge(item('茶'), { gap: null, heard: [], median: null, syllables: [{ shape: null, tones: null, from: 0, to: 0 }] }).mark).toBe('off')
+  })
+
+  it('epäselvää ääntä ei sanota vääräksi sanaksi', () => {
+    expect(judge(item('茶'), said(item('茶'), [2], { gap: 9, heard: [] })).unclear).toBe(true)
+    expect(judge(item('茶'), said(item('茶'), [2], { gap: 9, heard: ['wo'] })).unclear).toBe(false)
   })
 
   it('paras yritys jää voimaan', () => {

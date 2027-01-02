@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { CURVES } from '../content/curves'
 import type { Analysis } from '../lib/analyse'
 import { check, prepareListener, useListener, type ListenerState } from '../lib/listener'
 import { canRecord, forgetOwn, leaveMic, MicError, micPermission, playOwn, record, stopOwn, type MicProblem, type Take } from '../lib/mic'
@@ -7,7 +6,7 @@ import { stripTone, syllables, type Tone } from '../lib/pinyin'
 import { recordPractice } from '../lib/practice'
 import { totalPoints } from '../lib/progress'
 import { better, heardTones, judge, speakMissing, speakRound, spoken, TRIES, unitTitle, type Judgement, type Mark, type SpeakItem } from '../lib/speakcheck'
-import { speak, stopSpeaking, unlockSpeech } from '../lib/speech'
+import { canHear, speak, stopSpeaking, unlockSpeech } from '../lib/speech'
 import { getState, saveFailed, update, useStore } from '../lib/store'
 import { Bubble, Icon, Listen, Meaning, Mixed, Panda, Pinyin, TONE_NAMES } from './bits'
 import { Curves, modelLines, ownLines } from './Curves'
@@ -25,6 +24,16 @@ interface Outcome {
 
 type View = { kind: 'start' } | { kind: 'round'; items: SpeakItem[] } | { kind: 'end'; outcomes: Outcome[]; before: number }
 
+// Mallikäyrät ovat neljännes koko koodista, ja niitä tarvitaan vain täällä. Siksi ne haetaan vasta
+// harjoitusta avattaessa: ne ovat tallessa puhelimessa kuten muukin sovellus. Jos haku ei onnistu,
+// malliksi piirretään toonin tyypillinen kulku.
+let curves: Record<string, number[][]> | undefined
+const loadCurves = () =>
+  import('../content/curves').then(
+    (m) => void (curves = m.CURVES),
+    (err) => console.warn('Mallikäyriä ei saatu ladattua', err),
+  )
+
 /** Puhu-harjoitus: muista sana, sano se ja vertaa säveltä mallin säveleen. */
 export function Speak({ unit, onExit }: { unit?: number; onExit: () => void }) {
   const [scope, setScope] = useState(unit)
@@ -37,6 +46,7 @@ export function Speak({ unit, onExit }: { unit?: number; onExit: () => void }) {
   useEffect(() => {
     window.scrollTo(0, 0)
     void prepareListener()
+    void loadCurves()
     return () => {
       stopSpeaking()
       leaveMic()
@@ -48,7 +58,7 @@ export function Speak({ unit, onExit }: { unit?: number; onExit: () => void }) {
     unlockSpeech()
     round.current++
     before.current = totalPoints(getState())
-    setView({ kind: 'round', items: speakRound(getState(), Date.now(), scope) })
+    setView({ kind: 'round', items: speakRound(getState(), Date.now(), canHear, scope) })
   }
 
   if (view.kind === 'round')
@@ -313,8 +323,9 @@ function Say({ item, first, onNext, onQuiet }: { item: SpeakItem; first: boolean
       level(0)
       setPhase('idle')
       if (!(err instanceof MicError)) console.warn('Puheen tarkistus epäonnistui', err)
-      // Oppija perui itse: siitä ei tarvitse huomauttaa.
-      setProblem(finish.current?.signal.aborted ? null : err instanceof MicError ? err.problem : 'failed')
+      const why = err instanceof MicError ? err.problem : 'failed'
+      // Oppija perui itse ennen kuin puhui: siitä ei tarvitse huomauttaa. Muut syyt kerrotaan aina.
+      setProblem(finish.current?.signal.aborted && why === 'interrupted' ? null : why)
     }
   }
 
@@ -443,11 +454,11 @@ function Result({ item, attempt, last, onAgain, onNext }: { item: SpeakItem; att
   useEffect(() => button.current?.focus({ preventScroll: true }), [])
   const pinyin = spoken(item)[0]
   const tones = heardTones(item.hanzi, pinyin)
-  const model = modelLines(CURVES[item.hanzi], tones)
+  const model = modelLines(curves?.[item.hanzi], tones)
   const shapes = analysis.syllables.map((s) => s.shape)
   const own = shapes.some(Boolean) ? ownLines(shapes, model) : null
   const names = syllables(pinyin)
-  const title = last && j.mark === 'off' ? 'Hyvä yritys!' : TITLES[j.mark][item.id.length % 3]
+  const title = last && j.mark === 'off' ? 'Hyvä yritys!' : j.unclear ? TITLES.off[2] : TITLES[j.mark][item.id.length % 3]
   const more = j.syllables.filter((r) => r.note && `${r.note}.` !== j.tip)
   const retry = j.mark !== 'ok' && !last
 
@@ -581,7 +592,7 @@ function Silent({ item, onNext, onSpeak }: { item: SpeakItem; onNext: () => void
       </Prompt>
       {shown ? (
         <section class="speak-graph card" aria-label="Sävelkulku">
-          <Curves model={modelLines(CURVES[item.hanzi], tones)} own={null} label={`Mallin sävelkulku: ${tones.map((t) => TONE_NAMES[t]).join(', ')}.`} />
+          <Curves model={modelLines(curves?.[item.hanzi], tones)} own={null} label={`Mallin sävelkulku: ${tones.map((t) => TONE_NAMES[t]).join(', ')}.`} />
         </section>
       ) : (
         <div class="speak-panda">

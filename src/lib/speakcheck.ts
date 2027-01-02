@@ -1,8 +1,8 @@
 import { UNITS, WORDS, WORD_BY_ID, type Word } from '../content/vocab'
 import type { Analysis } from './analyse'
 import { plainSentence, sentencePinyin, stripTone, syllables, toneAccepted, toneOf, type Tone } from './pinyin'
-import { practiceOf, practiceWeight } from './practice'
-import { hasListen, isStarted, strength } from './srs'
+import { practiceOf, practiceWeight, type DrillReadiness } from './practice'
+import { dueToday, hasListen, isStarted, strength, type Voice } from './srs'
 import type { State } from './store'
 
 // Puhu-harjoituksen säännöt: mitä sanotaan, milloin se kelpaa ja mitä palautteessa kerrotaan.
@@ -57,21 +57,42 @@ function draw<T>(from: T[], weight: (x: T) => number, n: number, rand: () => num
     .map(({ x }) => x)
 }
 
-/** Kierros: vaikeat ja kokeilemattomat useammin, juuri sanotut harvemmin. Lauseet tulevat viimeisenä. */
-export function speakRound(s: State, now: number, unit?: number, rand = Math.random): SpeakItem[] {
+/**
+ * Kierros: vaikeat ja kokeilemattomat useammin, juuri sanotut harvemmin. Lauseet tulevat viimeisenä.
+ * Tänään vielä kerrattavat sanat otetaan mukaan vain, jos muita ei riitä: puhuminen paljastaisi vastauksen.
+ */
+export function speakRound(s: State, now: number, voice: Voice, unit?: number, rand = Math.random): SpeakItem[] {
+  const due = new Set(dueToday(s, now, voice).map((d) => d.word))
   const weight = (x: { id: string }) => {
     const p = practiceOf(s, 'speak', x.id)
     return practiceWeight(p) * (p && now - p.last < 20 * 60_000 ? 0.15 : 1)
   }
-  const sentences = draw(sayableSentences(s, unit), weight, SENTENCES_PER_ROUND, rand)
-  const words = draw(speakPool(s, unit), weight, SPEAK_ROUND, rand)
+  const sentences = draw(sayableSentences(s, unit).filter((x) => !due.has(x.word)), weight, SENTENCES_PER_ROUND, rand)
+  const pool = speakPool(s, unit)
+  const words = [pool.filter((w) => !due.has(w)), pool.filter((w) => due.has(w))].flatMap((from) => draw(from, weight, SPEAK_ROUND, rand)).slice(0, SPEAK_ROUND)
   const room = Math.max(0, Math.min(sentences.length, SPEAK_ROUND - SPEAK_MIN, words.length + sentences.length - SPEAK_ROUND + SENTENCES_PER_ROUND))
   const chosen = sentences.slice(0, room)
   return [...words.slice(0, SPEAK_ROUND - chosen.length).map(item), ...chosen]
 }
 
-/** Montako sanaa puuttuu, ennen kuin harjoituksen voi aloittaa? */
-export const speakMissing = (s: State, unit?: number) => Math.max(0, SPEAK_MIN - speakPool(s, unit).length)
+/** Montako sanaa pitää vielä aloittaa? Väliin osuvat pikkusanat lasketaan mukaan, koska uudet sanat tulevat järjestyksessä. */
+export function speakMissing(s: State, unit?: number): number {
+  let need = SPEAK_MIN - speakPool(s, unit).length
+  let n = 0
+  for (const w of WORDS) {
+    if (need <= 0) break
+    if (isStarted(s, w.id) || (unit !== undefined && w.unit !== unit)) continue
+    n++
+    if (sayable(w)) need--
+  }
+  return n
+}
+
+/** Sama ehto etusivulle ja aloitusnäyttöön. */
+export function speakReadiness(s: State, unit?: number): DrillReadiness {
+  const missing = speakMissing(s, unit)
+  return missing ? { ready: false, reason: 'words', missing } : { ready: true }
+}
 
 export const unitTitle = (unit?: number) => (unit === undefined ? 'Kaikki aloittamasi sanat' : `${UNITS[unit].emoji} ${UNITS[unit].title}`)
 
@@ -126,6 +147,8 @@ export interface Judgement {
   /** Mitä kuultiin, jos se poikkeaa odotetusta */
   heard: string | null
   syllables: SyllableResult[]
+  /** Äänestä ei saanut selvää, joten sitä ei voi sanoa vääräksikään. */
+  unclear: boolean
   /** Yksi tärkein neuvo */
   tip: string
 }
@@ -281,7 +304,7 @@ export function judge(x: SpeakItem, a: Analysis): Judgement {
       : word === 'off'
       ? sound ?? (heard ? `Kuulin: ”${heard}”. Kuuntele malli ja matki sitä.` : 'En saanut sanasta selvää. Puhu reippaasti lähellä puhelinta.')
         : (worst?.note && `${worst.note}.`) ?? sound ?? (word === 'near' ? (heard ? `Kuulin: ”${heard}”. Melkein sama!` : 'Melkein! Kuuntele malli vielä kerran.') : x.sentence ? 'Koko lause kuului selvästi.' : 'Äänteet ja sävel osuivat kohdalleen.')
-  return { mark, word, heard, syllables: results, tip }
+  return { mark, word, heard, syllables: results, unclear: voiceless || (word === 'off' && !a.heard.length), tip }
 }
 
 const RANK: Record<Mark, number> = { off: 0, near: 1, ok: 2 }

@@ -1,7 +1,7 @@
 import licenseUrl from '../assets/strokes-ARPHICPL.txt?url'
 import packUrl from '../assets/strokes.bin?url'
 import { WORDS, type Word } from '../content/vocab'
-import { practiceOf, practiceWeight, type PracticeItem } from './practice'
+import { DRILL_MIN_WORDS, practiceOf, practiceWeight, type PracticeItem } from './practice'
 import { dueToday, isStarted, type Voice } from './srs'
 import type { State } from './store'
 
@@ -287,8 +287,8 @@ export function passed(level: Level, strokes: number, misses: number, hints: num
 
 /* ---------- Kierros ---------- */
 
-/** Näin monta aloitettua sanaa tarvitaan ennen kuin harjoitus kannattaa. */
-export const WRITE_MIN_WORDS = 4
+/** Näin monta aloitettua sanaa tarvitaan ennen kuin harjoitus kannattaa. Sama raja avaa harjoituksen etusivulla. */
+export const WRITE_MIN_WORDS = DRILL_MIN_WORDS
 /** Merkkejä kierroksella. Viimeinen sana saa viedä yhden yli, jotta sitä ei katkaista. */
 export const WRITE_ROUND = 6
 

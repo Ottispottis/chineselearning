@@ -1,7 +1,8 @@
 import type { Game } from './App'
 import { matchReadiness, MATCH_SECONDS } from '../lib/match'
-import { suggestPractice, wordsReadiness, type DrillReadiness, type Practice } from '../lib/practice'
+import { PRACTICES, suggestPractice, wordsReadiness, type DrillReadiness, type Practice } from '../lib/practice'
 import { buildReadiness } from '../lib/sentences'
+import { speakReadiness } from '../lib/speakcheck'
 import { canHear } from '../lib/speech'
 import { dayLog } from '../lib/srs'
 import type { State } from '../lib/store'
@@ -25,13 +26,12 @@ export type Ready = Record<Practice, DrillReadiness>
 /** Mitä voi harjoitella juuri nyt. Käy sanat läpi, joten laske vain, kun tila, päivä tai äänet muuttuvat. */
 export function practiceReady(s: State, now: number, unit?: number): Ready {
   const match = matchReadiness(s, now, 'read', canHear, unit)
-  const words = wordsReadiness(s, unit)
   return {
     tones: { ready: true },
     match: match.ready ? match : { ready: false, reason: match.reason === 'due' ? 'due' : 'words', missing: match.missing },
-    speak: words,
+    speak: speakReadiness(s, unit),
     build: buildReadiness(s, now, canHear, unit),
-    write: words,
+    write: wordsReadiness(s, unit),
   }
 }
 
@@ -129,7 +129,7 @@ export function PracticeGroup({ s, now, ready, firstTime, onPlay }: ListProps & 
           <Icon name="chevron" size={20} />
         </button>
       ) : (
-        <p class="note">Olet tehnyt tänään kaikkia harjoituksia. Hieno päivä!</p>
+        <p class="note">Olet tehnyt tänään kaikkia {PRACTICES.every((p) => ready[p].ready) ? '' : 'avoimia '}harjoituksia. Hieno päivä!</p>
       )}
       {firstTime ? (
         <p class="note">Puhu, Lauseet, Piirrä merkki ja Pikapari aukeavat, kun olet aloittanut ensimmäiset sanasi.</p>

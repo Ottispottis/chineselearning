@@ -81,7 +81,7 @@ describe('päivän ehdotus', () => {
     expect(suggestPractice(s, NOW, (p) => p === 'write')).toBeNull()
   })
 
-  it('puhuminen ja kirjoittaminen aukeavat neljällä sanalla', () => {
+  it('kirjoittaminen aukeaa neljällä sanalla', () => {
     expect(wordsReadiness(emptyState())).toEqual({ ready: false, reason: 'words', missing: DRILL_MIN_WORDS })
     expect(wordsReadiness(words(3))).toEqual({ ready: false, reason: 'words', missing: 1 })
     expect(wordsReadiness(words(4))).toEqual({ ready: true })
