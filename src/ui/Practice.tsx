@@ -1,4 +1,6 @@
 import type { Game } from './App'
+import { STRUCTURES } from '../content/grammar'
+import { freshStructure, grammarReadiness, masteredCount, openStructures, mastery } from '../lib/grammar'
 import { matchReadiness, MATCH_SECONDS } from '../lib/match'
 import { PRACTICES, suggestPractice, wordsReadiness, type DrillReadiness, type Practice } from '../lib/practice'
 import { buildReadiness } from '../lib/sentences'
@@ -20,10 +22,11 @@ const ABOUT: Record<Practice, { name: string; short: string; long: string }> = {
   build: { name: 'Lauseet', short: 'Rakenna lause', long: 'Ymmärrä ja rakenna lauseita tutuista sanoista.' },
   write: { name: 'Piirrä merkki', short: 'Sormella', long: 'Kirjoita merkit sormella, veto kerrallaan.' },
   story: { name: 'Tarinat', short: 'Lue ja kuuntele', long: 'Kuuntele ja lue tarina tutuilla sanoilla.' },
+  grammar: { name: 'Rakenteet', short: 'Miten lause toimii', long: 'Katso, miten lause rakentuu, ja kokeile heti itse.' },
 }
 
 /** Ne, jotka voi rajata yhteen teemaan. */
-const GAMES: Game[] = ['match', 'speak', 'build', 'write', 'story']
+const GAMES: Game[] = ['match', 'speak', 'build', 'write', 'story', 'grammar']
 
 export type Ready = Record<Practice, DrillReadiness>
 
@@ -37,6 +40,7 @@ export function practiceReady(s: State, now: number, unit?: number): Ready {
     build: buildReadiness(s, now, canHear, unit),
     write: wordsReadiness(s, unit),
     story: storyReady(s, unit),
+    grammar: grammarReadiness(s, unit),
   }
 }
 
@@ -57,10 +61,19 @@ function storyStatus(s: State, unit?: number): string {
   return read || !next ? `${read}/${STORIES.length} luettu` : `Aloita vielä ${missingWords(s, next).length} sanaa`
 }
 
+/** Uusi rakenne odottaa, tai montako on jo hallussa. */
+function grammarStatus(s: State, unit?: number): string {
+  const open = openStructures(s, unit)
+  const fresh = unit === undefined ? freshStructure(s) : open.some((x) => mastery(s, x) === 0)
+  if (fresh) return 'Uusi rakenne'
+  return unit === undefined ? `${masteredCount(s)}/${STRUCTURES.length} hallussa` : `${open.filter((x) => mastery(s, x) === 3).length}/${STRUCTURES.filter((x) => x.unit === unit).length} hallussa`
+}
+
 /** Mitä puuttuu, tai miten tänään on sujunut. */
 function status(s: State, now: number, p: Practice, r: DrillReadiness, unit?: number): string {
   if (!r.ready) return r.reason === 'due' ? 'Kertaa ensin päivän sanat' : `Aloita vielä ${r.missing} ${r.missing === 1 ? 'sana' : 'sanaa'}`
   if (p === 'story') return storyStatus(s, unit)
+  if (p === 'grammar') return grammarStatus(s, unit)
   const log = dayLog(s, now)
   const n = p === 'tones' ? log.tones : p === 'match' ? log.pairs : (log.drills?.[p] ?? 0)
   if (n) return `Tänään ${n}`
@@ -105,6 +118,13 @@ function Art({ p, locked = false }: { p: Practice; locked?: boolean }) {
           <path d="M16 8q6-4 13-2v19q-7-2-13 2z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" />
         </svg>
       )}
+      {p === 'grammar' && (
+        <svg viewBox="0 0 32 32" width="32" height="32">
+          <rect x="2.5" y="18" width="12" height="10" rx="2.6" fill="currentColor" />
+          <rect x="17.5" y="18" width="12" height="10" rx="2.6" fill="currentColor" />
+          <rect x="10" y="5" width="12" height="10" rx="2.6" fill="none" stroke="currentColor" stroke-width="2.4" />
+        </svg>
+      )}
       {locked && (
         <span class="lock">
           <Icon name="lock" size={13} />
@@ -138,7 +158,7 @@ function Cells({ s, now, ready, onPlay, items, unit }: ListProps & { items: read
   )
 }
 
-const ORDER: Practice[] = ['speak', 'build', 'write', 'match', 'tones', 'story']
+const ORDER: Practice[] = ['speak', 'build', 'write', 'match', 'tones', 'story', 'grammar']
 
 const why = (days: number | null) => (days === null ? 'Et ole vielä kokeillut tätä.' : days === 1 ? 'Tätä et ole tehnyt vielä tänään.' : `Viime kerrasta on ${days} päivää.`)
 
@@ -172,4 +192,4 @@ export function PracticeGroup({ s, now, ready, firstTime, onPlay }: Omit<ListPro
 }
 
 /** Teeman omat harjoitukset kartan ikkunassa. */
-export const UnitPractice = (props: ListProps) => <Cells {...props} items={ORDER.filter((p) => (GAMES as string[]).includes(p))} />
+export const UnitPractice = (props: ListProps) => <Cells {...props} items={ORDER.filter((p) => (GAMES as string[]).includes(p) && (p !== 'grammar' || STRUCTURES.some((x) => x.unit === props.unit)))} />

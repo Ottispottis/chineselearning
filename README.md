@@ -38,6 +38,7 @@ npm run build && npm run preview  # julkaisuversio ja offline-tuki
 ```
 
 - `src/content/`: sanasto, esimerkkilauseet ja tooniaineisto
+- `src/content/grammar.ts`: Rakenteet. Oikeat lauseet ovat sanaston esimerkkejä, tarinoiden rivejä tai taulukon `EXTRA` omia lauseita. Kun `EXTRA` muuttuu, aja äänikomennot uudelleen; lause, jolla ei ole äänitettä, näkyy ilman kuuntelunappia.
 - `src/lib/`: kertausaikataulu, pinyin, puhe ja tallennus
 - `src/ui/`: näkymät
 - `src/sw.js` ja `vite.config.ts`: offline-tuki

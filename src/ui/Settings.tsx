@@ -56,6 +56,11 @@ const METHODS: Array<[title: string, text: string, source: string]> = [
     'Jos sana ei jää mieleen, sitä kannattaa miettiä syvemmin: mistä osista merkki koostuu, mistä se eroaa ja mikä siitä tulee mieleen. Kiinan opiskelijat muistivat merkkien ääntämisen ja merkityksen paremmin, kun he pohtivat merkkejä tarkemmin, kuin pelkästään toistamalla. Harjoitus ei muuta kertausten aikataulua.',
     'Shen 2004',
   ],
+  [
+    'Rakenteet myös sekaisin',
+    'Kun samaa rakennetta harjoittelee putkeen, se tuntuu helpolta. Kun rakenteet tulevat sekaisin, se on työläämpää, mutta englannin opiskelijat muistivat ne niin viikon päästä paremmin. Siksi mukana on Sekoita. Uuteen rakenteeseen tutustut silti ensin yksitellen, jotta saat säännöstä kiinni. Hyöty vaihtelee sen mukaan, mitä opetellaan.',
+    'Nakata & Suzuki 2019; Brunmair & Richter 2019',
+  ],
   ['Lyhyet selitykset suomeksi', 'Kielioppi ja ääntäminen selitetään lyhyesti, koska suora opetus tehoaa paremmin kuin pelkkä altistus.', 'Norris & Ortega 2000'],
 ]
 

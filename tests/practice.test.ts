@@ -11,6 +11,7 @@ import {
   practiceWeight,
   recordPractice,
   suggestPractice,
+  type Practice,
   wordsReadiness,
 } from '../src/lib/practice'
 import { dayPoints, totalPoints } from '../src/lib/progress'
@@ -82,8 +83,9 @@ describe('päivän ehdotus', () => {
     s = recordPractice(s, 'speak', '好', true, NOW - DAY)
     s = recordPractice(s, 'build', '我很好。', false, NOW)
     expect(suggestPractice(s, NOW, all)).toEqual({ practice: 'write', days: null })
-    expect(suggestPractice(s, NOW, (p) => p !== 'write' && p !== 'story')).toEqual({ practice: 'match', days: 5 })
-    expect(suggestPractice(recordMatch(s, 'read', 1, NOW), NOW, (p) => p !== 'write' && p !== 'story')).toEqual({ practice: 'tones', days: 2 })
+    const old = (p: Practice) => !['write', 'story', 'grammar'].includes(p)
+    expect(suggestPractice(s, NOW, old)).toEqual({ practice: 'match', days: 5 })
+    expect(suggestPractice(recordMatch(s, 'read', 1, NOW), NOW, old)).toEqual({ practice: 'tones', days: 2 })
     expect(daysSince(s, 'build', NOW)).toBe(0)
   })
 

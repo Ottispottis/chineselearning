@@ -2,15 +2,15 @@ import { WORDS } from '../content/vocab'
 import { dayKey, dayLog, isStarted } from './srs'
 import type { State } from './store'
 
-// Lisäharjoitukset: puhuminen (speak), lauseet (build), kirjoittaminen (write), tarinat (story)
-// ja kinkkiset sanat (rescue).
+// Lisäharjoitukset: puhuminen (speak), lauseet (build), kirjoittaminen (write), tarinat (story),
+// kinkkiset sanat (rescue) ja rakenteet (grammar).
 // Ne täydentävät kertausta mutta eivät muuta sen aikataulua. Jokaisesta sanasta,
 // lauseesta tai merkistä muistetaan, miten se on sujunut, jotta vaikeat tulevat useammin.
 
-export const DRILLS = ['speak', 'build', 'write', 'story', 'rescue'] as const
+export const DRILLS = ['speak', 'build', 'write', 'story', 'rescue', 'grammar'] as const
 export type Drill = (typeof DRILLS)[number]
-/** Tarinat ja kinkkiset sanat tulivat myöhemmin: luku puuttuu päivältä, jolloin niitä ei ole tehty. */
-export type DrillCounts = Record<Exclude<Drill, 'story' | 'rescue'>, number> & { story?: number; rescue?: number }
+/** Tarinat, kinkkiset sanat ja rakenteet tulivat myöhemmin: luku puuttuu päivältä, jolloin niitä ei ole tehty. */
+export type DrillCounts = Record<Exclude<Drill, 'story' | 'rescue' | 'grammar'>, number> & { story?: number; rescue?: number; grammar?: number }
 
 export interface PracticeItem {
   /** yritykset ja onnistumiset */
@@ -22,11 +22,11 @@ export interface PracticeItem {
 }
 
 /** Tarina kestää muutaman minuutin eli yhtä kauan kuin viisi muuta suoritusta. */
-export const POINTS_PER_DRILL: Record<Drill, number> = { speak: 3, build: 3, write: 3, story: 15, rescue: 3 }
+export const POINTS_PER_DRILL: Record<Drill, number> = { speak: 3, build: 3, write: 3, story: 15, rescue: 3, grammar: 3 }
 /** Näin monta suoritusta päivässä antaa pisteitä. */
 export const DRILLS_PER_DAY = 30
 export const STORIES_PER_DAY = 3
-export const DRILL_CAPS: Record<Drill, number> = { speak: DRILLS_PER_DAY, build: DRILLS_PER_DAY, write: DRILLS_PER_DAY, story: STORIES_PER_DAY, rescue: DRILLS_PER_DAY }
+export const DRILL_CAPS: Record<Drill, number> = { speak: DRILLS_PER_DAY, build: DRILLS_PER_DAY, write: DRILLS_PER_DAY, story: STORIES_PER_DAY, rescue: DRILLS_PER_DAY, grammar: DRILLS_PER_DAY }
 /** Näin monta suoritusta pitää päiväputken käynnissä. */
 export const DRILLS_FOR_STREAK = 5
 
@@ -68,7 +68,7 @@ export function wordsReadiness(s: State, unit?: number): DrillReadiness {
 }
 
 /** Kaikki harjoitukset kertausten lisäksi, helpoimmasta aloittaen. */
-export const PRACTICES = ['tones', 'match', 'speak', 'build', 'write', 'story'] as const
+export const PRACTICES = ['tones', 'match', 'speak', 'build', 'write', 'story', 'grammar'] as const
 export type Practice = (typeof PRACTICES)[number]
 
 /** Montako päivää harjoituksesta on. 0 = tänään, null = ei vielä kertaakaan. */
