@@ -90,7 +90,7 @@ function parseDay(v: unknown): DayLog | null {
   const day: DayLog = { new: fresh, reviews, correct, tones, pairs: isCount(pairs) ? pairs : 0 }
   if (isObj(drills)) {
     const count = (k: string) => (isCount(drills[k]) ? drills[k] : 0)
-    day.drills = { speak: count('speak'), build: count('build'), write: count('write'), ...(count('story') ? { story: count('story') } : {}) }
+    day.drills = { speak: count('speak'), build: count('build'), write: count('write'), ...(count('story') ? { story: count('story') } : {}), ...(count('grammar') ? { grammar: count('grammar') } : {}) }
   }
   return day
 }
