@@ -2666,6 +2666,11 @@ dialog h2:focus {
   white-space: nowrap;
 }
 
+/* Neljä merkkiä mahtuu samalle palstalle vain pienempänä. */
+.w-zh.n4 {
+  font-size: 22px;
+}
+
 .w-mid {
   display: grid;
   gap: 1px;
@@ -2963,6 +2968,7 @@ details[open] > summary .icon {
   .words .hanzi { --cell: 132px; }
   .words .hanzi.n2 { --cell: 116px; }
   .words .hanzi.n3 { --cell: 94px; }
+  .words .hanzi.n4 { --cell: 72px; }
 
   .flash {
     gap: 20px;

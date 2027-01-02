@@ -50,7 +50,9 @@ function sandhi(ch: string, next: Tone | null): Tone | null {
 
 /** Tavut, jotka sanakirjan täyden toonin lisäksi äännetään yleisesti kevyinä: 知道 on zhī dào tai zhī dao, 后面 hòu miàn tai hòu mian. */
 const LIGHT_ENDS = new Set(['知道', '前面', '后面', '里面', '外面'])
-const lightToo = (hanzi: string, index: number) => hanzi[index] === '个' || (LIGHT_ENDS.has(hanzi) && index === 1)
+/** Yksinään opitut 里 ja 上 kuullaan lauseissa kevyinä: 桌子上 zhuō zi shang. */
+const LIGHT_WORDS = new Set(['里', '上'])
+const lightToo = (hanzi: string, index: number) => hanzi[index] === '个' || LIGHT_WORDS.has(hanzi) || (LIGHT_ENDS.has(hanzi) && index === 1)
 
 /**
  * Hyväksytäänkö tavulle annettu tooni? Sanakirjamuodon lisäksi kelpaa muoto,

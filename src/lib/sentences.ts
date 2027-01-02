@@ -37,26 +37,28 @@ export const SENTENCES: Sentence[] = WORDS.flatMap((word) => {
 // silloin vaihtoehtoista järjestystä ei hyväksytä eikä sääntöä näytetä.
 const set = (words: string) => new Set(words.split(' '))
 const PRONOUN = set('我 你 他 她 它 我们 你们 他们 她们 您 大家')
-const PERSON = set('妈妈 爸爸 哥哥 姐姐 弟弟 妹妹 孩子 朋友 老师 家人 爷爷 奶奶 儿子 女儿 同学 同事 男朋友 女朋友 先生 太太 医生')
-const TIME = set('今天 明天 昨天 现在 早上 上午 中午 下午 晚上 后天 前天 今年 明年 去年 每天 周末 最近 有时候 以前 以后 春天 夏天 秋天 冬天')
-const NUMBER = set('一 二 两 三 四 五 六 七 八 九 十 百 千 零 几 半')
+const PERSON = set('妈妈 爸爸 哥哥 姐姐 弟弟 妹妹 孩子 朋友 老师 家人 爷爷 奶奶 儿子 女儿 同学 同事 男朋友 女朋友 先生 太太 医生 客人 警察')
+const TIME = set('今天 明天 昨天 现在 早上 上午 中午 下午 晚上 后天 前天 今年 明年 去年 每天 周末 最近 刚才 一会儿 有时候 以前 以后 春天 夏天 秋天 冬天')
+const NUMBER = set('一 二 两 三 四 五 六 七 八 九 十 百 千 零 几 半 第一')
 const MEASURE = set('个 杯 块 瓶 张 本 只 件 条 碗 位 辆 次 公斤 斤 双 间')
-const UNIT_OF_TIME = set('月 年 天 星期 岁 点 次 小时 分钟 钱 块')
-const QUESTION = set('什么 谁 哪儿 怎么 怎么样 多少 几 为什么 哪')
+const UNIT_OF_TIME = set('月 年 天 星期 岁 点 次 小时 分钟 钱 块 号')
+const QUESTION = set('什么 谁 哪儿 怎么 怎么样 多少 几 为什么 哪 怎么办')
 const MODAL = set('想 要 会 可以 能 应该 打算')
-const ADVERB = set('不 也 都 还 再 没 很 真 太 最 先 就 才 别 已经 经常 正在 一起 一定 一直')
+const ADVERB = set('不 也 都 还 再 没 很 真 太 最 先 就 才 别 已经 经常 正在 一起 一定 一直 可能 当然 其实 又 更 特别 比较 有点 越来越 一边')
 /** Verbit, joiden kohteen voi nostaa lauseen alkuun (中国菜你喜欢吗？). */
-const TRANSITIVE = set('吃 喝 买 卖 喜欢 认识 看 说 写 学习 听 去 来 知道 用 做 穿 试 找 换 预订')
+const TRANSITIVE = set('吃 喝 买 卖 喜欢 认识 看 说 写 学习 听 去 来 知道 用 做 穿 试 找 换 预订 尝 洗 打扫 借 修 带 练习 复习 参加')
 const VERB = new Set([
   ...TRANSITIVE,
   ...set('是 叫 有 没有 在 给 坐 走 住 懂 帮 工作 觉得 回 到 等 打电话 加 发 上网 忘 充电 扫 付 告诉 休息 下雨 下雪 跑步 游泳 拍照 开 拐'),
-  ...set('旅游 起床 睡觉 上班 下班 吃饭 生病 感冒 发烧 问 开始 希望 听懂 过敏 玩 教 拿 带'),
+  ...set('旅游 起床 睡觉 上班 下班 吃饭 生病 感冒 发烧 问 开始 希望 听懂 过敏 玩 教 拿'),
+  ...set('姓 介绍 爱 结婚 聊天 做饭 见面 迟到 决定 戴 像 生气 担心 放心 哭 笑 怕 让 相信 关 放 搬 洗澡 祝 送 欢迎 准备 唱歌 跳舞'),
+  ...set('帮忙 丢 找到 迷路 着急 需要 上课 记得 明白'),
 ])
-const ADJECTIVE = set('好 高兴 好吃 好喝 辣 贵 便宜 远 近 忙 大 小 漂亮 疼 累 热 冷 难 慢 快 多 少 新 旧 长 短 高 饿 饱 渴 甜 有意思 好看 舒服 容易')
+const ADJECTIVE = set('好 高兴 好吃 好喝 辣 贵 便宜 远 近 忙 大 小 漂亮 疼 累 热 冷 难 慢 快 多 少 新 旧 长 短 高 饿 饱 渴 甜 有意思 好看 舒服 容易 胖 瘦 年轻 老 可爱 聪明 开心 快乐 难过 紧张 无聊 干净 脏 清楚 错 简单 努力 方便 不错 安静 新鲜 早 晚')
 /** Näillä alkava ilmaus tulee ennen verbiä: 跟你一起去, 对鸡蛋过敏. */
-const PREPOSITION = set('对 跟 从 往 离 比 用 给')
+const PREPOSITION = set('对 跟 从 往 离 比 用 给 把')
 /** Yksinäinen huudahdus tai puhuttelu, joka voi olla myös lopussa: 我吃饱了，谢谢. */
-const ASIDE = set('谢谢 对不起 服务员 小心')
+const ASIDE = set('谢谢 对不起 不好意思 服务员 小心')
 /** Aika voi tulla näiden jälkeenkin: 我想明天去 = 我明天想去. */
 const BEFORE_TIME = set('想 要 能 可以 应该 打算')
 const LAST = set('吗 吧 呢')
@@ -72,7 +74,7 @@ function subjectLength(c: string[], at = 0): number {
   return PERSON.has(a) || a === '天气' || a === '电影' || a === '飞机' ? 1 : 0
 }
 
-/** Ajanilmauksen pituus: 今天 晚上, 下午 三 点 半, 五 月, 什么 时候, 下班 以后. */
+/** Ajanilmauksen pituus: 今天 晚上, 下午 三 点 半, 五 月, 什么 时候, 下班 以后, 下 个 星期. */
 function timeLength(c: string[], at: number): number {
   if (c[at] === '什么' && c[at + 1] === '时候') return 2
   let i = at
@@ -83,6 +85,11 @@ function timeLength(c: string[], at: number): number {
     }
     if (TIME.has(c[i])) {
       i++
+      continue
+    }
+    // 下个星期, 上个月
+    if ((c[i] === '下' || c[i] === '上') && c[i + 1] === '个' && (c[i + 2] === '星期' || c[i + 2] === '月')) {
+      i += 3
       continue
     }
     let n = i
@@ -227,6 +234,49 @@ export const ALSO_RIGHT: Record<string, string[]> = {
   '这 个 汉字 是 什么 意思': ['这 个 汉字 意思 是 什么'],
   '这 本 书 我 看 完 了': ['我 看 完 这 本 书 了', '我 看 完 了 这 本 书', '我 这 本 书 看 完 了'],
   '学习 中文 不 容易': ['中文 学习 不 容易'],
+  '那 位 先生 是 谁': ['谁 是 那 位 先生'],
+  '你 喜欢 哪 个': ['哪 个 你 喜欢'],
+  '我 很 渴 想 喝 水': ['我 想 喝 水 很 渴'],
+  '我 早上 吃 面包 喝 咖啡': ['我 早上 喝 咖啡 吃 面包', '早上 我 喝 咖啡 吃 面包'],
+  '我 去 买 一些 水果': ['水果 我 去 买 一些'],
+  '冰箱 里 有 牛奶 吗': ['牛奶 冰箱 里 有 吗'],
+  '你 会 做饭 吗': ['做饭 你 会 吗'],
+  '你 吃 早饭 了 吗': ['你 吃 了 早饭 吗', '早饭 你 吃 了 吗', '你 早饭 吃 了 吗'],
+  '今天 晚饭 吃 什么': ['晚饭 今天 吃 什么', '今天 吃 什么 晚饭'],
+  '请 尝 一下 这 个 菜': ['这 个 菜 请 尝 一下'],
+  '太 晚 了 我们 回 家 吧': ['我们 回 家 吧 太 晚 了'],
+  '我 明天 可能 不 能 来': ['我 可能 明天 不 能 来', '可能 我 明天 不 能 来', '可能 明天 我 不 能 来'],
+  '他 又 高 又 瘦': ['他 又 瘦 又 高'],
+  '我 跟 我 姐姐 一样 高': ['我 姐姐 跟 我 一样 高'],
+  '别 担心 没 问题': ['没 问题 别 担心'],
+  '你 放心 吧 他 已经 到 家 了': ['他 已经 到 家 了 你 放心 吧'],
+  '没 事 别 担心': ['别 担心 没 事'],
+  '我 可以 开 窗户 吗': ['窗户 我 可以 开 吗'],
+  '别 忘 了 关 门': ['别 忘 关 门 了'],
+  '别 看 电视 了 来 帮 我 一下': ['来 帮 我 一下 别 看 电视 了'],
+  '你 的 生日 是 几 月 几 号': ['几 月 几 号 是 你 的 生日'],
+  '这 是 给 你 的 礼物': ['这 礼物 是 给 你 的'],
+  '谁 吃 了 我 的 蛋糕': ['我 的 蛋糕 谁 吃 了'],
+  '我 家 今天 有 客人': ['今天 我 家 有 客人'],
+  '他们 一边 唱歌 一边 跳舞': ['他们 一边 跳舞 一边 唱歌'],
+  '春节 的 时候 你 回 家 吗': ['你 春节 的 时候 回 家 吗'],
+  '我 的 护照 丢 了 怎么办': ['怎么办 我 的 护照 丢 了'],
+  '钱包 找到 了': ['找到 钱包 了', '找到 了 钱包'],
+  '别 着急 还 有 时间': ['还 有 时间 别 着急'],
+  '我 可以 借 一下 你 的 手机 吗': ['你 的 手机 我 可以 借 一下 吗', '你 的 手机 可以 借 我 一下 吗', '可以 借 我 一下 你 的 手机 吗'],
+  '这儿 可以 修 手机 吗': ['手机 这儿 可以 修 吗'],
+  '我 忘 了 带 护照': ['我 忘 带 护照 了', '护照 我 忘 了 带', '我 护照 忘 了 带'],
+  '你 带 伞 了 吗': ['你 带 了 伞 吗', '伞 你 带 了 吗', '你 伞 带 了 吗'],
+  '谁 教 你 中文': ['中文 谁 教 你'],
+  '你 还 记得 我 吗': ['我 你 还 记得 吗'],
+  '我 明白 你 的 意思': ['你 的 意思 我 明白'],
+  '他 学习 很 努力': ['他 很 努力 学习'],
+  '这 是 我 第一 次 来 中国': ['我 这 是 第一 次 来 中国'],
+  '晚上 这儿 很 安静': ['这儿 晚上 很 安静'],
+  '你 最 喜欢 什么 动物': ['什么 动物 你 最 喜欢', '动物 你 最 喜欢 什么'],
+  '我 觉得 坐 地铁 比较 快': ['坐 地铁 我 觉得 比较 快'],
+  '其实 我 不 太 喜欢 吃 鱼': ['我 其实 不 太 喜欢 吃 鱼', '其实 鱼 我 不 太 喜欢 吃', '鱼 我 其实 不 太 喜欢 吃'],
+  '除了 中文 我 还 会 说 英文': ['我 除了 中文 还 会 说 英文'],
 }
 
 const accepted = new Map<string, string[][]>()
@@ -249,7 +299,7 @@ export function orders(x: Pick<Sentence, 'parts'>): string[][] {
   const join = (list: string[][][]) => list.reduce<string[][]>((heads, mine) => heads.flatMap((h) => mine.map((o) => [...h, ...o])), [[]])
   const all = join(each)
   // 谢谢，我吃饱了 = 我吃饱了，谢谢
-  if (each.length === 2 && each[0][0].length === 1 && ASIDE.has(each[0][0][0])) all.push(...join([each[1], each[0]]))
+  if (each.length === 2 && each.some(([c]) => c.length === 1 && ASIDE.has(c[0]))) all.push(...join([each[1], each[0]]))
   const found = [...new Set([...all, ...listed(all[0])].map((o) => o.join(' ')))].map((o) => o.split(' '))
   accepted.set(key, found)
   return found
@@ -307,13 +357,15 @@ export function check(x: Sentence, given: string[]): Check {
     return n > 0 ? 'moved' : 'extra'
   })
   const gaps = target.flatMap((_, j) => (placed.has(j) ? [] : [j]))
-  return { ok: false, target, marks, gaps, rule: ruleFor(target, given, marks) }
+  return { ok: false, target, marks, gaps, rule: ruleFor(target, given, marks, apart(x.parts)) }
 }
 
 const gloss = (t: string) => WORD_BY_ID.get(t)?.fi.replace(/ \([^)]*\)$/, '') ?? t
 
+/** Adjektiivin edessä: kuinka paljon. */
+const DEGREE = set('很 真 最 更 特别 比较 有点 越来越 一样')
 /** Nämä verbin perässä kertovat tuloksen tai sävyn. Ne eivät ole kohteita. */
-const RESULT = set('完 饱 懂 好 慢 快 一下')
+const RESULT = set('完 饱 懂 好 慢 快 一下 错 晚 清楚 干净')
 const JOINING = set('和 跟 比 还是 或者 但是 所以 就 然后')
 
 /** Voiko sana olla sen asian nimi tai kuvaus, jota edellinen sana tarkentaa? */
@@ -331,6 +383,10 @@ function phrase(c: string[], at: number): string {
       // 新鞋 on ilmaus, mutta lauseessa 那件贵 adjektiivi aloittaa jo uuden asian.
       ((MEASURE.has(a) || ADJECTIVE.has(a) || a === '的' || a === '一点') && naming(b) && (!ADJECTIVE.has(b) || naming(c[end + 2]))) ||
       ((a === '中国' || a === '芬兰') && ['人', '菜', '朋友'].includes(b)) ||
+      // 桌子上, 我家, 我这儿, 星期六
+      ((b === '里' || b === '上') && naming(a)) ||
+      (PRONOUN.has(a) && (b === '家' || b === '这儿' || b === '那儿')) ||
+      (a === '星期' && NUMBER.has(b)) ||
       b === '的'
     if (!grows) return c.slice(at, end + 1).join('')
     end++
@@ -344,8 +400,11 @@ interface Rule {
   text: string
 }
 
+/** Sanaparit, joiden välissä on pilkku: toinen ei ole toisen kohde. */
+const apart = (parts: string[]) => new Set(parts.flatMap((t, i) => (isPunct(t) && parts[i + 1] ? [`${parts[i - 1]} ${parts[i + 1]}`] : [])))
+
 /** Säännöt, jotka koskevat tätä lausetta. Tärkein ensin. */
-function rulesOf(target: string[]): Rule[] {
+function rulesOf(target: string[], split: Set<string>): Rule[] {
   const out: Rule[] = []
   const prev = (i: number) => target[i - 1]
   const after = (g: string[], a: string, b: string) => g.includes(a) && g.includes(b) && g.indexOf(a) > g.indexOf(b)
@@ -377,7 +436,11 @@ function rulesOf(target: string[]): Rule[] {
     if (verb) for (const w of words) add(w, words[0] === '什么' ? '什么时候 sanotaan ennen verbiä.' : 'Aika sanotaan ennen verbiä, ei lauseen lopussa.', (g) => after(g, words[0], verb))
     const mark = words.at(-1)!
     if (words.length === 2 && VERB.has(words[0])) for (const w of words) add(w, `${mark} tulee tekemisen perään: ${said}.`, loose(words[0], mark))
-    else if (words.length > 1 && words[0] !== '什么') for (const w of words) add(w, `Aika kulkee isosta pieneen: ${said}.`, (g) => !g.join('').includes(said))
+    else if (words.length > 1 && words[0] !== '什么') {
+      // 九点 ja 下个星期 ovat yksi ilmaus, 明天早上八点 on jono isosta pieneen.
+      const single = ['上', '下'].includes(words[0]) || (words.length === 2 && NUMBER.has(words[0]))
+      for (const w of words) add(w, `${single ? 'Nämä kuuluvat yhteen' : 'Aika kulkee isosta pieneen'}: ${said}.`, (g) => !g.join('').includes(said))
+    }
   }
   const at = target.indexOf('在')
   const doing = at < 0 ? undefined : target.slice(at + 2).find((w) => VERB.has(w))
@@ -403,11 +466,15 @@ function rulesOf(target: string[]): Rule[] {
       add(next, `${w} tulee sanan ${next} eteen: ${w}${phrase(target, i + 1)}.`, loose(w, next))
     }
     if ((w === '也' || w === '都') && next) add(w, `${w} tulee tekijän jälkeen, ennen verbiä: ${w}${next}.`, loose(w, next))
-    if (['还', '再', '已经', '经常', '先', '就', '才', '正在', '一定', '一起', '最'].includes(w) && next && !(w === '最' && ADJECTIVE.has(next))) add(w, `${w} tulee ennen verbiä: ${w}${next}.`, loose(w, next))
-    if ((w === '很' || w === '真' || w === '最') && ADJECTIVE.has(next)) add(w, `${w} tulee adjektiivin eteen: ${w}${next}.`, loose(w, next))
+    if (['还', '再', '已经', '经常', '先', '就', '才', '正在', '一定', '一起', '最', '自己'].includes(w) && next && !(w === '最' && ADJECTIVE.has(next))) add(w, `${w} tulee ennen verbiä: ${w}${next}.`, loose(w, next))
+    if ((w === '又' || w === '一边') && next) {
+      const both = target.flatMap((x, k) => (x === w ? [`${w}${target[k + 1]}`] : [])).join('')
+      add(w, `${w} sanotaan kahdesti, kummankin ${w === '又' ? 'adjektiivin' : 'verbin'} edessä: ${both}.`, (g) => !g.every((x, k) => x !== w || (g[k + 1] !== w && (VERB.has(g[k + 1]) || ADJECTIVE.has(g[k + 1])))))
+    }
+    if (DEGREE.has(w) && ADJECTIVE.has(next)) add(w, `${w} tulee adjektiivin eteen: ${w}${next}.`, loose(w, next))
     if (w === '的' && naming(next)) {
       const owner = PRONOUN.has(target[i - 1]) || PERSON.has(target[i - 1])
-      add(w, `的 tulee ${owner ? 'omistajan ja omistettavan' : 'tarkennuksen ja pääsanan'} väliin: ${target[i - 1]}${phrase(target, i)}.`, loose(w, next))
+      add(w, `的 tulee ${owner ? 'omistajan ja omistettavan' : 'tarkennuksen ja pääsanan'} väliin: ${['里', '上'].includes(target[i - 1]) ? target[i - 2] : ''}${target[i - 1]}${phrase(target, i)}.`, loose(w, next))
     } else if (w === '的' && i > 0) add(w, `的 tulee heti sanan ${target[i - 1]} perään: ${target[i - 1]}的.`, loose(target[i - 1], w))
     if (MODAL.has(w) && (VERB.has(next) || ADVERB.has(next))) add(w, `${w} tulee toisen verbin eteen: ${w}${next}.`, (g) => after(g, w, next))
   })
@@ -418,14 +485,14 @@ function rulesOf(target: string[]): Rule[] {
   })
   target.forEach((w, i) => {
     const next = target[i + 1]
-    if (VERB.has(w) && next && !VERB.has(next) && !LAST.has(next) && !ADVERB.has(next) && !MODAL.has(next) && !NUMBER.has(next) && !JOINING.has(next) && !['了', '过', '得'].includes(next))
-      add(next, RESULT.has(next) ? `${next} tulee heti verbin perään: ${w}${next}.` : `Kohde sanotaan verbin jälkeen: ${w}${phrase(target, i + 1)}.`, (g) => after(g, w, next))
+    if (VERB.has(w) && next && !split.has(`${w} ${next}`) && !VERB.has(next) && !LAST.has(next) && !ADVERB.has(next) && !MODAL.has(next) && !NUMBER.has(next) && !JOINING.has(next) && !['了', '过', '得'].includes(next))
+      add(next, RESULT.has(next) ? `${next} tulee heti verbin perään: ${w}${next}.` : next === '在' ? `Paikka tulee tässä verbin perään: ${w}${target.slice(i + 1).filter((x) => !LAST.has(x)).join('')}.` : `Kohde sanotaan verbin jälkeen: ${w}${phrase(target, i + 1)}.`, (g) => after(g, w, next))
   })
   return out
 }
 
-function ruleFor(target: string[], given: string[], marks: Mark[]): string | null {
-  const rules = rulesOf(target)
+function ruleFor(target: string[], given: string[], marks: Mark[], split: Set<string>): string | null {
+  const rules = rulesOf(target, split)
   // Ei vastausta: kerrotaan lauseen tärkein sääntö.
   if (!given.length) return rules[0]?.text ?? null
 
@@ -469,10 +536,10 @@ const KINDS = [
   '这 那',
   '三 四 五 六 七 八 九',
   '中国 芬兰',
-  '老师 学生 朋友 医生 同事',
+  '老师 学生 朋友 医生 同事 同学 警察',
   '吃 喝',
   '买 卖',
-  '水 茶 咖啡 啤酒',
+  '水 茶 咖啡 啤酒 牛奶',
   '米饭 面条 饺子 肉 苹果 鸡蛋 牛肉 鸡肉 鱼 水果',
   '贵 便宜',
   '远 近',
@@ -486,9 +553,9 @@ const KINDS = [
   '前面 后面 旁边 对面',
   '里面 外面',
   '这儿 那儿',
-  '酒店 饭馆 机场 火车站 洗手间 医院 超市 学校',
+  '酒店 饭馆 机场 火车站 洗手间 医院 超市 学校 银行 公园',
   '地铁 出租车 公交车 飞机',
-  '今天 明天 昨天',
+  '今天 明天 昨天 后天',
   '早上 下午 晚上',
   '春天 夏天 秋天 冬天',
   '起床 睡觉',
@@ -501,6 +568,27 @@ const KINDS = [
   '跑步 游泳',
   '下雨 下雪',
   '电影 音乐 书',
+  '先生 太太',
+  '儿子 女儿',
+  '面包 糖 蛋糕',
+  '早饭 晚饭',
+  '上午 中午',
+  '早 晚',
+  '长 短',
+  '胖 瘦',
+  '哭 笑',
+  '难过 无聊',
+  '干净 脏',
+  '门 窗户 灯',
+  '桌子 床',
+  '唱歌 跳舞',
+  '生日 新年',
+  '钱包 护照 伞',
+  '丢 找到',
+  '电脑 电视',
+  '考试 课',
+  '花 树 鸟',
+  '山 海',
 ].map(set)
 
 /** Houkuttelevat väärät sanat, enintään n. Ne on aloitettu, eikä niistä synny toista oikeaa lausetta. */

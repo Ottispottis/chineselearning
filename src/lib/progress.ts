@@ -64,11 +64,13 @@ export const PANDA_STAGES: PandaStage[] = [
   { name: 'Utelias panda', words: 10 },
   { name: 'Koululaispanda', words: 30 },
   // Välit pitenevät loppua kohti, jotta vaiheita riittää koko sanastolle. Neljällä uudella
-  // sanalla päivässä viimeiset kolme tulevat noin päivinä 25, 44 ja 68 (sanat loppuvat päivänä 83).
+  // sanalla päivässä viimeiset kolme tulevat noin päivinä 25, 48 ja 94 (sanat loppuvat päivänä 125).
+  // Kun sanasto kasvaa, vain viimeiset rajat saavat siirtyä: saavutettu vaihe säilyy (earned),
+  // eikä seuraava vaihe saa karata matkan alussa olevalta.
   { name: 'Matkailijapanda', words: 70 },
-  { name: 'Keskustelijapanda', words: 140 },
+  { name: 'Keskustelijapanda', words: 160 },
   // Sanoja unohtuu aina välillä, joten koko sanastoa ei voi vaatia yhtä aikaa.
-  { name: 'Mestaripanda', words: 240 },
+  { name: 'Mestaripanda', words: 330 },
 ]
 
 interface Counts {

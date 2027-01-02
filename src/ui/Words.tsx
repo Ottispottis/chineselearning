@@ -50,7 +50,7 @@ interface RowProps {
 export const WordRow = ({ word, k, due = false, tricky = false, onOpen }: RowProps) => (
   <li class={k === 'new' ? 'later' : ''}>
     <button type="button" aria-haspopup="dialog" onClick={() => onOpen(word)}>
-      <span class="w-zh" lang="zh-CN">
+      <span class={`w-zh n${word.hanzi.length}`} lang="zh-CN">
         {word.hanzi}
       </span>
       {due ? (

@@ -35,8 +35,10 @@ const withWords = (upTo: number) => {
 const words = (zh: string) => zh.split(' ').filter((t) => !isMark(t))
 
 describe('tarinoiden sisältö', () => {
-  it('jokaisella teemalla on yksi tarina, noin puolet vuoropuheluja', () => {
-    expect(STORIES.map((x) => x.unit)).toEqual(UNITS.map((_, i) => i))
+  it('tarinat seuraavat teemoja alusta lukien, yksi kullekin, noin puolet vuoropuheluja', () => {
+    // Uusimmilla teemoilla ei tarvitse olla vielä tarinaa.
+    expect(STORIES.map((x) => x.unit)).toEqual(STORIES.map((_, i) => i))
+    expect(STORIES.length).toBeLessThanOrEqual(UNITS.length)
     expect(new Set(STORIES.map((x) => x.id)).size).toBe(STORIES.length)
     const dialogues = STORIES.filter((x) => x.kind === 'dialogue').length
     expect(dialogues).toBeGreaterThanOrEqual(8)

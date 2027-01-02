@@ -8,6 +8,7 @@ import {
   buildSession,
   cardId,
   choicesFor,
+  confusable,
   dayKey,
   dayLog,
   dueToday,
@@ -432,11 +433,19 @@ describe('vaihtoehdot', () => {
       }
   })
 
+  it('lähes samaa tarkoittavia ei näytetä rinnakkain, vaikka suomennokset ovat eri sanoja', () => {
+    const pairs = ['高兴 开心', '懂 明白', '如果 要是', '帮 帮忙', '容易 简单', '一点 有点', '对不起 不好意思', '新年 春节', '里 里面', '再 又', '给 送'].map((p) => p.split(' ').map((id) => WORD_BY_ID.get(id)!))
+    for (const [a, b] of pairs) expect(confusable(a, b), `${a.id} ${b.id}`).toBe(true)
+  })
+
   it('samalta kuulostavat sanat löytyvät', () => {
     const ids = (id: string) => homophones(WORD_BY_ID.get(id)!).map((w) => w.id)
     expect(ids('他')).toEqual(['她'])
     expect(ids('在')).toEqual(['再'])
     expect(ids('哪儿')).toEqual([])
+    expect(ids('住')).toEqual(['祝'])
+    expect(ids('是')).toEqual(['试', '事'])
+    expect(ids('带')).toEqual(['戴'])
   })
 })
 
@@ -518,7 +527,7 @@ function simulate({ newPerDay, days = 120, seed = 7, recall = 0.875, sessions = 
   return { s, reviews, longestWait, allStarted, median: sorted[Math.floor(days / 2)], peak: sorted[days - 1], end: at(2027, 2, days, 19) }
 }
 
-describe('120 päivän simulaatio', () => {
+describe('koko sanaston simulaatio', () => {
   const healthy = (s: State) => {
     for (const [id, c] of Object.entries(s.cards))
       for (const [k, v] of Object.entries(c)) if (!Number.isFinite(v) && (k !== 'last_review' || c.reps)) throw new Error(`${id}.${k} = ${v}`)
@@ -526,15 +535,14 @@ describe('120 päivän simulaatio', () => {
   }
 
   it.each([
-    // Kuorma tulee sanojen määrästä ja FSRS:stä, ei istuntosäännöistä: pelkkä FSRS samoilla 332
-    // sanalla antaa 85 %:n muistamisella huipuiksi keskimäärin 78, 105 ja 128 (164 sanalla 53, 75 ja 75).
-    // Sovelluksen suurin huippu kahdeksalla siemenellä ja 85–90 %:n muistamisella oli 77, 107 ja 133.
-    // Raja on se pyöristettynä ylöspäin.
-    [4, 80],
-    [8, 110],
-    [12, 135],
+    // Kuorma tulee sanojen määrästä ja FSRS:stä, ei istuntosäännöistä, joten raja nousee sanaston mukana.
+    // Yksittäisen päivän huippu kahdeksalla siemenellä ja 85–90 %:n muistamisella oli 497 sanalla
+    // 71–99, 87–123 ja 117–154 (332 sanalla enintään 77, 107 ja 133). Raja on suurin pyöristettynä ylöspäin.
+    [4, 100],
+    [8, 125],
+    [12, 155],
   ])('%i uutta sanaa päivässä: mikään ei jää odottamaan ja kuorma pysyy alle %i kertauksen', (newPerDay, limit) => {
-    const r = simulate({ newPerDay })
+    const r = simulate({ newPerDay, days: 155 }) // neljällä sanalla päivässä viimeinen alkaa päivänä 125
     healthy(r.s)
     // Kun kaikki kerrataan joka päivä, vain saman sanan sisarkortti voi joutua odottamaan.
     expect(r.longestWait).toBeLessThanOrEqual(3)
@@ -551,8 +559,9 @@ describe('120 päivän simulaatio', () => {
 
   it('yksi istunto päivässä ja keskeytyksiä: mikään kortti ei jää jumiin', () => {
     // Istunnossa on enintään 20 kertausta, joten yksi istunto päivässä rajoittaa tahtia: neljällä
-    // siemenellä viimeinen sana alkoi päivänä 282–321, ja kertaus odotti pisimmillään 9 päivää.
-    const r = simulate({ newPerDay: 8, sessions: 1, abandon: 0.3, days: 360 })
+    // siemenellä 497 sanasta oli vuodessa aloitettu 365–388, viimeinen alkoi päivänä 575–689, ja
+    // kertaus odotti pisimmillään 9 päivää.
+    const r = simulate({ newPerDay: 8, sessions: 1, abandon: 0.3, days: 750 })
     healthy(r.s)
     expect(r.allStarted).toBeGreaterThan(0)
     expect(r.longestWait).toBeLessThan(14)
@@ -560,11 +569,11 @@ describe('120 päivän simulaatio', () => {
   })
 
   it('ilman ääntä edetään, ja äänen löytyessä kuuntelu otetaan kiinni', () => {
-    const silent = simulate({ newPerDay: 8, days: 60, voice: () => false })
+    const silent = simulate({ newPerDay: 8, days: 80, voice: () => false })
     healthy(silent.s)
     expect(LISTENED.every((w) => card(silent.s, w.id, 'listen').reps === 0)).toBe(true)
     expect(WORDS.filter((w) => card(silent.s, w.id, 'produce')?.reps).length).toBeGreaterThan(WORDS.length * 0.8)
-    const later = simulate({ newPerDay: 8, voice: (d) => d >= 60 })
+    const later = simulate({ newPerDay: 8, voice: (d) => d >= 80 })
     expect(LISTENED.every((w) => card(later.s, w.id, 'listen').reps > 0)).toBe(true)
   })
 

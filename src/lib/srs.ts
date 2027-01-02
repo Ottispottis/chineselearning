@@ -278,7 +278,37 @@ const senses = (w: Word) =>
 const COMPARE = new Map(WORDS.map((w) => [w, { sound: sound(w), senses: senses(w) }]))
 
 // Lähes samaa tarkoittavat sanat, joiden suomennokset ovat eri sanoja.
-const NEAR = [['吃', '吃饭'], ['懂', '听懂'], ['买单', '付'], ['然后', '以后']]
+// Ryhmästä näytetään monivalinnassa enintään yksi.
+const NEAR = [
+  '吃 吃饭',
+  '懂 听懂 明白',
+  '买单 付',
+  '然后 以后 一会儿',
+  '高兴 开心 快乐',
+  '喜欢 爱',
+  '对不起 不好意思 请问',
+  '一点 有点 一些',
+  '一下 一会儿',
+  '帮 帮忙',
+  '容易 简单 方便',
+  '如果 要是',
+  '新年 春节',
+  '担心 着急 紧张 怕',
+  '里面 里',
+  '好 不错',
+  '很 真 特别 更 最 比较',
+  '时间 有空',
+  '打算 准备 决定',
+  '早上 早 上午',
+  '迟到 晚 晚上',
+  '找 找到',
+  '给 送',
+  '再 又 还',
+  '杯 杯子',
+  '拿 带 搬',
+  '学习 复习 练习 上课 课',
+  '都 大家',
+].map((g) => g.split(' '))
 const near = (a: Word, b: Word) => NEAR.some((g) => g.includes(a.id) && g.includes(b.id))
 
 /** Kelpaisiko toinen sana vastaukseksi toisen paikalle? Myös sana itse kelpaa. */
