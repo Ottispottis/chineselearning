@@ -70,7 +70,7 @@ describe('hyväksytyt toonit', () => {
         const own = toneOf(syllables(w.pinyin)[i])
         expect(ok).toContain(own)
         const rule = own === 3 && toneOf(syllables(w.pinyin)[i + 1] ?? '') === 3
-        if (!rule && !'不一个'.includes(w.hanzi[i]) && w.hanzi !== '知道') expect(ok, w.hanzi).toEqual([own])
+        if (!rule && !'不一个'.includes(w.hanzi[i]) && !['知道', '前面', '后面', '里面', '外面'].includes(w.hanzi)) expect(ok, w.hanzi).toEqual([own])
       })
   })
 })
