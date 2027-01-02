@@ -7,8 +7,9 @@ import { stripTone, syllables, toneOf, withTone } from '../src/lib/pinyin'
 const PUNCT = /^[，。？！、]$/
 // pinyin-pro antaa näille täyden toonin, mutta yleiskielessä viimeinen (tai
 // keskimmäinen) tavu on tooniton. Tarkistettu CC-CEDICT-sanakirjasta.
-const NEUTRAL = new Set(['谢谢', '不客气', '名字', '朋友', '学生', '多少', '饺子', '了', '左边', '右边', '早上', '晚上', '时候', '对不起', '没关系', '过', '东西', '得', '有时候', '裤子', '还是', '地方', '告诉', '肚子', '眼睛', '舒服', '意思', '有意思'])
-const SPOKEN: Record<string, string> = { 谁: 'shéi' }
+const NEUTRAL = new Set(['谢谢', '不客气', '名字', '朋友', '学生', '多少', '饺子', '了', '左边', '右边', '早上', '晚上', '时候', '对不起', '没关系', '过', '东西', '得', '有时候', '裤子', '还是', '地方', '告诉', '肚子', '眼睛', '舒服', '意思', '有意思', '先生', '太太', '窗户', '清楚', '明白'])
+// 教 on sananluokaltaan verbi (jiāo), ja 有空 on vapaata aikaa (kòng), ei ”on ilmaa” (kōng).
+const SPOKEN: Record<string, string> = { 谁: 'shéi', 教: 'jiāo', 有空: 'yǒu kòng' }
 const agrees = (h: string, ours: string, theirs: string) =>
   ours === (SPOKEN[h] ?? theirs) ||
   h === '了' ||
@@ -17,7 +18,8 @@ const agrees = (h: string, ours: string, theirs: string) =>
       const r = syllables(theirs)[i]
       return syl === r || (toneOf(syl) === 0 && syl === stripTone(r))
     }))
-const erhua = (h: string) => h.endsWith('儿') && h.length > 1
+// 女儿 on kaksi tavua (nǚ ér), muissa 儿 on vain edellisen tavun lopussa.
+const erhua = (h: string) => h.endsWith('儿') && h.length > 1 && h !== '女儿'
 const HAN = /\p{Script=Han}/u
 const bare = (fi: string) => fi.replace(/\([^)]*\)/g, '').trim()
 // Merkit, joilla on sanakirjassa toinenkin lukutapa, mutta se on vanhentunut,
@@ -148,8 +150,8 @@ describe('merkit ja muoto', () => {
         .map((t) => stripTone(WORD_BY_ID.get(t)!.pinyin).replace(/ /g, '').replace(erhua(t) ? /r$/ : /$^/, ''))
         .join('')
       // 儿 jätetään pois (pinyin-pro lukee sen omana tavunaan); 谁 on sillä kirjakielinen shuí.
-      const theirs = stripTone(ref(w.ex.replace(/[ 儿]/g, ''), { nonZh: 'removed' })).replace(/ /g, '').replace('shishui', 'shishei')
-      if (ours !== theirs) wrong.push(`${w.ex}: ${ours} ≠ ${theirs}`)
+      const theirs = stripTone(ref(w.ex.replace(/ /g, '').replace(/(?<!女)儿(?!子)/g, ''), { nonZh: 'removed' })).replace(/ /g, '')
+      if (ours !== theirs && ours !== (w.ex.includes('谁') ? theirs.replace('shui', 'shei') : theirs)) wrong.push(`${w.ex}: ${ours} ≠ ${theirs}`)
     }
     expect(wrong).toEqual([])
   })

@@ -24,7 +24,7 @@ from pypinyin import Style, pinyin
 
 model, vocoder, asr, out = sys.argv[1:5]
 MARK = {'\u0304': '1', '\u0301': '2', '\u030c': '3', '\u0300': '4'}
-ERHUA = {'nǎr': ['na3', 'er2'], 'nàr': ['na4', 'er2'], 'zhèr': ['zhe4', 'er2']}
+ERHUA = {'nǎr': ['na3', 'er2'], 'nàr': ['na4', 'er2'], 'zhèr': ['zhe4', 'er2'], 'huìr': ['hui4', 'er']}  # laskevan jälkeen kevyt er: er2 nousisi kuulluksi omaksi tavukseen
 LIGHT = ['de', 'le', 'ma', 'me', 'men', 'zi', 'ba', 'ne', 'shi', 'shang', 'la', 'tou', 'bei', 'ya', 'wa']  # mallin hyvin osaamat kevyet tavut
 WELL_KNOWN = {*LIGHT, 'yi'}  # näitä ei lasketa uudelleen (便宜 kuuluu oikein sellaisenaan)
 MISSING = 'shei2'  # tavu, jota mallissa ei ole
@@ -70,7 +70,7 @@ def token(syl):
 
 def tokens(words):
     """Pinyin -> mallin tavut; mukana 不- ja 一-säännöt ja kolmostoonien sandhi."""
-    syl = [ERHUA.get(p) or [token(x) for x in p.split()] if p else [h] for h, p in words]
+    syl = [[t for x in p.split() for t in ERHUA.get(x) or [token(x)]] if p else [h] for h, p in words]
     for i, (h, _) in enumerate(words[:-1]):
         nxt = syl[i + 1][0]
         if nxt in PUNCT: continue
@@ -116,7 +116,7 @@ def teach(path, ids, light):
 
 jobs = json.loads(subprocess.check_output(['node', '--input-type=module', '-e', DUMP]))
 known = dict((t, int(i)) for t, i in (l.rsplit(' ', 1) for l in open(f'{model}/tokens.txt', encoding='utf8')))
-light = {x for _, words in jobs for _, p in words if p and p not in ERHUA for x in map(token, p.split()) if not x[-1].isdigit()}
+light = {x for _, words in jobs for _, p in words if p for y in p.split() for x in ERHUA.get(y) or [token(y)] if not x[-1].isdigit()}
 taught = teach(f'{model}/model-steps-3.onnx', known, light)
 known[MISSING] = known.pop(SPARE)
 names = tempfile.NamedTemporaryFile('w', suffix='.txt', encoding='utf8', delete=False)

@@ -27,14 +27,18 @@ SKIP = {
 # Nämä kuullaan vain lauseissa (srs.ts: NO_LISTEN). Kokoelmassa 过 on guò, 得 dé ja 只 zhǐ.
 IN_SENTENCES = {'呢', '过', '得', '只'}
 # Sanat, joiden äänite luetaan toisin kuin meillä opetetaan -> käytetään tavun äänitettä.
-FROM_SYLLABLE = {'谁': 'shei2'}
+# 长 on kokoelmassa zhǎng, 哪 kuulostaa laskevalta (nà), 早 ja 脏 alkavat kuin s,
+# 灯 kuulostaa tavulta dōng, 号 jää epäselväksi, ja 玩 puuttuu sanoista.
+FROM_SYLLABLE = {'谁': 'shei2', '长': 'chang2', '哪': 'na3', '早': 'zao3', '脏': 'zang1', '玩': 'wan2', '灯': 'deng1', '号': 'hao4'}
 # Paketit: 0 on Toonikorva (myös sanat, jotka ovat sen pareina), muut teemojen sanat ja lauseet.
 # Ensimmäiset kaksi asentuvat sovelluksen mukana (vite.config.ts), loput haetaan taustalla.
 # Uudet teemat kuuluvat uuteen pakettiin: silloin vanhoja ei tarvitse ladata uudelleen.
 PACKS = [range(0, 5), range(5, 10), range(10, 13), range(13, 17), range(17, 20)]
-# Tarinoilla on omat pakettinsa viimeisenä. Teeman numeron paikalla on TALES + tarinan numero.
+# Tarinoilla on omat pakettinsa. Teeman numeron paikalla on TALES + tarinan numero.
 TALES = 1000
 PACKS += [range(TALES, TALES + 10), range(TALES + 10, TALES + 20)]
+# Teemat 21–30 tulivat tarinoiden jälkeen, joten niiden paketit jatkavat numerointia: 8 ja 9.
+PACKS += [range(20, 25), range(25, 30)]
 # Toonikorvan toinen puhuja: merkki, jolla on sama lukutapa, jos omaa merkkiä ei ole äänitetty.
 STAND_IN = json.load(open(os.path.join(os.path.dirname(__file__), 'stand-ins.json'), encoding='utf8'))
 
@@ -55,7 +59,12 @@ word_file = lambda h: f'{SRC}/96k/hsk/cmn-{h}.mp3'
 syl_file = lambda s: f"{SRC}/64k/syllabs/cmn-{s.replace('ü', 'v')}.mp3"
 
 clips, missing = {}, []
-for h in dict.fromkeys(content['words'] + content['pairs'] + [h for h, _ in content['extra']]):
+# Paketin 0 järjestys ei saa muuttua, kun Toonikorvan pari opetetaan myöhemmin sanana (牛奶):
+# ensin teemojen 1–20 sanat, sitten parit, sitten muut.
+unit_of = {}
+for key, unit in content['units']: unit_of.setdefault(key, unit)
+early = [h for h in content['words'] if unit_of[h] < 20]
+for h in dict.fromkeys(early + content['pairs'] + content['words'] + [h for h, _ in content['extra']]):
     if h in IN_SENTENCES: continue
     f = syl_file(FROM_SYLLABLE[h]) if h in FROM_SYLLABLE else word_file(h)
     if h not in SKIP and os.path.exists(f): clips[h] = [f]
@@ -95,8 +104,6 @@ if len(sys.argv) > 2:
             synthetic.append(text)
     missing = [h for h in missing if h not in clips]
 
-unit_of = {}
-for key, unit in content['units']: unit_of.setdefault(key, unit)
 for key, i in content['extra'] + content['lines']: unit_of.setdefault(key, TALES + i)  # sanaston lause pysyy omassa paketissaan
 tone_keys = set(content['pairs']) | {f'{syl}{t}' for syl, _ in content['syl'] for t in range(1, 5)}
 unused = [k for k in clips if k not in tone_keys and k not in unit_of]
