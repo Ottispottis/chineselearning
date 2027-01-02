@@ -1,7 +1,7 @@
 import { createEmptyCard, fsrs, Rating, State as FState, type Grade } from 'ts-fsrs'
 import { WORDS, WORD_BY_ID, type Word } from '../content/vocab'
 import { normalizeLetters, syllables, toneOf } from './pinyin'
-import { DRILLS_FOR_STREAK } from './practice'
+import { DRILLS_FOR_STREAK, NUMBERS_FOR_STREAK } from './practice'
 import type { DayLog, State } from './store'
 
 // Jokaista sanaa harjoitellaan kolmella taidolla, joilla on oma aikataulunsa:
@@ -332,7 +332,7 @@ export const PAIRS_FOR_STREAK = 10
  * Onko päivänä harjoiteltu? Pikapari on oikeaa muistelua, joten se kelpaa kuten
  * Toonikorva, ja samoin loppuun luettu tarina, mutta pelkkä pelin avaaminen ja muutama osuma ei vielä riitä.
  */
-export const isActiveDay = (d: DayLog | undefined): boolean => !!d && (d.reviews + d.tones > 0 || d.pairs >= PAIRS_FOR_STREAK || (d.drills ? d.drills.speak + d.drills.build + d.drills.write + (d.drills.rescue ?? 0) + (d.drills.grammar ?? 0) : 0) >= DRILLS_FOR_STREAK || (d.drills?.story ?? 0) > 0)
+export const isActiveDay = (d: DayLog | undefined): boolean => !!d && (d.reviews + d.tones > 0 || d.pairs >= PAIRS_FOR_STREAK || (d.drills ? d.drills.speak + d.drills.build + d.drills.write + (d.drills.rescue ?? 0) + (d.drills.grammar ?? 0) : 0) >= DRILLS_FOR_STREAK || (d.drills?.number ?? 0) >= NUMBERS_FOR_STREAK || (d.drills?.story ?? 0) > 0)
 
 /** Peräkkäiset opiskelupäivät. Tämä päivä ei katkaise putkea ennen kuin se on ohi. */
 export function streak(s: State, now: number): number {

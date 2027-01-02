@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks'
-import { DRILLS, type DrillCounts, type PracticeItem } from './practice'
+import { DRILLS, LATER_DRILLS, type DrillCounts, type PracticeItem } from './practice'
 import { earn, levelOf } from './progress'
+import { parseNumbers, type NumberState } from './numbers'
 import { freshCard, hasListen, type CardState } from './srs'
 
 export interface DayLog {
@@ -25,6 +26,8 @@ export interface State {
   practice: Record<string, PracticeItem>
   /** Pikaparin ennätykset */
   best: { read: number; listen: number }
+  /** Numerokorvan ennätykset ja sekaannukset (puuttuu, jos sitä ei ole pelattu) */
+  numbers?: NumberState
   /** Viimeksi juhlitut saavutukset */
   seen: { level: number; panda: number; units: number }
   /** Korkeimmat saavutukset, jotta mikään ei koskaan vie niitä takaisin. mastered = teemojen numerot */
@@ -92,7 +95,8 @@ function parseDay(v: unknown): DayLog | null {
   const day: DayLog = { new: fresh, reviews, correct, tones, pairs: isCount(pairs) ? pairs : 0 }
   if (isObj(drills)) {
     const count = (k: string) => (isCount(drills[k]) ? drills[k] : 0)
-    day.drills = { speak: count('speak'), build: count('build'), write: count('write'), ...(count('story') ? { story: count('story') } : {}), ...(count('rescue') ? { rescue: count('rescue') } : {}), ...(count('grammar') ? { grammar: count('grammar') } : {}) }
+    day.drills = { speak: count('speak'), build: count('build'), write: count('write') }
+    for (const k of LATER_DRILLS) if (count(k)) day.drills[k] = count(k)
   }
   return day
 }
@@ -185,6 +189,9 @@ export function parseState(json: string, onProblem: (problem: string) => void = 
       }
     if (Object.keys(notes).length) base.notes = notes
   }
+
+  const numbers = parseNumbers(raw.numbers)
+  if (numbers) base.numbers = numbers
 
   // Asetukset ja nähdyt vinkit eivät ole edistymistä: kelvoton arvo korvataan hiljaa.
   const indexes = (v: unknown): number[] => (Array.isArray(v) ? [...new Set(v.filter((t) => isCount(t) && Number.isInteger(t)))] : [])

@@ -1,3 +1,5 @@
+import numbersUrl from '../assets/numerot.bin?url'
+import { NUMBER_AUDIO } from '../content/numberaudio'
 import { RECORDINGS, SYNTHETIC } from '../content/recordings'
 
 // Äidinkielisten puhujien äänitteet ja puhesynteesi. Äänet ovat paketeissa: 0 on Toonikorva,
@@ -17,7 +19,12 @@ interface Pack {
 
 const files = import.meta.glob<string>('../assets/aanet-*.bin', { query: '?url', import: 'default', eager: true })
 const packs: Pack[] = Object.keys(files).map((_, i) => ({ url: files[`../assets/aanet-${i}.bin`], failed: false }))
-const packOf = (key: string): Pack | undefined => (Object.hasOwn(RECORDINGS, key) ? packs[RECORDINGS[key][0][0]] : undefined)
+// Numerokorvan oma paketti haetaan viimeisenä. Sen avaimet alkavat merkillä #.
+const NUMBERS = packs.push({ url: numbersUrl, failed: false }) - 1
+type Takes = Array<[pack: number, start: number, length: number]>
+const takesOf = (key: string): Takes | undefined =>
+  Object.hasOwn(RECORDINGS, key) ? RECORDINGS[key] : Object.hasOwn(NUMBER_AUDIO, key) ? NUMBER_AUDIO[key].map(([start, length]) => [NUMBERS, start, length]) : undefined
+const packOf = (key: string): Pack | undefined => packs[takesOf(key)?.[0][0] ?? -1]
 
 const listeners = new Set<() => void>()
 const urls = new Map<string, string>()
@@ -103,7 +110,7 @@ export function onRecordingsChange(l: () => void): () => void {
 }
 
 function url(key: string, speaker: number): string {
-  const takes = RECORDINGS[key]
+  const takes = takesOf(key)!
   const [pack, start, length] = takes[speaker % takes.length]
   const id = `${pack}:${start}`
   if (!urls.has(id)) urls.set(id, URL.createObjectURL(packs[pack].blob!.slice(start, start + length, 'audio/mpeg')))

@@ -20,7 +20,7 @@ Tee tämä **ennen ensimmäistä harjoitusta**:
 
 Safari voi poistaa sivuston tiedot, jos sivulla ei käy viikkoon. Koti-valikkoon lisättyä sovellusta tämä ei koske. Sillä on myös oma tallennustilansa, joten Safarissa kertynyt edistyminen ei siirry mukana itsestään.
 
-Sanat ja Toonikorva ovat äidinkielisten puhujien äänitteitä. Lauseet, tarinat ja muutama kymmenen sanaa on tehty puhesynteesillä, koska niistä ei ole äänitettä. Puhelimen omaa kiinan ääntä käytetään vain, jos äänipakettia ei ole vielä ladattu. iPhone antaa selaimelle yleensä vain perusäänen, vaikka asetuksista valitsisi paremman.
+Sanat ja Toonikorva ovat äidinkielisten puhujien äänitteitä. Lauseet, tarinat, Numerokorvan luvut ja muutama kymmenen sanaa on tehty puhesynteesillä, koska niistä ei ole äänitettä. Puhelimen omaa kiinan ääntä käytetään vain, jos äänipakettia ei ole vielä ladattu. iPhone antaa selaimelle yleensä vain perusäänen, vaikka asetuksista valitsisi paremman.
 
 ## Varmuuskopiot
 
@@ -44,6 +44,7 @@ npm run build && npm run preview  # julkaisuversio ja offline-tuki
 - `src/sw.js` ja `vite.config.ts`: offline-tuki
 
 - `src/assets/aanet-0…5.bin` ja `src/content/recordings.ts`: äänitteet, luotu komennoilla `tools/build-audio.py` ja `tools/build-sentences.py`
+- `src/assets/numerot.bin` ja `src/content/numberaudio.ts`: Numerokorvan äänet, luotu komennolla `tools/build-numbers.py` ja tarkistettu komennolla `tools/check-numbers.mjs`. Aja ne, kun muutat tiedostoa `src/content/numbers.ts`.
 
 ## Äänitteiden lisenssi
 

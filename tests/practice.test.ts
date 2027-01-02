@@ -5,6 +5,7 @@ import {
   daysSince,
   DRILL_MIN_WORDS,
   DRILLS_FOR_STREAK,
+  NUMBERS_FOR_STREAK,
   DRILLS_PER_DAY,
   POINTS_PER_DRILL,
   practiceOf,
@@ -40,6 +41,15 @@ describe('lisäharjoitukset', () => {
       s = recordPractice(s, 'rescue', '好', true, NOW)
       expect(streak(s, NOW)).toBe(i >= DRILLS_FOR_STREAK ? 1 : 0)
     }
+  })
+
+  it('Numerokorvasta putkeen tarvitaan kokonainen kierros', () => {
+    let s = emptyState()
+    for (let i = 1; i <= NUMBERS_FOR_STREAK; i++) {
+      s = recordPractice(s, 'number', '8', true, NOW)
+      expect(streak(s, NOW)).toBe(i >= NUMBERS_FOR_STREAK ? 1 : 0)
+    }
+    expect(dayLog(parseState(JSON.stringify(s)), NOW).drills).toEqual({ speak: 0, build: 0, write: 0, number: NUMBERS_FOR_STREAK })
   })
 
   it('pisteillä on päiväkatto, ja viisi suoritusta pitää putken käynnissä', () => {
@@ -83,7 +93,7 @@ describe('päivän ehdotus', () => {
     s = recordPractice(s, 'speak', '好', true, NOW - DAY)
     s = recordPractice(s, 'build', '我很好。', false, NOW)
     expect(suggestPractice(s, NOW, all)).toEqual({ practice: 'write', days: null })
-    const old = (p: Practice) => !['write', 'story', 'grammar'].includes(p)
+    const old = (p: Practice) => !['write', 'story', 'grammar', 'number'].includes(p)
     expect(suggestPractice(s, NOW, old)).toEqual({ practice: 'match', days: 5 })
     expect(suggestPractice(recordMatch(s, 'read', 1, NOW), NOW, old)).toEqual({ practice: 'tones', days: 2 })
     expect(daysSince(s, 'build', NOW)).toBe(0)

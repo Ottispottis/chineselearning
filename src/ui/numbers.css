@@ -1,0 +1,1005 @@
+/* Numerokorva. Tämä tiedosto latautuu ennen style.css:ää, joten kaikki säännöt ovat .num-luokan alla. */
+
+.num {
+  --wood: #c79158;
+  --wood-top: #dcae78;
+  --case: #33413b;
+  --screen: #141c19;
+  --led: #ffb84a;
+  --led-green: #8ff0b6;
+  --brass: #e3b95b;
+  --door: #8c5a3a;
+  --face: #fffdf7;
+  --orange: #e98a2b;
+  /* Vastausalue on aina yhtä korkea, joten näppäimet ja palaute vaihtuvat ilman hyppyä. */
+  --deck: calc(clamp(292px, 49dvh - 35px, 420px) + var(--bottom));
+}
+
+@media (prefers-color-scheme: dark) {
+  .num {
+    --wood: #7d5836;
+    --wood-top: #94693f;
+    --case: #3a4a43;
+    --screen: #0d1311;
+    --brass: #c59a41;
+    --door: #6b442b;
+    --face: #f4f0e2;
+    --orange: #cf7720;
+  }
+}
+
+/* ---------- Tasot ---------- */
+
+.num .num-back .icon {
+  rotate: 180deg;
+}
+
+.num .num-levels .task,
+.num .num-intro .task {
+  font-size: 28px;
+  line-height: 1.2;
+  font-weight: 800;
+}
+
+.num .num-hello {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 4px 2px;
+}
+
+.num .num-hello .bubble {
+  flex: 1;
+}
+
+.num .num-hello .bubble::before {
+  left: -5px;
+  top: calc(50% - 8px);
+}
+
+.num .num-list {
+  display: grid;
+  gap: 8px;
+  padding-bottom: 8px;
+}
+
+.num .num-level {
+  width: 100%;
+  min-height: 58px;
+  display: grid;
+  grid-template-columns: 40px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 14px 7px 9px;
+  border: 2px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: 0 3px 0 var(--lip);
+  text-align: left;
+}
+
+.num .num-level:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--lip);
+}
+
+.num .num-level:disabled {
+  border-style: dashed;
+  background: transparent;
+  box-shadow: none;
+  color: var(--muted);
+}
+
+.num .num-level.next {
+  border-color: var(--jade);
+  box-shadow: 0 3px 0 var(--jade);
+}
+
+.num .num-n {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--jade-soft);
+  color: var(--jade-text);
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.num .num-level:disabled .num-n {
+  background: var(--sunken);
+  color: var(--muted);
+}
+
+.num .num-level b,
+.num .num-level small {
+  display: block;
+  line-height: 1.25;
+}
+
+.num .num-level b {
+  font-size: 17px;
+  font-weight: 750;
+}
+
+.num .num-level small {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.num .num-best {
+  color: var(--jade-text);
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.num .num-foot {
+  flex-direction: column;
+  gap: 8px;
+}
+
+.num .num-foot .primary {
+  flex: none;
+}
+
+.num .num-sound .note {
+  text-align: center;
+}
+
+.num .num-sound .link {
+  display: block;
+  padding-left: 0;
+}
+
+/* ---------- Tason sivu ---------- */
+
+.num .num-intro {
+  gap: 14px;
+}
+
+.num .num-rule {
+  display: grid;
+  gap: 8px;
+  padding: 16px 20px;
+  font-size: 16px;
+}
+
+.num .num-examples {
+  padding: 4px 16px;
+  text-align: left;
+}
+
+.num .num-examples li {
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  align-items: center;
+  gap: 14px;
+  min-height: 62px;
+  padding-block: 7px;
+}
+
+.num .num-examples li + li {
+  border-top: 1px solid var(--line);
+}
+
+.num .num-ex-zh {
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.num .num-ex-zh > b {
+  display: block;
+  font-size: 22px;
+  font-weight: 500;
+}
+
+.num .num-ex-zh .pinyin {
+  gap: 0 6px;
+  font-size: 15px;
+}
+
+.num .num-ex-fi {
+  max-width: 132px;
+  font-size: 19px;
+  line-height: 1.2;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.num .num-how {
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* ---------- Kierros ---------- */
+
+.num.playing {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.num .num-run {
+  flex: none;
+  min-width: 78px;
+  color: var(--jade-text);
+  font-size: 15px;
+  font-weight: 750;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.num .num-run.on {
+  animation: pop 0.35s var(--spring);
+}
+
+.num .num-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 2px var(--pad) 12px;
+}
+
+.num .num-scene {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  animation: reveal 0.25s ease-out;
+}
+
+.num .num-art {
+  width: 100%;
+  height: 100%;
+}
+
+/* Seinä jatkuu kortin yläreunaan. Korkealla näytöllä siinä on tilaa lyhdyille. */
+.num .num-scene:has(.num-art) {
+  container-type: size;
+  border-radius: 24px;
+  overflow: hidden;
+  background: linear-gradient(var(--jade-soft), color-mix(in srgb, var(--jade-soft) 45%, var(--surface)));
+}
+
+.num .num-lamps {
+  display: none;
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+}
+
+@container (min-aspect-ratio: 1 / 2) and (min-height: 285px) {
+  .num .num-lamps {
+    display: block;
+  }
+}
+
+.num .a-gold { fill: #d9982a; }
+.num .a-rib { fill: none; stroke: #ffffff3d; stroke-width: 2; }
+
+.num .num-struck {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  translate: -50%;
+  padding: 3px 12px;
+  border-radius: 99px;
+  background: var(--red-soft);
+  color: var(--red-text);
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Piirrosten värit */
+
+.num .a-red { fill: var(--red); }
+.num .a-cream { fill: #fff6e2; }
+.num .a-wood { fill: var(--wood); }
+.num .a-wood-top { fill: var(--wood-top); }
+.num .a-pole { fill: var(--wood); }
+.num .a-floor { fill: var(--sunken); }
+.num .a-case { fill: var(--case); }
+.num .a-body { fill: color-mix(in srgb, var(--case) 75%, var(--surface)); }
+.num .a-screen { fill: var(--screen); }
+.num .a-orange { fill: var(--orange); stroke: #00000022; stroke-width: 1.5; }
+.num .a-stalk { fill: none; stroke: var(--jade); stroke-width: 3; stroke-linecap: round; }
+.num .a-bun { fill: #fff8ea; stroke: #cdb894; stroke-width: 2; }
+.num .a-fold { fill: none; stroke: #b9a27c; stroke-width: 2; stroke-linecap: round; }
+.num .a-basket { fill: #d9a45f; }
+.num .a-weave { fill: none; stroke: #8f6230; stroke-width: 2; }
+.num .a-string { fill: none; stroke: var(--muted); stroke-width: 3; }
+.num .a-tag { fill: var(--cell-bg); stroke: var(--grid-edge); stroke-width: 2.5; }
+.num .a-hole { fill: var(--muted); }
+.num .a-frame { fill: color-mix(in srgb, var(--door) 62%, #000); }
+.num .a-door { fill: var(--door); }
+.num .a-panel { fill: none; stroke: #00000038; stroke-width: 4; }
+.num .a-brass { fill: var(--brass); stroke: #0000003a; stroke-width: 2; }
+.num .a-screw { stroke: #0006; stroke-width: 5; stroke-linecap: round; }
+.num .a-knob { stroke: var(--brass); stroke-width: 7; stroke-linecap: round; }
+.num .a-glass { fill: var(--cell-bg); }
+.num .a-call { fill: var(--jade); }
+.num .a-handset { fill: var(--on-jade); }
+.num .a-dim { stroke: #ffffff26; stroke-width: 6; stroke-linecap: round; }
+.num .a-ring { stroke: var(--muted); stroke-width: 5; stroke-linecap: round; }
+
+.num .num-art text {
+  text-anchor: middle;
+  font-family: var(--ui);
+  font-variant-numeric: tabular-nums;
+}
+
+.num .a-value {
+  fill: var(--ink);
+  font-size: 46px;
+  font-weight: 800;
+}
+
+.num .a-unit {
+  font-size: 0.6em;
+}
+
+.num .a-value.plate { fill: #33240a; font-size: 50px; letter-spacing: 3px; }
+.num .a-value.tail { font-size: 27px; }
+.num .a-value.phone { font-size: 28px; }
+.num .a-value.short { font-size: 42px; letter-spacing: 3px; }
+.num .a-value.leaf { font-size: 72px; }
+.num .a-value.word { font-size: 31px; }
+
+.num .a-month { fill: var(--on-red); font-size: 18px; font-weight: 750; }
+
+.num .a-label { fill: #c9d6cf; font-size: 15px; font-weight: 650; }
+.num .num-art .a-label.left { text-anchor: start; }
+.num .a-label.dark { fill: var(--muted); }
+
+.num .a-led { fill: var(--led); font-size: 42px; font-weight: 750; letter-spacing: 1px; }
+.num .a-led.green { fill: var(--led-green); }
+.num .a-led.big { font-size: 66px; }
+.num .a-led.time { font-size: 52px; }
+.num .num-art .a-led.small { font-size: 18px; text-anchor: start; }
+.num .num-art .a-led.zh { font-family: var(--zh); font-size: 20px; }
+
+/* Oikea vastaus sykähtää paikallaan. */
+.num .num-art.ok .a-value,
+.num .num-art.ok .a-led {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: num-beat 0.4s var(--spring);
+}
+
+/* ---------- Kello ---------- */
+
+.num .num-clock {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 84px;
+  align-items: center;
+  gap: 12px;
+}
+
+.num .num-dial {
+  height: 100%;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  cursor: pointer;
+}
+
+.num .num-dial svg {
+  width: 100%;
+  height: 100%;
+  max-height: 320px;
+}
+
+.num .c-face { fill: var(--face); stroke: var(--red); stroke-width: 8; }
+.num .c-ticks { fill: none; stroke: #22302b66; stroke-width: 3; stroke-linecap: round; }
+.num .num-clock .c-n,
+.num .c-n { fill: #22302b; font-family: var(--ui); font-size: 24px; font-weight: 750; text-anchor: middle; font-variant-numeric: tabular-nums; }
+.num .c-on { fill: #2b7a55; }
+.num .c-n.on { fill: #fffdf7; }
+.num .c-hands path { fill: none; stroke: #22302b; stroke-linecap: round; }
+.num .c-hands .c-hour { stroke-width: 10; }
+.num .c-hands .c-minute { stroke-width: 6; }
+.num .c-pin { fill: #cc4128; }
+.num .set-hour:not(.locked) .c-hands .c-hour,
+.num .set-minute:not(.locked) .c-hands .c-minute { stroke: #2b7a55; }
+.num .c-hands.given path { stroke: #cc412899; stroke-dasharray: 2 11; }
+.num .c-hands.given .c-minute { stroke-dasharray: 2 9; }
+
+.num .num-hands {
+  display: grid;
+  gap: 8px;
+}
+
+.num .num-hands > button {
+  min-height: 62px;
+  padding: 4px;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  line-height: 1.15;
+}
+
+.num .num-hands > [aria-pressed='true'] {
+  border-color: var(--jade);
+  background: var(--jade-soft);
+  box-shadow: inset 0 -3px 0 var(--jade);
+}
+
+.num .num-hands small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.num .num-hands b {
+  font-size: 24px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.num .num-hands > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+
+.num .num-hands > div button {
+  min-height: 46px;
+  border-radius: 14px;
+  background: var(--jade-soft);
+  color: var(--jade-text);
+  font-size: 28px;
+  line-height: 1;
+  font-weight: 700;
+}
+
+.num .locked .num-hands {
+  opacity: 0.55;
+}
+
+/* ---------- Kalenteri ---------- */
+
+.num .num-cal {
+  width: 100%;
+  max-height: 100%;
+  overflow: hidden;
+  border: 2px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.num .num-cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 44px;
+  padding: 0 16px;
+  background: var(--red);
+  color: var(--on-red);
+}
+
+.num .num-cal-head b {
+  font-size: 18px;
+  font-weight: 750;
+}
+
+.num .num-cal-head b::first-letter {
+  text-transform: uppercase;
+}
+
+.num .num-cal-head span {
+  font-size: 14px;
+}
+
+.num .num-cal-head button {
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.num .num-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  padding: 2px;
+}
+
+.num .months .num-cal-grid {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.num .num-cal-grid button {
+  position: relative;
+  min-width: 0;
+  height: clamp(43px, 6.4dvh, 54px);
+  border-radius: 12px;
+  font-size: 18px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.num .months .num-cal-grid button {
+  height: clamp(50px, 7dvh, 60px);
+  font-size: 17px;
+}
+
+.num .months .num-cal-grid button::first-letter {
+  text-transform: uppercase;
+}
+
+.num .cal-week .num-cal-grid {
+  padding: 14px 4px;
+}
+
+.num .cal-week .num-cal-grid button {
+  height: clamp(78px, 15dvh, 130px);
+  font-size: 21px;
+  font-weight: 750;
+}
+
+.num .cal-week .num-cal-grid button:nth-child(n + 6):not([aria-pressed='true'], .right) {
+  color: var(--red-text);
+}
+
+.num .num-cal-grid button:active:not(:disabled) {
+  background: var(--sunken);
+}
+
+.num .num-cal-grid [aria-pressed='true']:not(.right, .wrong) {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.num .num-cal-grid .right {
+  background: var(--jade) !important;
+  color: var(--on-jade) !important;
+}
+
+.num .num-cal-grid .wrong {
+  background: var(--red-soft);
+  box-shadow: inset 0 0 0 2px var(--red);
+  color: var(--red-text);
+}
+
+.num .num-mark {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+}
+
+/* ---------- Vastausalue ---------- */
+
+.num .num-deck {
+  flex: none;
+  position: relative;
+  height: var(--deck);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 2px var(--pad) calc(16px + max(var(--bottom) - 8px, 0px));
+}
+
+.num .num-listen,
+.num .num-row {
+  flex: none;
+  display: flex;
+  gap: 10px;
+}
+
+.num .num-again {
+  flex: 1;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 16px;
+  background: var(--jade-soft);
+  color: var(--jade-text);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.num .num-again:active {
+  scale: 0.98;
+}
+
+.num .num-listen .secondary,
+.num .num-row .secondary {
+  flex: none;
+  width: 108px;
+  min-height: 48px;
+  padding-block: 4px;
+  border-radius: 16px;
+}
+
+.num .num-row .secondary:disabled {
+  color: var(--muted);
+  box-shadow: none;
+  border-style: dashed;
+}
+
+.num .num-pad {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr) 1.05fr;
+  grid-template-rows: repeat(4, minmax(0, 1fr));
+  gap: 9px 8px;
+}
+
+.num .num-key {
+  border: 2px solid var(--line);
+  border-radius: 15px;
+  background: var(--surface);
+  box-shadow: 0 3px 0 var(--lip);
+  font-size: 26px;
+  line-height: 1;
+  font-weight: 700;
+  touch-action: manipulation;
+  font-variant-numeric: tabular-nums;
+}
+
+.num .num-key:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--lip);
+  background: var(--sunken);
+}
+
+.num .num-key:nth-child(3n + 1):nth-child(-n + 9) { grid-column: 1; }
+.num .num-key:nth-child(3n + 2):nth-child(-n + 9) { grid-column: 2; }
+.num .num-key:nth-child(3n):nth-child(-n + 9) { grid-column: 3; }
+.num .num-key:nth-child(-n + 3) { grid-row: 1; }
+.num .num-key:nth-child(n + 4):nth-child(-n + 6) { grid-row: 2; }
+.num .num-key:nth-child(n + 7):nth-child(-n + 9) { grid-row: 3; }
+.num .num-key:nth-child(10) { grid-area: 4 / 1 / 5 / 3; }
+.num .num-key:nth-child(10).wide { grid-column: 1 / 4; }
+
+.num .num-key.erase {
+  grid-area: 1 / 4 / 3 / 5;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+
+.num .num-key.done {
+  grid-area: 3 / 4 / 5 / 5;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 4px;
+  border-color: var(--jade);
+  background: var(--jade);
+  box-shadow: 0 3px 0 var(--jade-lip);
+  color: var(--on-jade);
+}
+
+.num .num-key.done:active:not(:disabled) {
+  background: var(--jade-lip);
+}
+
+.num .num-key.done:disabled {
+  border-color: var(--line);
+  background: var(--sunken);
+  box-shadow: none;
+  color: var(--muted);
+}
+
+.num .num-key small {
+  font-size: 14px;
+  font-weight: 750;
+}
+
+.num .hands {
+  justify-content: flex-end;
+}
+
+.num .hands .num-listen {
+  flex-direction: column;
+  margin-block: auto;
+}
+
+.num .hands .num-again {
+  flex: none;
+  min-height: 76px;
+  border-radius: 22px;
+  font-size: 19px;
+}
+
+.num .hands .num-listen .secondary {
+  width: 100%;
+}
+
+.num .hands > .primary,
+.num .pick .primary {
+  min-height: 54px;
+}
+
+.num .hands > .primary {
+  flex: none;
+}
+
+.num .num-options {
+  flex: 1;
+  min-height: 0;
+  max-height: 168px;
+  margin-block: auto;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  padding-block: 8px;
+}
+
+.num .num-options button {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  border: 2px solid var(--line);
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: 0 4px 0 var(--lip);
+  color: var(--jade-text);
+}
+
+.num .num-options button:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 var(--lip);
+}
+
+.num .num-options b {
+  color: var(--ink);
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.num .num-options [aria-pressed='true'] {
+  border-color: var(--jade);
+  background: var(--jade-soft);
+  box-shadow: 0 4px 0 var(--jade);
+}
+
+.num .num-options [aria-pressed='true'] b {
+  color: var(--jade-text);
+}
+
+.num .num-lost {
+  position: absolute;
+  inset: -40px var(--pad) auto;
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: var(--red-soft);
+  color: var(--ink);
+  font-size: 15px;
+  text-align: center;
+}
+
+/* ---------- Palaute ---------- */
+
+.num .num-verdict {
+  position: absolute;
+  z-index: 2;
+  inset: auto 0 0;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px var(--pad) calc(16px + max(var(--bottom) - 8px, 0px));
+  border-radius: 26px 26px 0 0;
+  animation: rise 0.28s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.num .num-verdict.ok {
+  background: var(--jade-soft);
+  color: var(--jade-text);
+}
+
+.num .num-verdict.no {
+  background: var(--red-soft);
+  color: var(--red-text);
+}
+
+.num .num-verdict .feedback {
+  min-height: 54px;
+}
+
+.num .num-verdict .feedback p {
+  color: var(--ink);
+}
+
+.num .num-verdict > .primary {
+  flex: none;
+  margin-top: auto;
+  min-height: 52px;
+}
+
+.num .num-verdict.ok > .primary {
+  --face: var(--jade);
+  --edge: var(--jade-lip);
+  color: var(--on-jade);
+}
+
+.num .num-said {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px 6px 8px;
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.num .num-said small {
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1;
+  font-weight: 700;
+}
+
+.num .num-said > div:last-child {
+  grid-column: 2;
+  min-width: 0;
+}
+
+.num .num-said > div:last-child > small {
+  float: right;
+  padding-left: 6px;
+}
+
+.num .num-said ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+}
+
+.num .num-said li {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  padding-bottom: 2px;
+  border-bottom: 3px solid transparent;
+  line-height: 1.15;
+}
+
+.num .num-said li > [lang='zh-CN'] {
+  font-size: 21px;
+  line-height: 1.2;
+}
+
+.num .num-said .pinyin {
+  gap: 0 4px;
+  font-size: 13.5px;
+}
+
+.num .num-said em {
+  font-size: 13.5px;
+  font-style: normal;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.num .num-said .diff {
+  border-bottom-color: var(--red);
+}
+
+.num .num-said.many ol {
+  column-gap: 5px;
+}
+
+.num .num-said.many li > [lang='zh-CN'] {
+  font-size: 20px;
+}
+
+.num .num-said.long ol {
+  gap: 2px 3px;
+  justify-content: space-between;
+}
+
+.num .num-said.long li {
+  min-width: 20px;
+}
+
+.num .num-said.long li > [lang='zh-CN'] {
+  font-size: 17px;
+}
+
+.num .num-said.long .pinyin {
+  font-size: 11.5px;
+}
+
+.num .num-said.long > div > small {
+  display: none;
+}
+
+/* ---------- Tulos ---------- */
+
+.num.num-result .stage {
+  gap: 16px;
+}
+
+.num.num-result .counts b {
+  font-size: 32px;
+}
+
+.num .num-missed {
+  width: 100%;
+  display: grid;
+  gap: 10px;
+}
+
+.num .num-missed h2 {
+  font-size: 18px;
+}
+
+@keyframes num-beat {
+  40% { transform: scale(1.12); }
+}
+
+/* Korkealla näytöllä palautteessa on tilaa isommille merkeille. */
+@media (min-height: 780px) {
+  .num .num-verdict {
+    gap: 12px;
+  }
+
+  .num .num-said:not(.long) {
+    padding-block: 11px;
+  }
+
+  .num .num-said:not(.long) li > [lang='zh-CN'] {
+    font-size: 27px;
+  }
+
+  .num .num-said:not(.long) .pinyin,
+  .num .num-said:not(.long) em {
+    font-size: 15.5px;
+  }
+
+  .num .num-said.many:not(.long) li > [lang='zh-CN'] {
+    font-size: 21px;
+  }
+
+  .num .num-dial svg {
+    max-height: 290px;
+  }
+}
+
+@media (max-height: 700px) {
+  .num .num-pad {
+    gap: 8px;
+  }
+
+  .num .num-key {
+    font-size: 24px;
+  }
+
+  .num .num-stage {
+    padding-bottom: 8px;
+  }
+
+  .num .num-levels {
+    gap: 8px;
+  }
+
+  .num .num-level {
+    min-height: 54px;
+  }
+
+  .num .num-verdict .feedback {
+    min-height: 48px;
+  }
+}

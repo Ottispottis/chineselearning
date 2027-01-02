@@ -61,6 +61,11 @@ const METHODS: Array<[title: string, text: string, source: string]> = [
     'Kun samaa rakennetta harjoittelee putkeen, se tuntuu helpolta. Kun rakenteet tulevat sekaisin, se on työläämpää, mutta englannin opiskelijat muistivat ne niin viikon päästä paremmin. Siksi mukana on Sekoita. Uuteen rakenteeseen tutustut silti ensin yksitellen, jotta saat säännöstä kiinni. Hyöty vaihtelee sen mukaan, mitä opetellaan.',
     'Nakata & Suzuki 2019; Brunmair & Richter 2019',
   ],
+  [
+    'Numerokorva: luvut vauhdissa',
+    'Luvun osaaminen paperilla ei vielä auta kassalla, jossa se pitää ymmärtää kerrasta. Siksi tuttuja lukuja kuunnellaan paljon, tahti nousee vasta, kun rauhallinen puhe sujuu, ja sekaisin menevät äänet tulevat useammin.',
+    'Nation 2007 (The four strands: sujuvuuden harjoittelu)',
+  ],
   ['Lyhyet selitykset suomeksi', 'Kielioppi ja ääntäminen selitetään lyhyesti, koska suora opetus tehoaa paremmin kuin pelkkä altistus.', 'Norris & Ortega 2000'],
 ]
 
@@ -126,7 +131,7 @@ export function Settings() {
 
       <section class="card">
         <h2>Ääni</h2>
-        <p>Sanat ja Toonikorva ovat kahden kiinaa äidinkielenään puhuvan äänitteitä. Lauseet, tarinat ja {SYNTHETIC_WORDS} sanaa on tehty tekoäänellä.</p>
+        <p>Sanat ja Toonikorva ovat kahden kiinaa äidinkielenään puhuvan äänitteitä. Lauseet, tarinat, Numerokorvan luvut ja {SYNTHETIC_WORDS} sanaa on tehty tekoäänellä.</p>
         <div class="field">
           <span>Puhenopeus</span>
           <div class="segmented" role="group" aria-label="Puhenopeus">
