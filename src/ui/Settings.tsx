@@ -43,7 +43,7 @@ const METHODS: Array<[title: string, text: string, source: string]> = [
   ],
   [
     'Puhut itse ja näet sävelkulun',
-    'Oma tuottaminen on eri taito kuin ymmärtäminen. Kun opiskelijat vertasivat oman puheensa sävelkäyrää äidinkielisen puhujan käyrään yhdeksän viikon ajan, heidän tooninsa paranivat. Tutkimus oli pieni (35 opiskelijaa), joten tulos on suuntaa antava.',
+    'Oma tuottaminen on eri taito kuin ymmärtäminen. Kun opiskelijat vertasivat oman puheensa sävelkäyrää äidinkielisen puhujan käyrään yhdeksän viikon ajan, osa heidän tooneistaan parani. Tutkimus oli pieni (35 opiskelijaa), joten tulos on suuntaa antava.',
     'Chun, Jiang, Meyr & Yang 2015',
   ],
   [

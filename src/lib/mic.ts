@@ -265,8 +265,9 @@ export async function record({ onReady, onLevel, limit = 6, signal, finish }: Re
     if (node) node.port.onmessage = null
     stream?.getTracks().forEach((t) => t.stop())
     await ctx?.close().catch(() => {})
-    // Keskeytys tarkoittaa, että harjoituksesta poistuttiin: leaveMic on jo ehtinyt palauttaa reitityksen.
-    route(signal.aborted ? 'auto' : 'playback')
+    route('playback')
+    // Keskeytys tarkoittaa, että harjoituksesta poistuttiin ja leaveMic ehti jo käydä: viimeistellään sen työ.
+    if (signal.aborted) route('auto')
   }
 }
 
