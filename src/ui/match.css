@@ -341,6 +341,10 @@
   font-size: min(36px, 9.6vw);
 }
 
+.match .face.zh.n4 {
+  font-size: min(30px, 7.8vw);
+}
+
 .match .face.fi {
   font-size: 17px;
   line-height: 1.2;

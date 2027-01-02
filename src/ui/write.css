@@ -625,3 +625,15 @@
     aspect-ratio: 1;
   }
 }
+
+/* Neljän merkin sana (不好意思): ruudut pienemmiksi, jotta suomennokselle jää tilaa. */
+.write .write-word.longest .write-mini {
+  gap: 3px;
+}
+
+.write .write-word.longest .write-mini > span {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  font-size: 22px;
+}

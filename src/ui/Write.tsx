@@ -738,7 +738,7 @@ function Character({ task, strokes, first, secret, onDone, onNext }: CharacterPr
     <>
       <div class="write-stage">
         <h1 class="sr">{watching ? `Katso, miten ${char} piirretään` : 'Piirrä merkki'}</h1>
-        <div class={`write-word ${word.hanzi.length > 2 ? 'long' : ''}`}>
+        <div class={`write-word ${word.hanzi.length > 2 ? 'long' : ''} ${word.hanzi.length > 3 ? 'longest' : ''}`}>
           <div class="write-mini" lang="zh-CN">
             {[...word.hanzi].map((c, i) => {
               const hide = secret.has(c)

@@ -44,7 +44,7 @@ export function WordList({ words, s }: { words: Word[]; s: State }) {
                 if (!isOpen) speak(audioFor(w))
               }}
             >
-              <span class="w-zh" lang="zh-CN">
+              <span class={`w-zh n${w.hanzi.length}`} lang="zh-CN">
                 {w.hanzi}
               </span>
               <span class="w-mid">
