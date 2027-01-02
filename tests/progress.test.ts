@@ -203,7 +203,7 @@ it('neljällä uudella sanalla päivässä palkintoja tulee heti alussa ja tasai
   let s = emptyState()
   const first: Record<string, number> = {}
   const party: number[] = []
-  for (let day = 1; day <= 130; day++) {
+  for (let day = 1; day <= 155; day++) {
     let t = new Date(2027, 1, day, 19).getTime()
     for (let steps = buildSession(s, t, true); steps.length; steps = buildSession(s, t, true))
       for (const step of steps) {
@@ -223,13 +223,13 @@ it('neljällä uudella sanalla päivässä palkintoja tulee heti alussa ja tasai
   expect(first['taso 10']).toBeGreaterThanOrEqual(12)
   expect(first['taso 10']).toBeLessThanOrEqual(18)
   expect(first['teema 9']).toBeLessThanOrEqual(42)
-  expect(first['teema 19']).toBeLessThanOrEqual(WORDS.length / 4)
+  expect(first[`teema ${UNITS.length - 1}`]).toBeLessThanOrEqual(WORDS.length / 4)
   // Pandan vaiheet jakautuvat koko matkalle: ei pitkää taukoa eikä loppua ennen puoliväliä.
   expect(first['panda 3']).toBeLessThanOrEqual(28)
   expect(first['panda 4']).toBeLessThanOrEqual(50)
   expect(first['panda 5']).toBeGreaterThanOrEqual(WORDS.length / 4 / 2)
-  expect(first['panda 5']).toBeLessThanOrEqual(80)
+  expect(first['panda 5']).toBeLessThanOrEqual(WORDS.length / 4 - 20)
   const gaps = party.map((d, i) => d - (party[i - 1] ?? 0))
-  expect(Math.max(...gaps.filter((_, i) => party[i] <= 85))).toBeLessThanOrEqual(4)
+  expect(Math.max(...gaps.filter((_, i) => party[i] <= WORDS.length / 4))).toBeLessThanOrEqual(4)
   expect(Math.max(...gaps)).toBeLessThanOrEqual(14)
 })

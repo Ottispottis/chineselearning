@@ -170,4 +170,7 @@ export function PracticeGroup({ s, now, ready, firstTime, onPlay }: ListProps & 
 }
 
 /** Teeman omat harjoitukset kartan ikkunassa. */
-export const UnitPractice = (props: ListProps) => <Cells {...props} items={ORDER.filter((p) => (GAMES as string[]).includes(p))} />
+export const UnitPractice = (props: ListProps) => (
+  // Uusimmilla teemoilla ei ole vielä omaa tarinaa.
+  <Cells {...props} items={ORDER.filter((p) => (GAMES as string[]).includes(p) && (p !== 'story' || STORIES.some((x) => x.unit === props.unit)))} />
+)
