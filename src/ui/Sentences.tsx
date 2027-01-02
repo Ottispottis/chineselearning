@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { UNITS, WORD_BY_ID } from '../content/vocab'
-import { sentencePinyin } from '../lib/pinyin'
+import { heardPinyin, sentencePinyin } from '../lib/pinyin'
 import { DRILLS_PER_DAY, practiceOf, recordPractice, type DrillReadiness } from '../lib/practice'
 import { totalPoints } from '../lib/progress'
 import { hasRecording } from '../lib/recordings'
@@ -324,7 +324,7 @@ function Meanings({ step, pinyin, quiet, onAnswer, onNext }: TaskProps) {
             ) : (
               <span key={i} class="w">
                 <span class="py" aria-hidden={!shown}>
-                  <Pinyin text={lookup(t)!} />
+                  <Pinyin text={heardPinyin(sentence.parts, i, lookup)} />
                 </span>
                 <span class="zh" lang="zh-CN">
                   {t}

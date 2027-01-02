@@ -29,6 +29,10 @@ describe('lisäharjoitukset', () => {
     expect(s.cards).toEqual({})
   })
 
+  it('yksi loppuun luettu tarina riittää pitämään putken käynnissä', () => {
+    expect(streak(recordPractice(emptyState(), 'story', '1', true, NOW), NOW)).toBe(1)
+  })
+
   it('pisteillä on päiväkatto, ja viisi suoritusta pitää putken käynnissä', () => {
     let s = emptyState()
     for (let i = 1; i <= DRILLS_PER_DAY + 10; i++) {
@@ -81,7 +85,7 @@ describe('päivän ehdotus', () => {
     expect(suggestPractice(s, NOW, (p) => p === 'write')).toBeNull()
   })
 
-  it('puhuminen ja kirjoittaminen aukeavat neljällä sanalla', () => {
+  it('kirjoittaminen aukeaa neljällä sanalla', () => {
     expect(wordsReadiness(emptyState())).toEqual({ ready: false, reason: 'words', missing: DRILL_MIN_WORDS })
     expect(wordsReadiness(words(3))).toEqual({ ready: false, reason: 'words', missing: 1 })
     expect(wordsReadiness(words(4))).toEqual({ ready: true })

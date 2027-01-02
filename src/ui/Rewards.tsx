@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'preact/hooks'
 import { UNITS } from '../content/vocab'
-import { DRILLS_PER_DAY, POINTS_PER_DRILL } from '../lib/practice'
+import { DRILLS_PER_DAY, POINTS_PER_DRILL, STORIES_PER_DAY } from '../lib/practice'
 import { celebrations, levelOf, markCelebrated, PAIRS_PER_DAY, pandaStage, PANDA_STAGES, POINTS, rememberedWords, TONES_PER_DAY, totalPoints, type Celebration } from '../lib/progress'
 import { getState, update, useStore, type State } from '../lib/store'
 import { Bar, Icon, Leaves, Panda } from './bits'
@@ -80,7 +80,7 @@ export function Growth({ s }: { s: State }) {
       </div>
       <p class="note">
         Oikea vastaus tuo {points(POINTS.correct)} ja väärä {POINTS.wrong}. Puhuttu sana, lause ja piirretty merkki tuovat {POINTS_PER_DRILL.build}, tooni {POINTS.tone} ja
-        pari&nbsp;{POINTS.pair}. Päivän katto: {DRILLS_PER_DAY}&nbsp;kutakin, {TONES_PER_DAY}&nbsp;toonia ja {PAIRS_PER_DAY}&nbsp;paria.
+        pari&nbsp;{POINTS.pair}. Luettu tarina tuo {points(POINTS_PER_DRILL.story)}. Päivän katto: {DRILLS_PER_DAY}&nbsp;kutakin, {TONES_PER_DAY}&nbsp;toonia, {PAIRS_PER_DAY}&nbsp;paria ja {STORIES_PER_DAY}&nbsp;tarinaa.
       </p>
       {open && <PandaSheet stage={stage} words={words} onClose={() => setOpen(false)} />}
     </section>

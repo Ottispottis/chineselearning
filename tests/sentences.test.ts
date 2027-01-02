@@ -110,8 +110,10 @@ describe('sallitut järjestykset', () => {
 
   it('lupa, paikka, valinta ja puhelu', () => {
     expect(also('我 可以 看 菜单 吗 ？')).toEqual(['我看菜单可以吗', '菜单我可以看吗'].sort())
-    expect(also('我 可以 在 这儿 充电 吗 ？')).toEqual(['我在这儿充电可以吗', '我在这儿可以充电吗'].sort())
+    expect(also('我 可以 在 这儿 充电 吗 ？')).toEqual(['在这儿我可以充电吗', '我在这儿充电可以吗', '我在这儿可以充电吗'].sort())
     expect(also('你 要 茶 还是 咖啡 ？')).toEqual(['你要咖啡还是茶'])
+    expect(also('可以 用 微信 付 钱 吗 ？')).toContain('付钱可以用微信吗')
+    expect(also('这儿 人 很 多 。')).toEqual(['这儿很多人'])
     expect(also('我 明天 给 你 打电话 。')).toEqual(['我明天打电话给你', '明天我给你打电话', '明天我打电话给你'].sort())
     expect(also('你 去 过 中国 吗 ？')).toEqual(['中国你去过吗'])
     expect(also('谢谢 ， 我 吃 饱 了 。')).toEqual(['我吃饱了谢谢'])
@@ -172,8 +174,15 @@ describe('tarkistus', () => {
       ['你 要 茶 还是 咖啡 ？', '你 要 茶 或者 咖啡', /还是/],
       ['他 中文 说 得 很 好 。', '他 中文 得 说 很 好', /得 tulee heti verbin perään: 说得/],
       ['我们 两 个 都 是 芬兰 人 。', '我们 二 个 都 是 芬兰 人', /两/],
+      // Esimerkki on aina kokonainen ilmaus, ja asia loppuu siihen, mihin lausekin.
+      ['七 个 中国 人', '中国 七 人 个', /väliin: 七个中国人\.$/],
+      ['我 想 买 一 双 新 鞋 。', '我 想 一 买 新 双 鞋', /väliin: 一双新鞋\.$/],
+      ['这 件 比 那 件 贵 。', '比 那 件 这 件 贵', /^(?!.*件[比贵])/],
+      ['你 家 的 猫 是 白 的 吗 ？', '你 家 的 是 白 的 猫 吗', /^(?!.*的吗)/],
+      ['这 本 书 我 看 完 了 。', '这 本 书 完 我 看 了', /^(?!Kohde)/],
+      ['这 个 中文 怎么 说 ？', '个 这 怎么 中文 说', /^(?!.*个中文)/],
     ]
-    for (const [ex, given, rule] of cases) expect(say(ex, given).rule, given).toMatch(rule)
+    for (const [ex, given, rule] of cases) expect(say(ex, given).rule ?? '', given).toMatch(rule)
   })
 })
 

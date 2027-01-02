@@ -70,20 +70,28 @@ export function toneAccepted(hanzi: string, pinyin: string, index: number, given
 
 const PUNCT = /^[，。？！、]$/
 
+type Lookup = (hanzi: string) => string | undefined
+
+/** Lauseen sanan pinyin sellaisena kuin se kuullaan: 不是 on bú shì ja 一杯 on yì bēi. */
+export function heardPinyin(tokens: string[], i: number, lookup: Lookup): string {
+  const t = tokens[i]
+  if (PUNCT.test(t)) return t
+  const own = lookup(t) ?? '?'
+  const next = tokens[i + 1]
+  const after = next && !PUNCT.test(next) ? lookup(next) : undefined
+  // 一月 (tammikuu) on järjestysluku, joten tooni säilyy.
+  const ordinal = t === '一' && /^[月号]/.test(next ?? '')
+  const heard = ordinal ? null : sandhi(t, after ? toneOf(syllables(after)[0]) : null)
+  return heard === null ? own : withTone(t === '不' ? 'bu' : 'yi', heard)
+}
+
 /** Rakentaa lauseen pinyinin sanojen pinyinistä ja hoitaa 不- ja 一-säännöt. */
-export function sentencePinyin(ex: string, lookup: (hanzi: string) => string | undefined): string {
+export function sentencePinyin(ex: string, lookup: Lookup): string {
   const tokens = ex.split(' ')
-  const parts = tokens.map((t) => (PUNCT.test(t) ? t : (lookup(t) ?? '?')))
   let out = ''
   tokens.forEach((t, i) => {
     // Heittomerkki erottaa vokaalilla alkavan tavun: tiān'ān.
-    let p = parts[i].replace(/ (?=[aeoāáǎàēéěèōóǒò])/g, "'").replace(/ /g, '')
-    const next = parts[i + 1]
-    const nextTone = next && next !== '?' && !PUNCT.test(next) ? toneOf(syllables(next)[0]) : null
-    // 一月 (tammikuu) on järjestysluku, joten tooni säilyy.
-    const ordinal = t === '一' && /^[月号]/.test(tokens[i + 1] ?? '')
-    const heard = ordinal ? null : sandhi(t, nextTone)
-    if (heard !== null) p = withTone(t === '不' ? 'bu' : 'yi', heard)
+    const p = heardPinyin(tokens, i, lookup).replace(/ (?=[aeoāáǎàēéěèōóǒò])/g, "'").replace(/ /g, '')
     if (PUNCT.test(t)) out += { '，': ',', '。': '.', '？': '?', '！': '!', '、': ',' }[t]
     else out += (out ? ' ' : '') + p
   })

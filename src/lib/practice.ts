@@ -56,10 +56,10 @@ export type DrillReadiness =
   /** words: aloita vielä missing sanaa. due: harjoitus aukeaa, kun päivän kertaukset on tehty. */
   | { ready: false; reason: 'words' | 'due'; missing: number }
 
-/** Näin monta aloitettua sanaa Puhu ja Piirrä merkki vähintään tarvitsevat. */
+/** Näin monta aloitettua sanaa Piirrä merkki vähintään tarvitsee. */
 export const DRILL_MIN_WORDS = 4
 
-/** Voiko sanoja puhua tai kirjoittaa jo? Sanat voivat olla mitä vain aloitettuja. */
+/** Voiko sanoja kirjoittaa jo? Sanat voivat olla mitä vain aloitettuja. Puhumisen ehto: speakReadiness. */
 export function wordsReadiness(s: State, unit?: number): DrillReadiness {
   let n = 0
   for (const w of WORDS) if ((unit === undefined || w.unit === unit) && isStarted(s, w.id) && ++n >= DRILL_MIN_WORDS) return { ready: true }

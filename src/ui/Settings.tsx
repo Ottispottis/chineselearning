@@ -38,12 +38,12 @@ const METHODS: Array<[title: string, text: string, source: string]> = [
   ],
   [
     'Lauseet: ensin ymmärrät, sitten rakennat',
-    'Kielen oppii käyttämällä sitä: ymmärtämällä viestejä ja tuottamalla niitä itse. Siksi sama lause tulee ensin luettavaksi, sitten rakennettavaksi ja lopuksi vain kuultavaksi.',
+    'Kielen oppii käyttämällä sitä: ymmärtämällä viestejä ja tuottamalla niitä itse. Siksi kierroksen oudoimmat lauseet luetaan, tutummat rakennetaan ja tutuimmat kootaan pelkän kuullun mukaan.',
     'Nation 2007 (merkitykseen keskittyvä syöte ja tuotos)',
   ],
   [
     'Puhut itse ja näet sävelkulun',
-    'Oma tuottaminen on eri taito kuin ymmärtäminen. Kun opiskelijat vertasivat oman puheensa sävelkäyrää äidinkielisen puhujan käyrään yhdeksän viikon ajan, heidän tooninsa paranivat. Tutkimus oli pieni (35 opiskelijaa), joten tulos on suuntaa antava.',
+    'Oma tuottaminen on eri taito kuin ymmärtäminen. Kun opiskelijat vertasivat oman puheensa sävelkäyrää äidinkielisen puhujan käyrään yhdeksän viikon ajan, osa heidän tooneistaan parani. Tutkimus oli pieni (35 opiskelijaa), joten tulos on suuntaa antava.',
     'Chun, Jiang, Meyr & Yang 2015',
   ],
   [
@@ -116,7 +116,7 @@ export function Settings() {
 
       <section class="card">
         <h2>Ääni</h2>
-        <p>Sanat ja Toonikorva ovat kahden kiinaa äidinkielenään puhuvan äänitteitä. Lauseet ja {SYNTHETIC_WORDS} sanaa on tehty tekoäänellä.</p>
+        <p>Sanat ja Toonikorva ovat kahden kiinaa äidinkielenään puhuvan äänitteitä. Lauseet, tarinat ja {SYNTHETIC_WORDS} sanaa on tehty tekoäänellä.</p>
         <div class="field">
           <span>Puhenopeus</span>
           <div class="segmented" role="group" aria-label="Puhenopeus">

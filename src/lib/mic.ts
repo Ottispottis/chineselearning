@@ -266,6 +266,8 @@ export async function record({ onReady, onLevel, limit = 6, signal, finish }: Re
     stream?.getTracks().forEach((t) => t.stop())
     await ctx?.close().catch(() => {})
     route('playback')
+    // Keskeytys tarkoittaa, että harjoituksesta poistuttiin ja leaveMic ehti jo käydä: viimeistellään sen työ.
+    if (signal.aborted) route('auto')
   }
 }
 

@@ -20,7 +20,7 @@ Tee tämä **ennen ensimmäistä harjoitusta**:
 
 Safari voi poistaa sivuston tiedot, jos sivulla ei käy viikkoon. Koti-valikkoon lisättyä sovellusta tämä ei koske. Sillä on myös oma tallennustilansa, joten Safarissa kertynyt edistyminen ei siirry mukana itsestään.
 
-Sanat ja Toonikorva ovat äidinkielisten puhujien äänitteitä. Lauseet ja muutama kymmenen sanaa on tehty puhesynteesillä, koska niistä ei ole äänitettä. Puhelimen omaa kiinan ääntä käytetään vain, jos äänipakettia ei ole vielä ladattu. iPhone antaa selaimelle yleensä vain perusäänen, vaikka asetuksista valitsisi paremman.
+Sanat ja Toonikorva ovat äidinkielisten puhujien äänitteitä. Lauseet, tarinat ja muutama kymmenen sanaa on tehty puhesynteesillä, koska niistä ei ole äänitettä. Puhelimen omaa kiinan ääntä käytetään vain, jos äänipakettia ei ole vielä ladattu. iPhone antaa selaimelle yleensä vain perusäänen, vaikka asetuksista valitsisi paremman.
 
 ## Varmuuskopiot
 
