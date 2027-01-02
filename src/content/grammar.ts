@@ -29,7 +29,7 @@ export type Item =
   | { kind: 'fix'; bad: string; at: number; right: string; why?: string }
   /** Kumpi merkitys? */
   | { kind: 'mean'; zh: string; right: string; wrong: string; why?: string }
-  /** Muuta lause toiseksi. extra = ylimääräiset laatat, also = muut oikeat järjestykset. */
+  /** Muuta lause toiseksi. extra = ylimääräiset laatat, also = muut oikeat vastaukset. Ne voivat jättää laattoja käyttämättä. */
   | { kind: 'turn'; ask: string; from: string; right: string; extra: string[]; also: string[]; why?: string }
 
 export interface Structure {
@@ -757,7 +757,7 @@ export const STRUCTURES: Structure[] = [
         ['我 说 会 一点 中文 。', '会 tulee toisen verbin eteen.'],
         ['我 想 说 一点 中文 。', 'Tämä on toive: haluaisin puhua vähän kiinaa.'],
       ]),
-      turn('Pyydä kohteliaasti: voitko auttaa minua?', '你 帮 我 。', '你 可以 帮 我 吗 ？'),
+      turn('Pyydä kohteliaasti: voitko auttaa minua?', '你 帮 我 。', '你 可以 帮 我 吗 ？', [], ['可以 帮 我 吗']),
       mean('团团 ！ 这 个 饺子 不 可以 吃 ！', 'Tuantuan! Tätä dumplingia ei saa syödä!', 'Tuantuan! Tätä dumplingia en halua syödä!', '不可以 kieltää luvan.'),
       pick('Olet museossa. Kysy, saako kuvata.', '这儿 可以 拍照 吗 ？', [
         ['这儿 会 拍照 吗 ？', '会 on taito. Lupa on 可以.'],
@@ -874,7 +874,7 @@ export const STRUCTURES: Structure[] = [
       fix('我 是 芬兰 人 ， 你 吗* ？', '我 是 芬兰 人 ， 你 呢 ？', 'Pelkän sanan perään ”entä…?” on 呢.'),
       gap('呢', '我 的 手机 呢 ？', '呢 tulee aivan loppuun: ensin asia, josta kysyt, sitten 呢.'),
       mean('我 的 手机 呢 ？', 'Missä kännykkäni on?', 'Onko tämä kännykkäni?', 'Kun mitään ei ole vielä kysytty, 呢 kysyy, missä jokin on.'),
-      turn('Vastaa, ettei sinulla ole kiire, ja kysy samaa.', '你 今天 忙 吗 ？', '我 今天 不 忙 ， 你 呢 ？', ['吗']),
+      turn('Vastaa, ettei sinulla ole kiire, ja kysy samaa.', '你 今天 忙 吗 ？', '我 今天 不 忙 ， 你 呢 ？', ['吗'], ['我 不 忙 你 呢']),
       mean('服务员 ！ 已经 半 个 小时 了 ， 我 的 鱼 呢 ？', 'Missä kalani viipyy?', 'Haluaisin myös kalaa.', '我的鱼呢 on ”missä kalani on?”. Asiakas on odottanut jo puoli tuntia.'),
     ],
   },
@@ -1028,7 +1028,7 @@ export const STRUCTURES: Structure[] = [
       gap('先', '我们 先 去 酒店 吧 。'),
       fix('我 先 喝 咖啡 ， 以后* 上班 。', '我 先 喝 咖啡 ， 然后 上班 。', '以后 on ”myöhemmin” tai ”jonkin jälkeen”. ”Sitten” on 然后.'),
       mean('他 先 吃 二 十 个 饺子 ， 然后 坐 地铁 去 饭馆 。', 'Ensin hän syö, sitten hän menee ravintolaan.', 'Ensin hän menee ravintolaan, sitten hän syö.', 'Sanan 先 perässä on se, mikä tehdään ensin.'),
-      turn('Yhdistä: ensin kotiin, sitten nukkumaan.', '他 回 家 。 他 睡觉 。', '他 先 回 家 ， 然后 睡觉 。', ['以后']),
+      turn('Yhdistä: ensin kotiin, sitten nukkumaan.', '他 回 家 。 他 睡觉 。', '他 先 回 家 ， 然后 睡觉 。', ['以后'], ['他 回 家 然后 睡觉', '他 回 家 以后 睡觉']),
       gap('然后', '我 先 喝 咖啡 ， 然后 上班 。', '然后 aloittaa jälkimmäisen osan.'),
     ],
   },
@@ -1176,7 +1176,7 @@ export const STRUCTURES: Structure[] = [
       gap('一下', '请 等 一下 。'),
       fix('请 等 一点* 。', '请 等 一下 。', '一点 on pieni määrä jotakin. Lyhyt hetki on 一下.'),
       mean('等 一下 ， 我 用 你 的 手机 给 苹果 拍照 。', 'Hetkinen, otan kännykälläsi kuvan omenasta.', 'Odotan tunnin, että saan kuvan omenasta.', '等一下 on ”hetkinen”.'),
-      turn('Kevennä pyyntöä sanalla 一下.', '我 可以 用 你 的 手机 吗 ？', '我 可以 用 一下 你 的 手机 吗 ？', [], ['我 可以 用 你 的 手机 一下 吗', '我 用 你 的 手机 一下 可以 吗']),
+      turn('Kevennä pyyntöä sanalla 一下.', '我 可以 用 你 的 手机 吗 ？', '我 可以 用 一下 你 的 手机 吗 ？', [], ['我 可以 用 你 的 手机 一下 吗', '我 用 你 的 手机 一下 可以 吗', '可以 用 一下 你 的 手机 吗']),
       pick('Pyydä työkaveria käymään pöytäsi luona.', '你 来 一下 。', [
         ['你 一下 来 。', '一下 tulee verbin perään.'],
         ['你 来 一次 。', 'Tämä on ”tule yhden kerran”. Kevennys on 一下.'],
@@ -1211,7 +1211,7 @@ export const STRUCTURES: Structure[] = [
       ]),
       mean('他 每天 都 给 爱诺 发 照片 。', 'Hän lähettää Ainolle kuvia joka päivä.', 'Aino lähettää hänelle kuvia joka päivä.', 'Sanan 给 perässä on saaja.'),
       fix('请 在* 他 打电话 。', '请 给 他 打电话 。', '在 kertoo paikan. Saaja merkitään sanalla 给.'),
-      turn('Pyydä samaa toiselta: voitko lähettää minulle kuvia?', '我 给 你 发 照片 。', '你 可以 给 我 发 照片 吗 ？', [], ['你 可以 发 给 我 照片 吗', '你 可以 发 照片 给 我 吗']),
+      turn('Pyydä samaa toiselta: voitko lähettää minulle kuvia?', '我 给 你 发 照片 。', '你 可以 给 我 发 照片 吗 ？', [], ['你 可以 发 给 我 照片 吗', '你 可以 发 照片 给 我 吗', '可以 给 我 发 照片 吗']),
       pick('Äiti laittoi pikkuveljelle ruokaa.', '妈妈 给 弟弟 做 了 面条 。', [
         ['弟弟 给 妈妈 做 了 面条 。', 'Tässä pikkuveli laittoi ruokaa äidille.'],
         ['妈妈 在 弟弟 做 了 面条 。', '在 kertoo paikan. Saaja merkitään sanalla 给.'],
@@ -1274,7 +1274,7 @@ export const STRUCTURES: Structure[] = [
         ['你 不 舒服 如果 ， 就 在 家 休息 吧 。', '如果 tulee ehdon alkuun.'],
       ]),
       fix('因为* 你 饿 了 ， 我们 就 去 吃饭 。', '如果 你 饿 了 ， 我们 就 去 吃饭 。', '因为 on ”koska”. ”Jos” on 如果.'),
-      turn('Yhdistä jos-lauseeksi.', '明天 很 冷 。 我 不 去 。', '如果 明天 很 冷 ， 我 就 不 去 。', [], ['明天 如果 很 冷 我 就 不 去', '我 如果 明天 很 冷 就 不 去']),
+      turn('Yhdistä jos-lauseeksi.', '明天 很 冷 。 我 不 去 。', '如果 明天 很 冷 ， 我 就 不 去 。', [], ['明天 如果 很 冷 我 就 不 去', '我 如果 明天 很 冷 就 不 去', '如果 明天 很 冷 我 不 去', '明天 如果 很 冷 我 不 去']),
       mean('如果 你 不 懂 ， 就 告诉 我 。', 'Jos et ymmärrä, sano minulle.', 'Et ymmärtänyt, vaikka sanoin sen sinulle.', '如果 on ”jos”, ja 就 tuo sen, mitä silloin tehdään.'),
       fix('所以* 下雨 ， 我 就 不 去 了 。', '要是 下雨 ， 我 就 不 去 了 。', '所以 on ”siksi”. 要是 on puhekielen ”jos”, ja se toimii kuten 如果.'),
       mean('要是 下雨 ， 我 就 不 去 了 。', 'Jos sataa, en lähdekään.', 'Koska satoi, en lähtenyt.', '要是 on ”jos”: vielä ei tiedetä, sataako.'),
@@ -1307,7 +1307,7 @@ export const STRUCTURES: Structure[] = [
       ]),
       gap('所以', '今天 下雨 ， 所以 我 没 去 跑步 。', '所以 aloittaa seurauksen ja tulee jo tekijän eteen.'),
       fix('因为 我 很 累 ， 但是* 我 想 回 家 。', '因为 我 很 累 ， 所以 我 想 回 家 。', 'Väsymys on syy lähteä kotiin. Seuraus alkaa sanalla 所以.'),
-      turn('Yhdistä syyksi ja seuraukseksi.', '太 贵 。 我 没 买 。', '因为 太 贵 ， 所以 我 没 买 。', ['但是']),
+      turn('Yhdistä syyksi ja seuraukseksi.', '太 贵 。 我 没 买 。', '因为 太 贵 ， 所以 我 没 买 。', ['但是'], ['太 贵 所以 我 没 买', '因为 太 贵 我 没 买', '我 没 买 因为 太 贵', '因为 太 贵 所以 没 买']),
       pick('Haluat kuulla syyn. Kysy, miksi toinen opiskelee kiinaa.', '你 为什么 学习 中文 ？', [
         ['你 因为 学习 中文 ？', '因为 on ”koska”. ”Miksi” on 为什么.'],
         ['你 怎么 学习 中文 ？', '怎么 kysyy tapaa: miten opiskelet?'],
@@ -1548,7 +1548,7 @@ export const STRUCTURES: Structure[] = [
         ['我 不 让 妈妈 去 。', 'Tässä sinä kiellät äitiä.'],
         ['妈妈 不 我 让 去 。', 'Henkilö tulee vasta sanan 让 jälkeen.'],
       ]),
-      turn('Lisää syy: tämä asia ilahduttaa sinua.', '我 很 高兴 。', '这 件 事 让 我 很 高兴 。', ['因为']),
+      turn('Lisää syy: tämä asia ilahduttaa sinua.', '我 很 高兴 。', '这 件 事 让 我 很 高兴 。', ['做']),
       pick('Ystävä ei saa kännykkäänsä toimimaan. Tarjoudu vilkaisemaan sitä.', '让 我 看 一下 。', [
         ['我 让 看 一下 。', 'Katsoja tulee sanan 让 jälkeen: 让我看.'],
         ['让 你 看 一下 。', 'Tässä katsoja olisi ystäväsi.'],
@@ -1577,7 +1577,7 @@ export const STRUCTURES: Structure[] = [
         ['桌子 在 你 的 手机 上 。', 'Tässä pöytä on kännykän päällä.'],
       ]),
       fix('我 朋友 在 芬兰 里* 工作 。', '我 朋友 在 芬兰 工作 。', 'Maan nimen perään ei tule 里. Pelkkä 在 riittää.'),
-      turn('Kerro, mitä jääkaapissa on. Aloita paikasta.', '牛奶 在 冰箱 里 。', '冰箱 里 有 牛奶 。', ['在']),
+      turn('Kerro, mitä jääkaapissa on. Aloita paikasta.', '牛奶 在 冰箱 里 。', '冰箱 里 有 牛奶 。', ['在'], ['在 冰箱 里 有 牛奶']),
       pick('Sisko etsii vaatteitaan. Ne ovat kaikki sängyllä.', '你 的 衣服 都 在 床 上 。', [
         ['你 的 衣服 都 在 床 里 。', '里 on sisällä. Sängyllä on 床上.'],
         ['你 的 衣服 都 床 上 在 。', '在 tulee paikan eteen.'],
@@ -1673,7 +1673,7 @@ export const STRUCTURES: Structure[] = [
       mean('天气 越来越 冷 了 。', 'Sää kylmenee koko ajan.', 'Sää on kylmin juuri nyt.', '越来越 kertoo, että muutos jatkuu.'),
       fix('天气 越来越 很* 冷 了 。', '天气 越来越 冷 了 。'),
       gap('越来越', '我 越来越 喜欢 中文 了 。', '越来越 tulee tunneverbin eteen: 越来越喜欢.'),
-      turn('Muuta: hinta nousee koko ajan.', '水果 很 贵 。', '水果 越来越 贵 了 。', ['很']),
+      turn('Muuta: hinta nousee koko ajan.', '水果 很 贵 。', '水果 越来越 贵 了 。', ['很'], ['水果 越来越 贵']),
       pick('Aluksi kiina oli outoa, nyt se on joka viikko mukavampaa.', '我 越来越 喜欢 中文 了 。', [
         ['我 喜欢 越来越 中文 了 。', '越来越 tulee tunneverbin 喜欢 eteen.'],
         ['我 越来越 不 喜欢 中文 了 。', 'Tämän mukaan pidät kiinasta yhä vähemmän.'],
