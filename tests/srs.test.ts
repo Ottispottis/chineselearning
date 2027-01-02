@@ -527,7 +527,8 @@ function simulate({ newPerDay, days = 120, seed = 7, recall = 0.875, sessions = 
   return { s, reviews, longestWait, allStarted, median: sorted[Math.floor(days / 2)], peak: sorted[days - 1], end: at(2027, 2, days, 19) }
 }
 
-describe('koko sanaston simulaatio', () => {
+// Yli viisi sekuntia hitaalla koneella: oletusraja pysäyttäisi julkaisun, vaikka mikään ei ole rikki.
+describe('koko sanaston simulaatio', { timeout: 60_000 }, () => {
   const healthy = (s: State) => {
     for (const [id, c] of Object.entries(s.cards))
       for (const [k, v] of Object.entries(c)) if (!Number.isFinite(v) && (k !== 'last_review' || c.reps)) throw new Error(`${id}.${k} = ${v}`)
