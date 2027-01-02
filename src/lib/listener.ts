@@ -8,6 +8,8 @@ import type { Request, Response as Reply } from './speechworker'
 
 export const MODEL_MB = 3
 const MODEL_PATIENCE = 6000
+/** Tarkistus kestää tavallisesti alle sekunnin. Tätä pidempi tarkoittaa, että puhelin on lopettanut säikeen kertomatta siitä. */
+const CHECK_PATIENCE = 20_000
 /** Ladattava osuus 0–1, ready = äänteet ja sävel, off = vain sävel */
 export type ListenerState = { kind: 'idle' | 'ready' | 'off' } | { kind: 'loading'; part: number }
 
@@ -69,17 +71,20 @@ function getWorker(): Worker {
     if (data.kind === 'result') job?.resolve(data.result)
     else job?.reject(new Error(data.message))
   }
-  worker.onerror = (e) => {
-    console.warn('Puheen tarkistus kaatui', e.message)
-    modelAnswered?.(false)
-    waiting.forEach(({ reject }) => reject(new Error('worker')))
-    waiting.clear()
-    worker?.terminate()
-    worker = undefined
-    loading = undefined
-    set({ kind: 'off' })
-  }
+  worker.onerror = (e) => crashed(e.message)
   return worker
+}
+
+/** Säie on poissa: odottavat saavat virheen, ja seuraava prepareListener käynnistää uuden. */
+function crashed(why: string) {
+  console.warn('Puheen tarkistus kaatui', why)
+  modelAnswered?.(false)
+  waiting.forEach(({ reject }) => reject(new Error('worker')))
+  waiting.clear()
+  worker?.terminate()
+  worker = undefined
+  loading = undefined
+  set({ kind: 'off' })
 }
 
 /** Hakee mallin, jos sitä ei vielä ole. Epäonnistunut haku yritetään uudelleen seuraavalla kutsulla. */
@@ -123,6 +128,7 @@ export async function check(audio: Float32Array, pinyins: string[]): Promise<Ana
   const result = await new Promise<Analysis>((resolve, reject) => {
     waiting.set(id, { resolve, reject })
     getWorker().postMessage({ kind: 'check', id, audio, pinyins, center } satisfies Request)
+    setTimeout(() => waiting.has(id) && crashed('ei vastausta'), CHECK_PATIENCE)
   })
   if (result.median !== null) {
     medians.push(result.median)
