@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks'
+import { Grammar } from './Grammar'
 import { Home } from './Home'
 import { Match } from './Match'
 import { Celebrations } from './Rewards'
@@ -12,7 +13,7 @@ import { Write } from './Write'
 import { Settings } from './Settings'
 
 /** Harjoitukset, jotka peittävät koko näytön ja voi rajata yhteen teemaan. */
-const GAMES = { match: Match, speak: Speak, build: Sentences, write: Write }
+const GAMES = { match: Match, speak: Speak, build: Sentences, write: Write, grammar: Grammar }
 export type Game = keyof typeof GAMES | 'story'
 
 type Tab = 'home' | 'tones' | 'words' | 'settings'

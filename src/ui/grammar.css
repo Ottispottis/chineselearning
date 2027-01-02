@@ -1,0 +1,837 @@
+/* Rakenteet. Laatat, vaihtoehdot ja palaute ovat samat kuin Lauseissa (sentences.css). Molemmat tyylit
+   latautuvat missä järjestyksessä tahansa, joten säännöt ovat .session.rakenne-luokkien alla. */
+
+/* Palikan väri kertoo saman kuin sen päällä lukeva nimi. */
+.session.rakenne .who { --rc: var(--t1); }
+.session.rakenne .verb { --rc: var(--jade-text); }
+.session.rakenne .what { --rc: var(--t2); }
+.session.rakenne .when { --rc: var(--t3); }
+.session.rakenne .how { --rc: var(--t4); }
+.session.rakenne .key { --rc: var(--red-text); }
+
+/* ---------- Yläreuna ---------- */
+
+.session.rakenne .rak-h1 {
+  flex: 1;
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.session.rakenne .rak-count,
+.session.rakenne .rak-where {
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.session.rakenne .rak-where {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.session.rakenne .rak-back .icon {
+  rotate: 180deg;
+}
+
+.session.rakenne .rak-state {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.session.rakenne .rak-state.m0 {
+  color: var(--red-text);
+}
+
+.session.rakenne .rak-state.m2,
+.session.rakenne .rak-state.m3 {
+  color: var(--jade-text);
+}
+
+.session.rakenne .rak-bamboo rect {
+  fill: none;
+  stroke: color-mix(in srgb, var(--muted) 45%, transparent);
+  stroke-width: 1.6;
+  stroke-dasharray: 2.6 2;
+}
+
+.session.rakenne .rak-bamboo .on {
+  fill: var(--jade);
+  stroke: var(--jade);
+  stroke-dasharray: none;
+}
+
+.session.rakenne .rak-bamboo .leaf {
+  fill: var(--jade);
+}
+
+@media (prefers-color-scheme: dark) {
+  .session.rakenne .rak-bamboo {
+    --jade: #5fb187;
+  }
+}
+
+/* ---------- Lista ---------- */
+
+.session.rakenne .rak-list {
+  gap: 18px;
+  padding-top: 8px;
+}
+
+.session.rakenne .rak-list section {
+  display: grid;
+  gap: 8px;
+}
+
+.session.rakenne .rak-list h2 {
+  font-size: 17px;
+}
+
+.session.rakenne .rak-next,
+.session.rakenne .rak-mix {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 2px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: 0 3px 0 var(--lip);
+  text-align: left;
+  line-height: 1.3;
+  transition: transform 0.08s, box-shadow 0.08s;
+}
+
+.session.rakenne .rak-next {
+  border-color: var(--jade);
+  box-shadow: 0 4px 0 var(--jade);
+}
+
+.session.rakenne .rak-next:active,
+.session.rakenne .rak-mix:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--lip);
+}
+
+.session.rakenne .rak-next > span,
+.session.rakenne .rak-mix > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+
+.session.rakenne .rak-next em {
+  display: block;
+  color: var(--jade-text);
+  font-size: 13.5px;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.session.rakenne .rak-next b,
+.session.rakenne .rak-mix b {
+  display: block;
+  font-size: 19px;
+  line-height: 1.25;
+  font-weight: 750;
+}
+
+.session.rakenne .rak-next small,
+.session.rakenne .rak-mix small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.session.rakenne .rak-next .icon,
+.session.rakenne .rak-mix > .icon {
+  color: var(--muted);
+}
+
+.session.rakenne .rak-mix {
+  margin-top: -6px;
+}
+
+.session.rakenne .rak-mix:disabled {
+  border-style: dashed;
+  background: transparent;
+  box-shadow: none;
+}
+
+.session.rakenne .rak-mix:disabled b {
+  color: var(--muted);
+}
+
+.session.rakenne .rak-mix-art {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--t3) var(--tint), var(--surface));
+  color: var(--t3);
+}
+
+.session.rakenne .rak-mix:disabled .rak-mix-art {
+  background: var(--sunken);
+  color: var(--muted);
+}
+
+.session.rakenne .rak-wait {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.session.rakenne .rak-wait .panda {
+  flex: none;
+}
+
+.session.rakenne .rak-wait .bubble {
+  font-size: 16px;
+}
+
+.session.rakenne .rak-wait .bubble::before {
+  left: -5px;
+  top: calc(50% - 8px);
+}
+
+.session.rakenne .rak-rows {
+  padding: 2px 0;
+  overflow: hidden;
+  text-align: left;
+}
+
+.session.rakenne .rak-rows li {
+  display: block;
+  padding: 0;
+}
+
+.session.rakenne .rak-rows li + li {
+  border-top: 1px solid var(--line);
+}
+
+.session.rakenne .rak-rows button {
+  width: 100%;
+  min-height: 62px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px 8px 12px;
+  text-align: left;
+}
+
+.session.rakenne .rak-rows button:active {
+  background: var(--bg);
+}
+
+.session.rakenne .rak-rows button:focus-visible {
+  outline-offset: -4px;
+  border-radius: 20px;
+}
+
+.session.rakenne .rak-lock {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--sunken);
+  color: var(--muted);
+}
+
+.session.rakenne .rak-name {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  line-height: 1.3;
+}
+
+.session.rakenne .rak-name b {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.session.rakenne .rak-name > span,
+.session.rakenne .rak-name > small {
+  color: var(--muted);
+  font-size: 16px;
+}
+
+.session.rakenne .rak-rows .locked b {
+  color: var(--muted);
+}
+
+.session.rakenne .rak-rows .icon {
+  flex: none;
+}
+
+.session.rakenne .rak-all {
+  flex: none;
+}
+
+.session.rakenne .rak-legend b {
+  color: var(--ink);
+}
+
+/* ---------- Sivu ---------- */
+
+.session.rakenne .rak-page {
+  gap: 16px;
+  padding-bottom: 28px;
+}
+
+.session.rakenne .rak-title {
+  font-size: 28px;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.session.rakenne .rak-what {
+  margin-top: -6px;
+  font-size: 19px;
+  line-height: 1.4;
+}
+
+.session.rakenne .rak-page h2 {
+  font-size: 18px;
+}
+
+.session.rakenne .rak-page h3 {
+  color: inherit;
+  font-size: 15px;
+}
+
+.session.rakenne .rak-page .card {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+}
+
+.session.rakenne .rak-model,
+.session.rakenne .rak-examples li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.session.rakenne .rak-model > div:last-child,
+.session.rakenne .rak-examples li > div:last-child {
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.session.rakenne .rak-examples .note {
+  margin-top: -8px;
+}
+
+.session.rakenne .rak-examples ul {
+  display: grid;
+  gap: 10px;
+}
+
+.session.rakenne .rak-examples li + li {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.session.rakenne .rak-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  margin-left: -5px;
+}
+
+.session.rakenne .rak-wd {
+  display: inline-flex;
+  align-items: flex-end;
+}
+
+.session.rakenne .rak-wd button {
+  min-width: 36px;
+  min-height: 52px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  padding: 2px 5px;
+  border-radius: 10px;
+}
+
+.session.rakenne .rak-wd .pinyin {
+  flex-wrap: nowrap;
+  gap: 0 2px;
+  font-size: 14px;
+  line-height: 1.25;
+}
+
+.session.rakenne .rak-wd .zh,
+.session.rakenne .rak-wd .punct {
+  font-size: 25px;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.session.rakenne .rak-wd .punct {
+  margin: 0 0 4px -4px;
+}
+
+.session.rakenne .rak-wd .on {
+  background: var(--jade-soft);
+  box-shadow: inset 0 0 0 2px var(--jade);
+}
+
+/* Kaava: paikka on katkoviivoitettu, kunnes palikka asettuu siihen. */
+.session.rakenne .rak-blocks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 6px;
+  padding-top: 14px;
+  border-top: 2px dashed var(--line);
+}
+
+.session.rakenne .rak-blocks li {
+  flex: 1 1 auto;
+  max-width: 172px;
+  display: grid;
+  justify-items: stretch;
+  align-content: start;
+  gap: 4px;
+  text-align: center;
+  line-height: 1.2;
+}
+
+.session.rakenne .rak-blocks small {
+  color: var(--rc);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.session.rakenne .rak-slot {
+  display: grid;
+  border-radius: 13px;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--rc) 35%, transparent);
+}
+
+.session.rakenne .rak-block {
+  position: relative;
+  min-width: 46px;
+  padding: 8px 10px;
+  border: 2px solid var(--rc);
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--rc) 12%, var(--surface));
+  color: var(--ink);
+  font-size: 23px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* Rakenteen oma sana on täysi leima, joten sen erottaa ilman väriäkin. */
+.session.rakenne .key .rak-block {
+  border-color: var(--red);
+  background: var(--red);
+  color: var(--on-red);
+  font-weight: 600;
+}
+
+.session.rakenne .rak-fi {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.session.rakenne .rak-again {
+  justify-self: center;
+  margin-bottom: -8px;
+}
+
+.session.rakenne .rak-bad,
+.session.rakenne .rak-good {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 2px dashed var(--red);
+  border-radius: 16px;
+  background: var(--red-soft);
+  line-height: 1.35;
+}
+
+.session.rakenne .rak-good {
+  border: 2px solid var(--jade);
+  background: var(--jade-soft);
+}
+
+.session.rakenne .rak-bad h3 {
+  color: var(--red-text);
+}
+
+.session.rakenne .rak-good h3 {
+  color: var(--jade-text);
+}
+
+.session.rakenne .rak-bad > div,
+.session.rakenne .rak-good > div:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+
+.session.rakenne .rak-slip .zh {
+  font-size: 22px;
+  line-height: 1.35;
+}
+
+.session.rakenne .rak-bad .zh {
+  text-decoration: line-through 2px var(--red);
+}
+
+.session.rakenne .rak-mark {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: var(--red);
+  color: var(--on-red);
+}
+
+.session.rakenne .rak-good .rak-mark {
+  background: var(--jade);
+  color: var(--on-jade);
+}
+
+.session.rakenne .rak-good .round {
+  background: var(--surface);
+}
+
+.session.rakenne .rak-note {
+  display: grid;
+  gap: 4px;
+  padding-inline: 4px;
+}
+
+.session.rakenne .rak-fun {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.session.rakenne .rak-fun .panda {
+  flex: none;
+}
+
+.session.rakenne .rak-fun .bubble {
+  min-width: 0;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.session.rakenne .rak-fun .bubble::before {
+  left: -5px;
+  top: calc(50% - 8px);
+}
+
+/* Sanan merkitys nousee napin päälle. */
+.session.rakenne .rak-card-room {
+  position: absolute;
+  z-index: 5;
+  inset: auto 0 0;
+}
+
+.session.rakenne .rak-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 118px;
+  padding: 14px 12px calc(16px + max(var(--bottom) - 8px, 0px)) var(--pad);
+  border-radius: 26px 26px 0 0;
+  background: var(--surface);
+  box-shadow: 0 -8px 30px #0000002b;
+  animation: rise 0.22s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.session.rakenne .rak-card strong {
+  flex: none;
+  max-width: 130px;
+  font-size: 38px;
+  line-height: 1.15;
+  font-weight: 500;
+}
+
+.session.rakenne .rak-card > div:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+
+.session.rakenne .rak-card p {
+  font-size: 17px;
+  line-height: 1.3;
+  font-weight: 650;
+}
+
+.session.rakenne .rak-card-tools {
+  flex: none;
+  display: grid;
+  justify-items: center;
+}
+
+.session.rakenne .rak-card-tools .caption {
+  display: none;
+}
+
+/* ---------- Tehtävät ---------- */
+
+.session.rakenne .rak-task {
+  --piece: 58px;
+  --gap: 8px;
+  gap: 16px;
+}
+
+.session.rakenne .rak-topic {
+  margin-top: -14px;
+  color: var(--muted);
+  font-size: 15px;
+  text-align: center;
+}
+
+.session.rakenne .lause-prompt {
+  min-height: 72px;
+}
+
+.session.rakenne .lause-prompt .panda {
+  flex: none;
+}
+
+.session.rakenne .lause-prompt .bubble small {
+  display: block;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.session.rakenne .lause-options button {
+  min-height: 60px;
+  font-weight: 600;
+}
+
+.session.rakenne .rak-opt {
+  display: block;
+  font-size: 22px;
+  line-height: 1.3;
+  font-weight: 500;
+  hyphens: none;
+}
+
+.session.rakenne .rak-py {
+  display: block;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.3;
+  font-weight: 500;
+  hyphens: none;
+}
+
+.session.rakenne .options .dim {
+  opacity: 0.55;
+}
+
+.session.rakenne .rak-says {
+  flex: none;
+}
+
+.session.rakenne .lause-answer .ghost {
+  visibility: hidden;
+}
+
+.session.rakenne .rak-loose {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 60px;
+}
+
+.session.rakenne .piece.key {
+  border-color: var(--red);
+  background: var(--red-soft);
+  box-shadow: 0 3px 0 var(--red);
+}
+
+.session.rakenne .piece.gone {
+  visibility: hidden;
+}
+
+.session.rakenne .rak-sentence {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 4px;
+  padding: 14px 12px;
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+/* Välimerkki ei jää yksin rivin alkuun. */
+.session.rakenne .rak-group {
+  display: inline-flex;
+  align-items: center;
+  gap: inherit;
+}
+
+.session.rakenne .rak-sentence .punct {
+  align-self: flex-end;
+  padding-bottom: 6px;
+  font-size: 24px;
+}
+
+.session.rakenne .piece.flat {
+  min-width: 0;
+  padding: 0 4px;
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+}
+
+/* Rako on kapea, mutta sen kosketusala ulottuu viereisten sanojen päälle. */
+.session.rakenne .rak-gap {
+  position: relative;
+  width: 24px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+}
+
+.session.rakenne .rak-gap::before {
+  content: '';
+  position: absolute;
+  inset: -4px -10px;
+}
+
+.session.rakenne .rak-gap i {
+  width: 20px;
+  height: 40px;
+  border: 2px dashed var(--red);
+  border-radius: 8px;
+  background: var(--red-soft);
+}
+
+.session.rakenne .rak-gap:active i {
+  background: var(--red);
+}
+
+.session.rakenne .rak-sentence .good {
+  border-color: var(--jade);
+  background: var(--jade-soft);
+  box-shadow: 0 3px 0 var(--jade);
+}
+
+.session.rakenne .rak-sentence .bad,
+.session.rakenne .rak-sentence .out {
+  border: 2px dashed var(--red);
+  background: var(--red-soft);
+  box-shadow: 0 3px 0 var(--red);
+}
+
+.session.rakenne .rak-sentence .bad {
+  opacity: 0.75;
+}
+
+.session.rakenne .rak-sentence .out .zh,
+.session.rakenne .rak-sentence .bad.drop .zh {
+  text-decoration: line-through 2.5px var(--red);
+}
+
+.session.rakenne .rak-sentence .drop {
+  animation: rak-drop 0.35s var(--spring);
+}
+
+/* Oikea kohta tuodaan näkyviin palautteen yläpuolelle (pudotusliike huomioiden). */
+.session.rakenne .rak-task :is(.good, .right) {
+  scroll-margin: 12px 0 48px;
+}
+
+@keyframes rak-drop {
+  from { opacity: 0; translate: 0 -34px; rotate: -8deg; }
+}
+
+.session.rakenne .fixing {
+  gap: 10px 7px;
+}
+
+.session.rakenne .fixing button {
+  border-radius: 15px;
+}
+
+.session.rakenne .fixing button:active:not(:disabled) .piece {
+  top: 2px;
+  box-shadow: 0 1px 0 var(--lip);
+}
+
+/* Muutettava lause */
+.session.rakenne .rak-from {
+  align-self: center;
+  padding: 7px 16px;
+  border-radius: 14px;
+  background: var(--sunken);
+  font-size: 22px;
+  line-height: 1.3;
+}
+
+.session.rakenne .verdict {
+  min-height: 0;
+}
+
+.session.rakenne .verdict .feedback p {
+  font-size: 16px;
+}
+
+/* ---------- Tulos ---------- */
+
+.session.rakenne .rak-grown {
+  display: grid;
+  justify-items: center;
+}
+
+.session.rakenne .rak-weak {
+  text-align: left;
+}
+
+.session.rakenne .rak-weak li {
+  border: 0;
+}
+
+/* ---------- Näytön koko ---------- */
+
+@media (max-height: 700px) {
+  .session.rakenne .rak-task {
+    --piece: 54px;
+    gap: 12px;
+  }
+
+  .session.rakenne .lause-prompt .panda {
+    width: 54px;
+    height: 54px;
+  }
+
+  .session.rakenne .lause-prompt {
+    min-height: 60px;
+  }
+
+  .session.rakenne .lause-options button {
+    min-height: 54px;
+  }
+
+  .session.rakenne .rak-opt {
+    font-size: 20px;
+  }
+}

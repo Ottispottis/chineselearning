@@ -1,5 +1,6 @@
 import type { Game } from './App'
 import { useEffect, useMemo, useState } from 'preact/hooks'
+import { STRUCTURES } from '../content/grammar'
 import { UNITS, WORDS } from '../content/vocab'
 import { currentUnit, unitProgress, type UnitProgress } from '../lib/progress'
 import { isStarted } from '../lib/srs'
@@ -277,6 +278,11 @@ function UnitSheet({ s, unit, p, current, onPlay, onClose }: UnitSheetProps) {
           <Icon name="chevron" size={18} />
         </summary>
         <TipCard unit={unit} title={false} />
+        {STRUCTURES.some((x) => x.unit === unit) && (
+          <button type="button" class="link" onClick={() => onPlay('grammar', unit)}>
+            Lue lisää: teeman rakenteet
+          </button>
+        )}
       </details>
       <WordLegend words={words} s={s} />
       <WordList words={words} s={s} />

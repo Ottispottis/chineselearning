@@ -51,6 +51,11 @@ const METHODS: Array<[title: string, text: string, source: string]> = [
     'Kiinan opiskelijat tunnistivat merkit ja muistivat niiden merkityksen paremmin, kun he kirjoittivat ne käsin. Merkin ääntämistä kirjoittaminen ei auttanut muistamaan, joten sitä harjoitellaan erikseen.',
     'Guan, Liu, Chan, Ye & Perfetti 2011',
   ],
+  [
+    'Rakenteet: ensin sääntö, sitten sekaisin',
+    'Kun samaa rakennetta harjoittelee putkeen, se tuntuu helpolta. Kun rakenteet tulevat sekaisin, virheitä tulee enemmän, mutta englannin opiskelijat muistivat ne viikon päästä paremmin. Siksi jokaisella rakenteella on ensin oma harjoitus ja lopuksi Sekoita. Hyöty vaihtelee sen mukaan, mitä opetellaan.',
+    'Nakata & Suzuki 2019; Brunmair & Richter 2019',
+  ],
   ['Lyhyet selitykset suomeksi', 'Kielioppi ja ääntäminen selitetään lyhyesti, koska suora opetus tehoaa paremmin kuin pelkkä altistus.', 'Norris & Ortega 2000'],
 ]
 
