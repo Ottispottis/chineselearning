@@ -193,7 +193,9 @@ describe('jokaisella tehtävällä on tasan yksi vastaus', () => {
     expect(valid(item.right, item.also).has(norm(item.from))).toBe(false)
     for (const o of item.also) {
       expect(checkTurn(item, o.split(' ')).ok, o).toBe(true)
-      expect(o.split(' ').sort(), o).toEqual(words(item.right).sort())
+      // Vastauksen voi koota vain näkyvistä laatoista, mutta kaikkia ei tarvita.
+      const left = [...words(item.right), ...item.extra]
+      for (const t of o.split(' ')) expect(left.splice(left.indexOf(t), 1), `${o}: ${t}`).toEqual([t])
     }
     for (const t of item.extra) expect(words(item.right)).not.toContain(t)
     for (let n = 0; n < 5; n++) {
@@ -203,6 +205,21 @@ describe('jokaisella tehtävällä on tasan yksi vastaus', () => {
     }
     for (const t of item.extra) expect(checkTurn(item, [...words(item.right), t]).ok).toBe(false)
   })
+})
+
+it('muukin oikea tapa sanoa sama kelpaa muunnoksessa', () => {
+  const ok = (id: string, i: number, zh: string) => checkTurn(STRUCTURES.find((x) => x.id === id)!.items[i] as Item & { kind: 'turn' }, zh.split(' ')).ok
+  expect(ok('xianhou', 4, '他 回 家 以后 睡觉')).toBe(true)
+  expect(ok('xianhou', 4, '他 先 回 家 以后 睡觉')).toBe(false)
+  // Sivu itse sanoo, että toinen sidesana voi jäädä pois.
+  expect(ok('yinwei', 4, '太 贵 所以 我 没 买')).toBe(true)
+  expect(ok('yinwei', 4, '因为 太 贵 我 没 买')).toBe(true)
+  expect(ok('yinwei', 4, '太 贵 我 没 买')).toBe(false)
+  expect(ok('ruguo', 4, '如果 明天 很 冷 我 不 去')).toBe(true)
+  expect(ok('yuelai', 4, '水果 越来越 贵')).toBe(true)
+  // 因为这件事我很高兴 on oikeaa kiinaa, joten sitä ei saa voida koota vääräksi vastaukseksi.
+  const rang = STRUCTURES.find((x) => x.id === 'rang')!.items[4] as Item & { kind: 'turn' }
+  expect(rang.extra).not.toContain('因为')
 })
 
 describe('avautuminen', () => {
