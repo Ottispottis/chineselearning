@@ -122,6 +122,18 @@ describe('sallitut järjestykset', () => {
     for (const ex of ['这 件 比 那 件 贵 。', '酒店 在 火车站 后面 。', '我们 先 去 酒店 ， 然后 去 饭馆 。', '请 等 一下 。', '芬兰 的 夏天 不 太 热 。']) fixed(ex)
   })
 
+  it('uudempien teemojen lauserakenteet', () => {
+    expect(also('我们 下 个 星期 见面 吧 。')).toEqual(['下个星期我们见面吧'])
+    expect(also('我 下 个 月 搬 家 。')).toEqual(['下个月我搬家'])
+    expect(also('我 一会儿 去 超市 。')).toEqual(['一会儿我去超市'])
+    expect(also('够 了 ， 谢谢 ！')).toEqual(['谢谢够了'])
+    expect(also('他 又 高 又 瘦 。')).toEqual(['他又瘦又高'])
+    expect(also('没 事 ， 别 担心 。')).toEqual(['别担心没事'])
+    for (const ex of ['请 把 书 放 在 桌子 上 。', '这 个 电影 让 我 很 难过 。', '要是 下雨 ， 我 就 不 去 了 。', '你 的 中文 越来越 好 了 ！', '你 很 像 你 妈妈 。', '公园 里 有 很 多 树 。']) fixed(ex)
+    // 除了 rajaa sen, mikä mainitaan ensin, joten kielten vaihto muuttaisi sanottua.
+    expect(say('除了 中文 ， 我 还 会 说 英文 。', '除了 英文 我 还 会 说 中文').ok).toBe(false)
+  })
+
   it('jokainen vaihtoehto käyttää täsmälleen samat laatat, ja käsin kirjoitetut kohdat ovat käytössä', () => {
     for (const x of SENTENCES) for (const o of orders(x)) expect([...o].sort(), x.id).toEqual([...x.tokens].sort())
     for (const [key, list] of Object.entries(ALSO_RIGHT)) {
@@ -180,6 +192,13 @@ describe('tarkistus', () => {
       ['这 件 比 那 件 贵 。', '比 那 件 这 件 贵', /^(?!.*件[比贵])/],
       ['你 家 的 猫 是 白 的 吗 ？', '你 家 的 是 白 的 猫 吗', /^(?!.*的吗)/],
       ['这 本 书 我 看 完 了 。', '这 本 书 完 我 看 了', /^(?!Kohde)/],
+      ['请 把 书 放 在 桌子 上 。', '请 放 在 桌子 上 把 书', /Ilmaus 把书 sanotaan ennen sanaa 放/],
+      ['他 又 高 又 瘦 。', '他 又 又 高 瘦', /又 sanotaan kahdesti/],
+      ['我 有点 累 。', '我 累 有点', /有点 tulee adjektiivin eteen: 有点累/],
+      ['我 下 个 月 搬 家 。', '我 搬 家 下 个 月', /^Aika sanotaan ennen verbiä/],
+      ['房间 里 的 灯 坏 了 。', '房间 里 灯 的 坏 了', /väliin: 房间里的灯\.$/],
+      // Pilkun takana oleva sana ei ole edellisen verbin kohde.
+      ['要是 下雨 ， 我 就 不 去 了 。', '要是 我 下雨 就 不 去 了', /^(?!Kohde)|^$/],
       ['这 个 中文 怎么 说 ？', '个 这 怎么 中文 说', /^(?!.*个中文)/],
     ]
     for (const [ex, given, rule] of cases) expect(say(ex, given).rule ?? '', given).toMatch(rule)
