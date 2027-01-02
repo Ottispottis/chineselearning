@@ -25,6 +25,10 @@ export function matchPool(s: State, now: number, mode: MatchMode, voice: Voice, 
  * vievät yhden paikan). Vähiten muita estävä valitaan aina ensin.
  */
 function compatible(words: Word[]): number {
+  // Isosta sanastosta riittävän monta löytyy heti järjestyksessä poimimalla. Etusivu laskee tämän joka
+  // avauksella, ja alla oleva jokainen vastaan jokainen -vertailu hidastuisi sanaston neliössä.
+  const quick: Word[] = []
+  for (const w of words) if (!quick.some((x) => confusable(w, x)) && quick.push(w) === MATCH_MIN_WORDS) return MATCH_MIN_WORDS
   let left = words
   let n = 0
   // Tarkkaa määrää ei tarvita rajan yli, ja koko sanaston vertailu olisi hidasta.
