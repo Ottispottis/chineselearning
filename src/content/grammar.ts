@@ -488,7 +488,7 @@ export const STRUCTURES: Structure[] = [
     id: 'zai',
     unit: 5,
     sign: '在 + paikka',
-    title: 'Missä ja missä tehdään',
+    title: 'Missä',
     what: '在 kertoo paikan. Tekemisen paikka sanotaan ennen verbiä.',
     model: '我 在 饭馆 吃 饺子 。',
     blocks: [
@@ -524,7 +524,7 @@ export const STRUCTURES: Structure[] = [
     id: 'lian',
     unit: 5,
     sign: '坐…去…',
-    title: 'Teot tapahtumajärjestyksessä',
+    title: 'Teot järjestyksessä',
     what: 'Teot sanotaan siinä järjestyksessä, jossa ne tapahtuvat.',
     model: '我们 坐 地铁 去 机场 。',
     blocks: [block('who', 'ketkä', '我们', 'me'), block('key', '1. millä', '坐 地铁', 'metrolla'), block('verb', '2. minne', '去 机场', 'lentokentälle')],
