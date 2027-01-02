@@ -35,6 +35,9 @@ PACKS = [range(0, 5), range(5, 10), range(10, 13), range(13, 17), range(17, 20)]
 # Tarinoilla on omat pakettinsa viimeisenä. Teeman numeron paikalla on TALES + tarinan numero.
 TALES = 1000
 PACKS += [range(TALES, TALES + 10), range(TALES + 10, TALES + 20)]
+# Rakenteiden omat lauseet (src/content/grammar.ts: EXTRA)
+GRAMMAR = 2000
+PACKS += [range(GRAMMAR, GRAMMAR + 1)]
 # Toonikorvan toinen puhuja: merkki, jolla on sama lukutapa, jos omaa merkkiä ei ole äänitetty.
 STAND_IN = json.load(open(os.path.join(os.path.dirname(__file__), 'stand-ins.json'), encoding='utf8'))
 
@@ -46,8 +49,9 @@ const { SYLLABLES, PAIRS } = await s.ssrLoadModule('/src/content/tones.ts')
 const { hasListen } = await s.ssrLoadModule('/src/lib/srs.ts')
 const { STORIES } = await s.ssrLoadModule('/src/content/stories.ts')
 const { lineKey } = await s.ssrLoadModule('/src/lib/stories.ts')
+const { EXTRA } = await s.ssrLoadModule('/src/content/grammar.ts')
 console.log(JSON.stringify({words: WORDS.filter((w) => hasListen(w.id)).map((w) => w.hanzi), units: WORDS.flatMap((w) => [[w.hanzi, w.unit], [(w.ex ?? '').replace(/ /g, ''), w.unit]]), syl: SYLLABLES, pairs: PAIRS.map((p) => p[0]),
-  extra: STORIES.flatMap((x, i) => x.extra.map((e) => [e.hanzi, i])), lines: STORIES.flatMap((x, i) => x.lines.map((l) => [lineKey(x, l), i])) }))
+  extra: STORIES.flatMap((x, i) => x.extra.map((e) => [e.hanzi, i])), lines: STORIES.flatMap((x, i) => x.lines.map((l) => [lineKey(x, l), i])), grammar: EXTRA.map(([zh]) => zh.replace(/ /g, '')) }))
 await s.close()
 """
 content = json.loads(subprocess.check_output(['node', '--input-type=module', '-e', DUMP]))
@@ -98,6 +102,7 @@ if len(sys.argv) > 2:
 unit_of = {}
 for key, unit in content['units']: unit_of.setdefault(key, unit)
 for key, i in content['extra'] + content['lines']: unit_of.setdefault(key, TALES + i)  # sanaston lause pysyy omassa paketissaan
+for key in content['grammar']: unit_of.setdefault(key, GRAMMAR)
 tone_keys = set(content['pairs']) | {f'{syl}{t}' for syl, _ in content['syl'] for t in range(1, 5)}
 unused = [k for k in clips if k not in tone_keys and k not in unit_of]
 for k in unused: del clips[k]  # lause, jota ei enää ole sanastossa

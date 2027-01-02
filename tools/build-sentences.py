@@ -1,4 +1,4 @@
-"""Tekee puhesynteesillä esimerkkilauseet, tarinat ja ne sanat, joista ei ole ihmisen äänitettä.
+"""Tekee puhesynteesillä esimerkkilauseet, rakenteiden omat lauseet, tarinat ja ne sanat, joista ei ole ihmisen äänitettä.
 
 Käyttö:  python3 tools/build-sentences.py <malli> <vokooderi> <tunnistin> <tuloskansio>
          (pip install sherpa-onnx onnx pypinyin soundfile numpy; aja ensin build-audio.py)
@@ -44,6 +44,7 @@ const s = await createServer({ server: { middlewareMode: true }, logLevel: 'erro
 const { WORDS, WORD_BY_ID } = await s.ssrLoadModule('/src/content/vocab.ts')
 const { STORIES } = await s.ssrLoadModule('/src/content/stories.ts')
 const { lineKey } = await s.ssrLoadModule('/src/lib/stories.ts')
+const { EXTRA } = await s.ssrLoadModule('/src/content/grammar.ts')
 const { RECORDINGS } = await s.ssrLoadModule('/src/content/recordings.ts')
 const { hasListen } = await s.ssrLoadModule('/src/lib/srs.ts')
 const { isSynthetic } = await s.ssrLoadModule('/src/lib/recordings.ts')
@@ -55,7 +56,7 @@ console.log(JSON.stringify([
 ].map((words) => ['', words]).concat(STORIES.flatMap((x) => [
   ...x.extra.filter((e) => !human(e.hanzi)).map((e) => ['', [[e.hanzi, e.pinyin]]]),
   ...x.lines.map((l) => [/^[+-]?/.exec(lineKey(x, l))[0], spoken(x, l.zh)]),
-]))))
+]), EXTRA.map(([zh]) => ['', spoken({ extra: [] }, zh)]))))
 await s.close()
 """
 
