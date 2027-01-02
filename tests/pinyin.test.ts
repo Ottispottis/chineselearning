@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { WORDS, WORD_BY_ID } from '../src/content/vocab'
-import { lettersMatch, normalizeLetters, sentencePinyin, syllables, toneAccepted, toneOf, withTone, type Tone } from '../src/lib/pinyin'
+import { heardPinyin, lettersMatch, normalizeLetters, sentencePinyin, syllables, toneAccepted, toneOf, withTone, type Tone } from '../src/lib/pinyin'
 
 const TONES: Tone[] = [0, 1, 2, 3, 4]
 const accepted = (hanzi: string, pinyin: string) => syllables(pinyin).map((_, i) => TONES.filter((t) => toneAccepted(hanzi, pinyin, i, t)))
@@ -108,4 +108,12 @@ it('withTone merkitsee oikean vokaalin', () => {
 it('后面 ja muut -面-sanat kelpaavat myös kevyellä lopputavulla', () => {
   for (const w of ['前面', '后面', '里面', '外面']) expect(toneAccepted(w, 'hòu miàn', 1, 0)).toBe(true)
   expect(toneAccepted('对面', 'duì miàn', 1, 0)).toBe(false)
+})
+
+describe('sana lauseessa', () => {
+  it('näytetään niin kuin se kuullaan, tavut erillään', () => {
+    const all = (ex: string) => ex.split(' ').map((_, i, tokens) => heardPinyin(tokens, i, (h) => WORD_BY_ID.get(h)?.pinyin))
+    expect(all('我 要 一 杯 茶 。')).toEqual(['wǒ', 'yào', 'yì', 'bēi', 'chá', '。'])
+    expect(all('我 不 是 学生 。').slice(1, 4)).toEqual(['bú', 'shì', 'xué sheng'])
+  })
 })

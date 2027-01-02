@@ -38,7 +38,7 @@ const METHODS: Array<[title: string, text: string, source: string]> = [
   ],
   [
     'Lauseet: ensin ymmärrät, sitten rakennat',
-    'Kielen oppii käyttämällä sitä: ymmärtämällä viestejä ja tuottamalla niitä itse. Siksi sama lause tulee ensin luettavaksi, sitten rakennettavaksi ja lopuksi vain kuultavaksi.',
+    'Kielen oppii käyttämällä sitä: ymmärtämällä viestejä ja tuottamalla niitä itse. Siksi kierroksen oudoimmat lauseet luetaan, tutummat rakennetaan ja tutuimmat kootaan pelkän kuullun mukaan.',
     'Nation 2007 (merkitykseen keskittyvä syöte ja tuotos)',
   ],
   [

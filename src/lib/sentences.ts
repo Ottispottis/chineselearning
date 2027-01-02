@@ -220,7 +220,9 @@ export const ALSO_RIGHT: Record<string, string[]> = {
   '我 给 你 发 照片': ['我 发 照片 给 你', '我 发 给 你 照片'],
   '我 忘 了 密码': ['密码 我 忘 了', '我 密码 忘 了'],
   '我 扫 你 还是 你 扫 我': ['你 扫 我 还是 我 扫 你'],
-  '可以 用 微信 付 钱 吗': ['用 微信 可以 付 钱 吗'],
+  '可以 用 微信 付 钱 吗': ['用 微信 可以 付 钱 吗', '付 钱 可以 用 微信 吗'],
+  '我 可以 在 这儿 充电 吗': ['在 这儿 我 可以 充电 吗'],
+  '这儿 人 很 多': ['这儿 很 多 人'],
   '我 和 同事 一起 吃饭': ['同事 和 我 一起 吃饭'],
   '这 个 汉字 是 什么 意思': ['这 个 汉字 意思 是 什么'],
   '这 本 书 我 看 完 了': ['我 看 完 这 本 书 了', '我 看 完 了 这 本 书', '我 这 本 书 看 完 了'],
@@ -310,6 +312,31 @@ export function check(x: Sentence, given: string[]): Check {
 
 const gloss = (t: string) => WORD_BY_ID.get(t)?.fi.replace(/ \([^)]*\)$/, '') ?? t
 
+/** Nämä verbin perässä kertovat tuloksen tai sävyn. Ne eivät ole kohteita. */
+const RESULT = set('完 饱 懂 好 慢 快 一下')
+const JOINING = set('和 跟 比 还是 或者 但是 所以 就 然后')
+
+/** Voiko sana olla sen asian nimi tai kuvaus, jota edellinen sana tarkentaa? */
+const naming = (t: string | undefined): t is string =>
+  !!t && ![VERB, ADVERB, MODAL, NUMBER, QUESTION, LAST, PRONOUN, JOINING].some((k) => k.has(t)) && !['了', '过', '得', '的', '中文'].includes(t)
+
+/** Kohdasta at alkava ilmaus kokonaan, jottei sääntö katkaise sitä kesken: 九点, 那件, 中国人, 你的名字, 一双新鞋. */
+function phrase(c: string[], at: number): string {
+  let end = at
+  for (;;) {
+    const [a, b] = [c[end], c[end + 1]]
+    const grows =
+      (NUMBER.has(a) && !!b && (NUMBER.has(b) || MEASURE.has(b) || UNIT_OF_TIME.has(b))) ||
+      ((a === '这' || a === '那') && MEASURE.has(b)) ||
+      // 新鞋 on ilmaus, mutta lauseessa 那件贵 adjektiivi aloittaa jo uuden asian.
+      ((MEASURE.has(a) || ADJECTIVE.has(a) || a === '的' || a === '一点') && naming(b) && (!ADJECTIVE.has(b) || naming(c[end + 2]))) ||
+      ((a === '中国' || a === '芬兰') && ['人', '菜', '朋友'].includes(b)) ||
+      b === '的'
+    if (!grows) return c.slice(at, end + 1).join('')
+    end++
+  }
+}
+
 interface Rule {
   /** Sana, jonka paikasta on kyse. Sen pitää olla siirtynyt, jotta sääntö näytetään ensin. */
   word: string
@@ -333,9 +360,8 @@ function rulesOf(target: string[]): Rule[] {
     if (w === '请' && i === 0) add(w, '请 aloittaa pyynnön.', (g) => g.includes(w) && g[0] !== w)
     if (w === '太' && target[i + 2] === '了') add(w, `太 ja 了 tulevat adjektiivin ympärille: 太${next}了.`, (g) => !g.join(' ').includes(`太 ${next} 了`))
     if (MEASURE.has(w) && (NUMBER.has(left) || left === '这' || left === '那')) {
-      const noun = next && !VERB.has(next) && !ADVERB.has(next) && !MODAL.has(next) && !NUMBER.has(next) && !QUESTION.has(next) && next !== '和'
       const head = left === '这' || left === '那' ? `sanan ${left}` : 'luvun'
-      add(w, noun ? `Mittasana tulee ${head} ja asian väliin: ${left}${w}${next}.` : `Mittasana tulee heti ${head} perään: ${left}${w}.`, loose(left, w))
+      add(w, naming(next) ? `Mittasana tulee ${head} ja asian väliin: ${left}${phrase(target, i)}.` : `Mittasana tulee heti ${head} perään: ${left}${w}.`, loose(left, w))
     }
     if (NUMBER.has(w) && NUMBER.has(next)) {
       const number = (g: string[]) => g.filter((t) => NUMBER.has(t)).join('')
@@ -373,13 +399,16 @@ function rulesOf(target: string[]): Rule[] {
     if ((w === '中国' || w === '芬兰') && ['人', '菜', '朋友'].includes(next)) for (const x of [w, next]) add(x, `Tarkennus tulee ennen pääsanaa: ${w}${next}.`, loose(w, next))
     if (PREPOSITION.has(w) && next && !(w === '对' && i === 0)) {
       const verb = target.slice(i + 2).find((x) => VERB.has(x) || ADJECTIVE.has(x))
-      if (verb) for (const x of [w, next]) add(x, `Ilmaus ${w}${next} sanotaan ennen sanaa ${verb}.`, (g) => after(g, w, verb))
-      add(next, `${w} tulee sanan ${next} eteen: ${w}${next}.`, loose(w, next))
+      if (verb) for (const x of [w, next]) add(x, `Ilmaus ${w}${phrase(target, i + 1)} sanotaan ennen sanaa ${verb}.`, (g) => after(g, w, verb))
+      add(next, `${w} tulee sanan ${next} eteen: ${w}${phrase(target, i + 1)}.`, loose(w, next))
     }
     if ((w === '也' || w === '都') && next) add(w, `${w} tulee tekijän jälkeen, ennen verbiä: ${w}${next}.`, loose(w, next))
     if (['还', '再', '已经', '经常', '先', '就', '才', '正在', '一定', '一起', '最'].includes(w) && next && !(w === '最' && ADJECTIVE.has(next))) add(w, `${w} tulee ennen verbiä: ${w}${next}.`, loose(w, next))
     if ((w === '很' || w === '真' || w === '最') && ADJECTIVE.has(next)) add(w, `${w} tulee adjektiivin eteen: ${w}${next}.`, loose(w, next))
-    if (w === '的' && next) add(w, `的 tulee omistajan ja omistettavan väliin: ${target[i - 1]}的${next}.`, loose(w, next))
+    if (w === '的' && naming(next)) {
+      const owner = PRONOUN.has(target[i - 1]) || PERSON.has(target[i - 1])
+      add(w, `的 tulee ${owner ? 'omistajan ja omistettavan' : 'tarkennuksen ja pääsanan'} väliin: ${target[i - 1]}${phrase(target, i)}.`, loose(w, next))
+    } else if (w === '的' && i > 0) add(w, `的 tulee heti sanan ${target[i - 1]} perään: ${target[i - 1]}的.`, loose(target[i - 1], w))
     if (MODAL.has(w) && (VERB.has(next) || ADVERB.has(next))) add(w, `${w} tulee toisen verbin eteen: ${w}${next}.`, (g) => after(g, w, next))
   })
   if (PRONOUN.has(target[0])) add(target[0], `Tekijä sanotaan ensin: ${target[0]}.`, (g) => g.length > 0 && g[0] !== target[0])
@@ -389,7 +418,8 @@ function rulesOf(target: string[]): Rule[] {
   })
   target.forEach((w, i) => {
     const next = target[i + 1]
-    if (VERB.has(w) && next && !VERB.has(next) && !LAST.has(next) && !ADVERB.has(next) && !MODAL.has(next) && !NUMBER.has(next) && !['了', '过', '得'].includes(next)) add(next, `Kohde sanotaan verbin jälkeen: ${w}${next}.`, (g) => after(g, w, next))
+    if (VERB.has(w) && next && !VERB.has(next) && !LAST.has(next) && !ADVERB.has(next) && !MODAL.has(next) && !NUMBER.has(next) && !JOINING.has(next) && !['了', '过', '得'].includes(next))
+      add(next, RESULT.has(next) ? `${next} tulee heti verbin perään: ${w}${next}.` : `Kohde sanotaan verbin jälkeen: ${w}${phrase(target, i + 1)}.`, (g) => after(g, w, next))
   })
   return out
 }
