@@ -26,6 +26,12 @@ import './words.css'
 // Jos sovellus ladattiin uudelleen sivun ollessa auki, vanha merkintä ei enää tarkoita mitään.
 if (globalThis.history?.state?.sana) history.replaceState(null, '')
 
+/** Onko sivu auki? Pyyhkäisy eteenpäin toisi suljetun sivun merkinnän takaisin ilman sivua, joten siltä palataan heti. */
+let shown = false
+globalThis.addEventListener?.('popstate', () => {
+  if (!shown && history.state?.sana) history.back()
+})
+
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 interface PageProps {
@@ -66,9 +72,15 @@ export function WordPage({ word, revealed = false, onClose, onPlay, onReview }: 
 
   useEffect(() => {
     dialog.current!.showModal()
+    shown = true
     history.pushState({ sana: 1 }, '')
     const onPop = () => {
       const depth = Number(history.state?.sana) || 0
+      // Pyyhkäisy eteenpäin jo suljettuun sanaan: palataan siihen, joka on auki.
+      if (depth > size.current) {
+        going.current = true
+        return history.go(size.current - depth)
+      }
       const own = going.current
       going.current = false
       if (!depth) return finish(own)
@@ -79,6 +91,7 @@ export function WordPage({ word, revealed = false, onClose, onPlay, onReview }: 
     addEventListener('popstate', onPop)
     return () => {
       removeEventListener('popstate', onPop)
+      shown = false
       if (!done.current) history.go(-size.current)
     }
   }, [])
