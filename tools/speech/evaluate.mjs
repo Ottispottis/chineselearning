@@ -32,6 +32,10 @@ function noise(n, level) {
   const k = level / rms(y)
   return y.map((v) => v * k)
 }
+function filter(x, af) {
+  const { stdout } = spawnSync('ffmpeg', ['-v', 'error', '-f', 'f32le', '-ar', '16000', '-ac', '1', '-i', '-', '-af', af, '-f', 'f32le', '-ar', '16000', '-'], { input: Buffer.from(x.buffer), maxBuffer: 1e9 })
+  return new Float32Array(stdout.buffer.slice(stdout.byteOffset, stdout.byteOffset + stdout.length))
+}
 function spoil(x, kind) {
   if (kind.startsWith('noise')) {
     const n = noise(x.length + 9600, rms(x) * 10 ** (-Number(kind.slice(5)) / 20))
@@ -46,12 +50,10 @@ function spoil(x, kind) {
     for (let i = 0; i < x.length; i++) for (let j = 0; j < tail; j++) y[i + j] += x[i] * h[j]
     return y
   }
-  if (kind === 'phone') {
-    // Kapea kaista 300–3400 Hz kuten puhelimessa: perustaajuus itse puuttuu kokonaan.
-    const { stdout } = spawnSync('ffmpeg', ['-v', 'error', '-f', 'f32le', '-ar', '16000', '-ac', '1', '-i', '-', '-af', 'highpass=f=300:p=2,lowpass=f=3400:p=2,aresample=8000,aresample=16000', '-f', 'f32le', '-'], { input: Buffer.from(x.buffer), maxBuffer: 1e9 })
-    return new Float32Array(stdout.buffer.slice(stdout.byteOffset, stdout.byteOffset + stdout.length))
-  }
-  if (kind === 'low') return Float32Array.from({ length: Math.floor(x.length / 0.62) }, (_, i) => { const t = i * 0.62; const k = Math.floor(t); return x[k] + ((x[k + 1] ?? 0) - x[k]) * (t - k) })
+  // Kapea kaista 300–3400 Hz kuten puhelimessa: perustaajuus itse puuttuu kokonaan.
+  if (kind === 'phone') return filter(x, 'highpass=f=300:p=2,lowpass=f=3400:p=2,aresample=8000,aresample=16000')
+  // Miehen ääni: ääniväylä 15 % pidempi ja sävel oktaavin alempana.
+  if (kind === 'low') return filter(x, 'asetrate=13900,aresample=16000,rubberband=pitch=0.58:tempo=1.15:formant=preserved')
   return x
 }
 

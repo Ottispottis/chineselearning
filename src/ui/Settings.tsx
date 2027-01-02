@@ -140,7 +140,6 @@ export function Settings() {
             Kuuntele lause
           </button>
         </div>
-        <p class="note">Muutama lause luetaan puhelimen omalla äänellä, koska tekoääni ei lausunut niitä tarpeeksi selvästi.</p>
       </section>
 
       <section class="card">

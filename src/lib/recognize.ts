@@ -309,7 +309,9 @@ export class Recognizer {
       })
       beam = [...next.values()].sort((a, b) => b.score - a.score).slice(0, BEAM)
     }
-    return beam[0]
+    // Lyhyt tavu voi jäädä mallilta huomaamatta, vaikka se olisi melkein yhtä todennäköinen kuin hiljaisuus.
+    const spokenOnly = beam.find((h) => h.tokens.length > 1 && beam[0].score - h.score < 3)
+    return beam[0].tokens.length ? beam[0] : { ...(spokenOnly ?? beam[0]), score: beam[0].score }
   }
 
   private spell(tokens: number[]): string[] {

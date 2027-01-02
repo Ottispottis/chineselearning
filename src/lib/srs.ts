@@ -277,10 +277,14 @@ const senses = (w: Word) =>
 // Lasketaan kerran: vertailuja tehdään satoja jokaista monivalintaa kohti.
 const COMPARE = new Map(WORDS.map((w) => [w, { sound: sound(w), senses: senses(w) }]))
 
+// Lähes samaa tarkoittavat sanat, joiden suomennokset ovat eri sanoja.
+const NEAR = [['吃', '吃饭'], ['懂', '听懂'], ['买单', '付'], ['然后', '以后']]
+const near = (a: Word, b: Word) => NEAR.some((g) => g.includes(a.id) && g.includes(b.id))
+
 /** Kelpaisiko toinen sana vastaukseksi toisen paikalle? Myös sana itse kelpaa. */
 export function confusable(a: Word, b: Word): boolean {
   const [x, y] = [COMPARE.get(a)!, COMPARE.get(b)!]
-  return a.fi === b.fi || x.sound === y.sound || x.senses.some((m) => y.senses.includes(m))
+  return a.fi === b.fi || near(a, b) || x.sound === y.sound || x.senses.some((m) => y.senses.includes(m))
 }
 
 /** Muut sanat, jotka kuulostavat täsmälleen samalta (esim. 他 ja 她). */
@@ -289,13 +293,13 @@ export const homophones = (word: Word): Word[] => WORDS.filter((w) => w.id !== w
 /** Vaihtoehdot: saman teeman sanoja, ei koskaan samalta kuulostavaa tai samaa tarkoittavaa. */
 export function choicesFor(word: Word, rand = Math.random): Word[] {
   const at = WORDS.indexOf(word)
-  const near = WORDS.map((w, i) => ({ w, d: Math.abs(i - at) }))
+  const nearby = WORDS.map((w, i) => ({ w, d: Math.abs(i - at) }))
     .filter(({ w }) => w.id !== word.id && !confusable(w, word))
     .sort((a, b) => a.d - b.d)
     .slice(0, 9)
     .map(({ w }) => w)
   const out = [word]
-  for (const w of shuffle(near, rand)) {
+  for (const w of shuffle(nearby, rand)) {
     // Kaksi samaa tarkoittavaa väärää vaihtoehtoa paljastaisi, ettei kumpikaan ole oikea.
     if (out.length < 4 && !out.some((o) => confusable(o, w))) out.push(w)
   }

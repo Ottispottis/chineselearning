@@ -14,6 +14,8 @@ export interface Segment {
 /** Kohdat, joihin tavun käyrä tiivistetään */
 export const POINTS = 10
 const MISSING = -1
+/** Tunnistin huomaa tavun vasta, kun sitä on jo kuultu: keskimäärin näin monta kehystä (10 ms) alun jälkeen. */
+const LATE = 15.5
 
 /** Poistaa yksittäiset hypähdykset ja lyhyet irtopätkät. Palauttaa puolisävelaskeleet, soinniton = NaN. */
 export function cleanPitch({ hz }: Track): Float32Array {
@@ -60,8 +62,8 @@ export function segment(track: Track, st: Float32Array, n: number, times?: Array
     for (let i = t - 1; i <= t + 1; i++) sum += (Number.isNaN(st[i] ?? NaN) ? 0 : 0.5) + Math.max(0, 1 + ((track.db[i] ?? -99) - top) / 24)
     return sum / 3
   }
-  const spread = times ? 7 : (b - a) / n / 2.5
-  const expected = Array.from({ length: n - 1 }, (_, i) => (times ? times[i + 1][1] / HOP - 21 : a + ((b - a) * (i + 1)) / n))
+  const spread = times ? 6 : (b - a) / n / 2.5
+  const expected = Array.from({ length: n - 1 }, (_, i) => (times ? (times[i + 1][0] + times[i + 1][1]) / 2 / HOP - LATE : a + ((b - a) * (i + 1)) / n))
   const least = 6
   // Rajat järjestyksessä: paras paikka jokaiselle, kun edelliset on valittu.
   let best = new Map<number, { cost: number; cuts: number[] }>([[a, { cost: 0, cuts: [] }]])

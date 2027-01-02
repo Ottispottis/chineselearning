@@ -26,7 +26,7 @@ const fromLengths = (items: Array<{ curve: number[]; length: number } | null>): 
 }
 
 export const modelLines = (stored: number[][] | undefined, tones: Tone[]): Array<Line | null> =>
-  fromLengths(stored ? stored.map(([length, ...c]) => ({ length, curve: c.map((v) => v / 10) })) : tones.map((t) => ({ curve: IDEAL[t], length: t ? 1 : 0.5 })))
+  fromLengths(stored ? stored.map(([length, ...c]) => (c.length ? { length, curve: c.map((v) => v / 10) } : null)) : tones.map((t) => ({ curve: IDEAL[t], length: t ? 1 : 0.5 })))
 
 const average = (x: number[]) => x.reduce((a, b) => a + b, 0) / (x.length || 1)
 

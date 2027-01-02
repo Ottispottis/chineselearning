@@ -57,7 +57,7 @@ export function Speak({ unit, onExit }: { unit?: number; onExit: () => void }) {
         key={round.current}
         items={view.items}
         quiet={quiet}
-        onQuiet={() => setQuiet(true)}
+        onQuiet={setQuiet}
         onEnd={(outcomes) => setView({ kind: 'end', outcomes, before: before.current })}
         onExit={onExit}
       />
@@ -170,7 +170,7 @@ const MicIcon = ({ size }: { size: number }) => (
 interface RoundProps {
   items: SpeakItem[]
   quiet: boolean
-  onQuiet: () => void
+  onQuiet: (quiet: boolean) => void
   onEnd: (o: Outcome[]) => void
   onExit: () => void
 }
@@ -190,9 +190,9 @@ function Round({ items, quiet, onQuiet, onEnd, onExit }: RoundProps) {
     <div class="session speak">
       <SessionHeader at={at} total={items.length} onExit={onExit} />
       {quiet ? (
-        <Silent key={item.id} item={item} onNext={() => next({ item, mark: null, weak: [] })} />
+        <Silent key={item.id} item={item} onSpeak={canRecord() ? () => onQuiet(false) : undefined} onNext={() => next({ item, mark: null, weak: [] })} />
       ) : (
-        <Say key={item.id} item={item} first={at === 0} onNext={next} onQuiet={onQuiet} />
+        <Say key={item.id} item={item} first={at === 0} onNext={next} onQuiet={() => onQuiet(true)} />
       )}
     </div>
   )
@@ -226,7 +226,9 @@ function Prompt({ item, shown, children }: { item: SpeakItem; shown: boolean; ch
   )
 }
 
-const PROBLEMS: Record<Exclude<MicProblem, 'denied' | 'missing' | 'unsupported'>, string> = {
+type Problem = MicProblem | 'failed'
+const PROBLEMS: Record<Exclude<Problem, 'denied' | 'missing' | 'unsupported'>, string> = {
+  failed: 'Tarkistus ei onnistunut. Kokeile vielä kerran.',
   silent: 'En kuullut mitään. Napauta ja sano sana reippaasti.',
   quiet: 'Kuulin sinut vain vaimeasti. Tuo puhelin lähemmäs ja kokeile uudelleen.',
   noisy: 'Täällä on niin meluisaa, etten saa selvää. Kokeile hiljaisemmassa paikassa.',
@@ -245,7 +247,7 @@ interface Attempt {
 function Say({ item, first, onNext, onQuiet }: { item: SpeakItem; first: boolean; onNext: (o: Outcome) => void; onQuiet: () => void }) {
   const [phase, setPhase] = useState<Phase>('idle')
   const [hint, setHint] = useState(false)
-  const [problem, setProblem] = useState<MicProblem | null>(null)
+  const [problem, setProblem] = useState<Problem | null>(null)
   const [attempt, setAttempt] = useState<Attempt | null>(null)
   const tries = useRef(0)
   const best = useRef<Mark | null>(null)
@@ -255,12 +257,15 @@ function Say({ item, first, onNext, onQuiet }: { item: SpeakItem; first: boolean
   const mic = useRef<HTMLButtonElement>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const alive = useRef(true)
+  const saved = useRef(false)
+  const hinted = useRef(false)
 
   useEffect(
     () => () => {
       alive.current = false
       clearTimeout(timer.current)
       abort.current?.abort()
+      save()
     },
     [],
   )
@@ -308,19 +313,25 @@ function Say({ item, first, onNext, onQuiet }: { item: SpeakItem; first: boolean
       level(0)
       setPhase('idle')
       if (!(err instanceof MicError)) console.warn('Puheen tarkistus epäonnistui', err)
-      setProblem(err instanceof MicError ? err.problem : 'busy')
+      // Oppija perui itse: siitä ei tarvitse huomauttaa.
+      setProblem(finish.current?.signal.aborted ? null : err instanceof MicError ? err.problem : 'failed')
     }
+  }
+
+  /** Kirjaa sanan kerran, vaikka harjoitus suljettaisiin kesken tuloksen. */
+  const save = () => {
+    const mark = best.current
+    if (!mark || saved.current) return
+    saved.current = true
+    // Vihjeellä löytynyt sana harjoittaa ääntämistä, mutta muistaminen jäi vielä kesken: se saa palata pian.
+    const ok = mark !== 'off' && !hinted.current
+    update((s) => recordPractice(s, 'speak', item.id, ok, Date.now()))
   }
 
   const done = () => {
     clearTimeout(timer.current)
-    const mark = best.current
-    if (mark) {
-      // Vihjeellä löytynyt sana harjoittaa ääntämistä, mutta muistaminen jäi vielä kesken: se saa palata pian.
-      const ok = mark !== 'off' && !hint
-      update((s) => recordPractice(s, 'speak', item.id, ok, Date.now()))
-    }
-    onNext({ item, mark, weak: [...weak.current] })
+    save()
+    onNext({ item, mark: best.current, weak: [...weak.current] })
   }
 
   const blocked = problem === 'denied' || problem === 'missing' || problem === 'unsupported' || !canRecord()
@@ -388,7 +399,10 @@ function Say({ item, first, onNext, onQuiet }: { item: SpeakItem; first: boolean
         {shown ? (
           <Listen text={item.hanzi} label="Kuuntele malli" />
         ) : (
-          <button type="button" class="link" disabled={busy} onClick={() => setHint(true)}>
+          <button type="button" class="link" disabled={busy} onClick={() => {
+              hinted.current = true
+              setHint(true)
+            }}>
             Näytä vihje
           </button>
         )}
@@ -534,7 +548,7 @@ function describe(names: string[], tones: Tone[], j: Judgement): string {
 
 /* ---------- Ilman puhetta ---------- */
 
-function Silent({ item, onNext }: { item: SpeakItem; onNext: () => void }) {
+function Silent({ item, onNext, onSpeak }: { item: SpeakItem; onNext: () => void; onSpeak?: () => void }) {
   const [shown, setShown] = useState(false)
   const tones = heardTones(item.hanzi, spoken(item)[0])
   const button = useRef<HTMLButtonElement>(null)
@@ -575,11 +589,16 @@ function Silent({ item, onNext }: { item: SpeakItem; onNext: () => void }) {
           <Bubble>Mieti, miltä sana kuulostaa. Kuunteleminenkin auttaa.</Bubble>
         </div>
       )}
+      {!shown && onSpeak && (
+        <button type="button" class="link speak-back" onClick={onSpeak}>
+          Voin taas puhua
+        </button>
+      )}
     </Frame>
   )
 }
 
-function Blocked({ problem, onRetry, onQuiet }: { problem: MicProblem; onRetry: () => void; onQuiet: () => void }) {
+function Blocked({ problem, onRetry, onQuiet }: { problem: Problem; onRetry: () => void; onQuiet: () => void }) {
   return (
     <Frame
       title={problem === 'denied' ? 'Mikrofoniin ei ole lupaa' : 'Mikrofonia ei löytynyt'}

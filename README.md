@@ -20,7 +20,7 @@ Tee tämä **ennen ensimmäistä harjoitusta**:
 
 Safari voi poistaa sivuston tiedot, jos sivulla ei käy viikkoon. Koti-valikkoon lisättyä sovellusta tämä ei koske. Sillä on myös oma tallennustilansa, joten Safarissa kertynyt edistyminen ei siirry mukana itsestään.
 
-Sanat ja Toonikorva ovat äidinkielisten puhujien äänitteitä. Lauseet ja 16 sanaa on tehty puhesynteesillä, koska niistä ei ole äänitettä. Muutama lause luetaan puhelimen omalla kiinan äänellä. iPhone antaa selaimelle yleensä vain perusäänen, vaikka asetuksista valitsisi paremman.
+Sanat ja Toonikorva ovat äidinkielisten puhujien äänitteitä. Lauseet ja muutama kymmenen sanaa on tehty puhesynteesillä, koska niistä ei ole äänitettä. Puhelimen omaa kiinan ääntä käytetään vain, jos äänipakettia ei ole vielä ladattu. iPhone antaa selaimelle yleensä vain perusäänen, vaikka asetuksista valitsisi paremman.
 
 ## Varmuuskopiot
 
@@ -42,13 +42,13 @@ npm run build && npm run preview  # julkaisuversio ja offline-tuki
 - `src/ui/`: näkymät
 - `src/sw.js` ja `vite.config.ts`: offline-tuki
 
-- `src/assets/aanet.bin` ja `src/content/recordings.ts`: äänitteet, luotu komennoilla `tools/build-audio.py` ja `tools/build-sentences.py`
+- `src/assets/aanet-0…5.bin` ja `src/content/recordings.ts`: äänitteet, luotu komennoilla `tools/build-audio.py` ja `tools/build-sentences.py`
 
 ## Äänitteiden lisenssi
 
-Ihmisten äänitteet tiedostossa `src/assets/aanet.bin` perustuvat kokoelmaan [Audio-CMN](https://github.com/hugolpz/audio-cmn) (2015), tekijät Chen Wang, Yue Tan, Nicolas Vion ja Hugo Pierre Lopez, lisenssi [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.fi). Muutokset: valittu osa äänitteistä, leikattu hiljaisuus, tasattu voimakkuus ja pakattu uudelleen. Nämä muokatut äänitteet ovat saatavilla samalla lisenssillä.
+Ihmisten äänitteet tiedostoissa `src/assets/aanet-*.bin` perustuvat kokoelmaan [Audio-CMN](https://github.com/hugolpz/audio-cmn) (2015), tekijät Chen Wang, Yue Tan, Nicolas Vion ja Hugo Pierre Lopez, lisenssi [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.fi). Muutokset: valittu osa äänitteistä, leikattu hiljaisuus, tasattu voimakkuus ja pakattu uudelleen. Nämä muokatut äänitteet ovat saatavilla samalla lisenssillä.
 
-Samassa tiedostossa on puhesynteesillä tehtyjä lauseita ja sanoja (`SYNTHETIC` tiedostossa `src/content/recordings.ts`). Ne on tehty mallilla matcha-icefall-zh-baker, jonka opetusaineisto (DataBaker) on **vain ei-kaupalliseen käyttöön**.
+Samoissa tiedostoissa on puhesynteesillä tehtyjä lauseita ja sanoja (`SYNTHETIC` tiedostossa `src/content/recordings.ts`). Ne on tehty mallilla matcha-icefall-zh-baker, jonka opetusaineisto (DataBaker) on **vain ei-kaupalliseen käyttöön**.
 
 ## Vetotietojen lisenssi
 

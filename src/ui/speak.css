@@ -504,8 +504,10 @@
   color: var(--ink);
 }
 
+/* Mikrofonin kanssa pidempi teksti mahtuu yhdelle riville myös pienellä puhelimella. */
 .speak .speak-buttons .primary {
-  flex: 1.35;
+  flex: 1.7;
+  white-space: nowrap;
   color: var(--on-red);
 }
 
@@ -577,5 +579,41 @@
   .speak .speak-panda.listening .panda,
   .speak .speak-panda.speaking .panda {
     transform: none;
+  }
+}
+
+.speak .speak-back {
+  align-self: center;
+}
+
+.speak .speak-blocked + .actions .primary {
+  flex: 1.35;
+  white-space: nowrap;
+}
+
+/* Pieni puhelin: kaikki mahtuu näkyviin vierittämättä. */
+@media (max-height: 720px) {
+  .speak .speak-result,
+  .speak .speak-ask {
+    gap: 8px;
+    padding-top: 0;
+  }
+
+  .speak .speak-prompt {
+    gap: 2px;
+    padding: 10px 14px 8px;
+  }
+
+  .speak .speak-zh {
+    font-size: 32px;
+  }
+
+  .speak .speak-graph {
+    gap: 6px;
+    padding: 10px 12px 8px;
+  }
+
+  .speak .speak-verdict {
+    min-height: calc(166px + max(var(--bottom) - 8px, 0px));
   }
 }

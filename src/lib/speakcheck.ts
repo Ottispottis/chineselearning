@@ -131,7 +131,7 @@ export interface Judgement {
 }
 
 /** Rajat on valittu äänitteillä (tools/speech/evaluate.mjs): oikea sana hylätään harvoin. */
-export const LIMITS = { word: 2, wordNear: 4.5, tone: 0.3, toneNear: 0.08 }
+export const LIMITS = { word: 2, wordNear: 4.5, wordNearUneven: 3, tone: 0.3, toneNear: 0.08 }
 
 // Äänteet, jotka sekoittuvat suomalaiselta helposti ja joista tunnistinkin erehtyy.
 const CLOSE: string[][] = [
@@ -214,11 +214,13 @@ export function movement(curve: number[]): 'rose' | 'fell' | 'flat' {
 }
 const DID = { rose: 'se nousi', fell: 'se laski', flat: 'se pysyi melkein tasaisena' }
 
-function toneNote(expected: Tone, curve: number[], index: number, count: number): string {
+function toneNote(expected: Tone, given: Tone, curve: number[], index: number, count: number): string {
   const which = count > 1 ? `${index + 1}. tavu: ` : ''
   const did = movement(curve)
   const right = expected === 2 ? 'rose' : expected === 4 ? 'fell' : expected === 1 ? 'flat' : null
-  const text = expected === 0 || expected === 3 || did === right ? MORE[expected] : `${SHOULD[expected]}, sinulla ${DID[did]}`
+  // Kolmostoonissa olennaista on korkeus, jota liike ei kerro.
+  const high = expected === 3 ? { 0: null, 1: 'se jäi korkeaksi', 2: 'se nousi liikaa', 3: null, 4: 'se putosi korkealta' }[given] : null
+  const text = high ? `${SHOULD[3]}, sinulla ${high}` : expected === 0 || expected === 3 || did === right ? MORE[expected] : `${SHOULD[expected]}, sinulla ${DID[did]}`
   return which ? which + text : text[0].toUpperCase() + text.slice(1)
 }
 
@@ -229,10 +231,14 @@ export function judge(x: SpeakItem, a: Analysis): Judgement {
   const expected = heardTones(x.hanzi, pinyin)
   const plain = names.map((s) => stripTone(s))
 
+  // Kohina voi muistuttaa lyhyttä tavua, mutta ilman säveltä se ei ole puhetta. Myöskään kuiskausta ei voi arvioida.
+  const voiceless = a.syllables.every((s) => !s.shape)
   let word: Mark | null = null
   if (a.gap !== null) {
-    word = a.gap <= LIMITS.word ? 'ok' : a.gap <= LIMITS.wordNear || almostHeard(plain, a.heard) ? 'near' : 'off'
-    if (!a.heard.length) word = 'off'
+    // Jos tavuja kuului eri määrä, kyse on luultavasti muusta puheesta, joten raja on tiukempi.
+    const nearly = a.heard.length === plain.length ? LIMITS.wordNear : LIMITS.wordNearUneven
+    word = a.gap <= LIMITS.word ? 'ok' : a.gap <= nearly || almostHeard(plain, a.heard) ? 'near' : 'off'
+    if (!a.heard.length || voiceless) word = 'off'
   }
   const heard = a.heard.length && a.heard.join(' ') !== plain.join(' ') ? a.heard.join(' ') : null
 
@@ -248,23 +254,22 @@ export function judge(x: SpeakItem, a: Analysis): Judgement {
     // Kevyen tavun korkeus riippuu edellisestä toonista, joten siitä tarkistetaan vain lyhyys.
     const light = expected[i] === 0 && (!before || s.shape.length < before * 1.25)
     const mark: Mark = p >= LIMITS.tone || light ? 'ok' : p >= LIMITS.toneNear || expected[i] === 0 ? 'near' : 'off'
-    return { ...base, given, mark, note: mark === 'ok' ? null : toneNote(expected[i], s.shape.curve, i, names.length) }
+    return { ...base, given, mark, note: mark === 'ok' ? null : toneNote(expected[i], given, s.shape.curve, i, names.length) }
   })
 
   const off = results.filter((r) => r.mark === 'off').length
   const near = results.filter((r) => r.mark === 'near').length
-  const unknown = results.every((r) => r.mark === null)
   // Yksi väärä tooni pitkässä sanassa on ”melkein”, mutta ainoa tooni väärin on eri sana.
   const tones: Mark = off > names.length / 2 || (names.length === 1 && off) ? 'off' : off || near ? 'near' : 'ok'
-  const mark: Mark = word === 'off' || (!x.sentence && tones === 'off') || (word === null && unknown) ? 'off' : word === 'near' || tones === 'near' ? 'near' : 'ok'
+  const mark: Mark = word === 'off' || (!x.sentence && tones === 'off') || (word === null && voiceless) ? 'off' : word === 'near' || tones === 'near' ? 'near' : 'ok'
 
   const worst = results.find((r) => r.mark === 'off') ?? results.find((r) => r.mark === 'near')
   const sound = word === 'near' || word === 'off' ? soundTip(plain, a.heard) : null
   const tip =
-    word === 'off'
+    voiceless
+      ? 'En saanut sävelestä selvää. Puhu reippaasti lähellä puhelinta.'
+      : word === 'off'
       ? sound ?? (heard ? `Kuulin: ”${heard}”. Kuuntele malli ja matki sitä.` : 'En saanut sanasta selvää. Puhu reippaasti lähellä puhelinta.')
-      : word === null && unknown
-        ? 'En saanut sävelestä selvää. Puhu reippaasti lähellä puhelinta.'
         : (worst?.note && `${worst.note}.`) ?? sound ?? (word === 'near' ? (heard ? `Kuulin: ”${heard}”. Melkein sama!` : 'Melkein! Kuuntele malli vielä kerran.') : x.sentence ? 'Koko lause kuului selvästi.' : 'Äänteet ja sävel osuivat kohdalleen.')
   return { mark, word, heard, syllables: results, tip }
 }

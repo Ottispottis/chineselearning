@@ -7,6 +7,7 @@ import type { Request, Response as Reply } from './speechworker'
 // sovellusta (noin 3 Mt) ja toimii ilman verkkoa. Ilman mallia sävel tarkistetaan silti.
 
 export const MODEL_MB = 3
+const MODEL_PATIENCE = 6000
 /** Ladattava osuus 0–1, ready = äänteet ja sävel, off = vain sävel */
 export type ListenerState = { kind: 'idle' | 'ready' | 'off' } | { kind: 'loading'; part: number }
 
@@ -115,6 +116,8 @@ export const voiceCenter = (): number | null => {
 }
 
 export async function check(audio: Float32Array, pinyins: string[]): Promise<Analysis> {
+  // Ensimmäinen sana voi ehtiä ennen mallia. Odotetaan hetki, jotta myös äänteet saadaan tarkistettua.
+  if (loading) await Promise.race([loading, new Promise((done) => setTimeout(done, MODEL_PATIENCE))])
   const id = ++nextId
   const center = voiceCenter()
   const result = await new Promise<Analysis>((resolve, reject) => {

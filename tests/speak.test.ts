@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { CURVES } from '../src/content/curves'
 import { RECORDINGS } from '../src/content/recordings'
 import { WORDS, WORD_BY_ID } from '../src/content/vocab'
-import type { Analysis } from '../src/lib/analyse'
+import { analyse, type Analysis } from '../src/lib/analyse'
 import { Gate } from '../src/lib/mic'
 import { Net } from '../src/lib/net'
 import { syllables, type Tone } from '../src/lib/pinyin'
@@ -104,11 +104,11 @@ describe('arvio', () => {
 
   it('kevyttä tavua ei hylätä korkeuden vuoksi, mutta pitkästä huomautetaan', () => {
     const x = item('谢谢')
-    expect(judge(x, said(x, [4, 1])).mark).toBe('near')
     const a = said(x, [4, 1])
     a.syllables[1].shape!.length = 0.15
     expect(judge(x, a).mark).toBe('ok')
     a.syllables[1].shape!.length = 0.5
+    expect(judge(x, a).mark).toBe('near')
     expect(judge(x, a).tip).toBe('2. tavu: sano tavu lyhyemmin ja kevyemmin.')
   })
 
@@ -168,9 +168,16 @@ describe('tunnistin', () => {
     }
   })
 
-  it('hiljaisuus ei kelpaa sanaksi', () => {
-    const h = r.check(new Float32Array(16000), ['nǐ hǎo'])
-    expect(h.gap).toBeGreaterThan(4.5)
+  // Jokainen pari on oma testinsä, koska yksi tarkistus voi viedä hitaalla koneella lähes sekunnin.
+  const rand = seeded(9)
+  const SOUNDS = {
+    hiljaisuus: new Float32Array(16000),
+    kohina: Float32Array.from({ length: 16000 }, () => (rand() - 0.5) * 0.2),
+    hyräily: Float32Array.from({ length: 16000 }, (_, i) => (i < 4000 || i > 11000 ? 0 : 0.2 * Math.sin((i / 16000) * 2 * Math.PI * 180))),
+  }
+  const pairs = Object.keys(SOUNDS).flatMap((sound) => ['你好', '好', '茶', '谢谢'].map((id) => [sound, id] as [keyof typeof SOUNDS, string]))
+  it.each(pairs)('%s ei kelpaa sanaksi %s', (sound, id) => {
+    expect(judge(item(id), analyse(SOUNDS[sound], spoken(item(id)), r, null)).mark).toBe('off')
   })
 })
 

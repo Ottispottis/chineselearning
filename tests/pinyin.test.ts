@@ -104,3 +104,8 @@ it('withTone merkitsee oikean vokaalin', () => {
   const cases: Array<[string, Tone, string]> = [['liu', 2, 'liú'], ['gui', 4, 'guì'], ['hao', 3, 'hǎo'], ['dou', 1, 'dōu'], ['lüe', 4, 'lüè'], ['nü', 3, 'nǚ'], ['ma', 0, 'ma']]
   for (const [syl, tone, expected] of cases) expect(withTone(syl, tone)).toBe(expected)
 })
+
+it('后面 ja muut -面-sanat kelpaavat myös kevyellä lopputavulla', () => {
+  for (const w of ['前面', '后面', '里面', '外面']) expect(toneAccepted(w, 'hòu miàn', 1, 0)).toBe(true)
+  expect(toneAccepted('对面', 'duì miàn', 1, 0)).toBe(false)
+})

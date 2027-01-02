@@ -60,6 +60,8 @@ const START_PATIENCE = 6
 const WARM_UP = 0.16
 /** Laitteiston pohjakohina: tätä hiljaisempi ei ole puhetta. */
 const FLOOR_DB = -62
+/** Näin voimakas tasainen tausta peittää puheen. */
+const LOUD_ROOM = -42
 
 export type Phase = 'waiting' | 'speaking' | 'done' | 'silent'
 
@@ -209,19 +211,23 @@ export async function record({ onReady, onLevel, limit = 6, signal, finish }: Re
       const onHide = () => document.hidden && stop()
       document.addEventListener('visibilitychange', onHide)
       track.addEventListener('ended', stop)
-      track.addEventListener('mute', stop)
-      // Ääntä ei tule lainkaan: toinen sovellus pitää mikrofonia.
-      const dead = setTimeout(() => !chunks.length && fail(new MicError('busy')), 3000)
+      // Lyhyt mykistys aivan alussa on tavallista. Pidempi tarkoittaa puhelua tai Siriä.
+      const onMute = () => setTimeout(() => track.muted && stop(), 400)
+      track.addEventListener('mute', onMute)
+      // Ääntä ei tule lainkaan: toinen sovellus pitää mikrofonia, tai järjestelmä pysäytti äänen kesken.
+      let heardAt = performance.now()
+      const watch = setInterval(() => performance.now() - heardAt > 2500 && fail(new MicError(chunks.length ? 'interrupted' : 'busy')), 500)
       cleanup.push(() => {
         signal.removeEventListener('abort', stop)
         finish?.removeEventListener('abort', onFinish)
         document.removeEventListener('visibilitychange', onHide)
         track.removeEventListener('ended', stop)
-        track.removeEventListener('mute', stop)
-        clearTimeout(dead)
+        track.removeEventListener('mute', onMute)
+        clearInterval(watch)
       })
       node!.port.onmessage = ({ data }: MessageEvent<Float32Array>) => {
         if (!chunks.length) onReady()
+        heardAt = performance.now()
         chunks.push(data)
         const x = new Float32Array(rest.length + data.length)
         x.set(rest)
@@ -238,7 +244,7 @@ export async function record({ onReady, onLevel, limit = 6, signal, finish }: Re
           shown = performance.now()
           onLevel(Math.min(1, Math.max(0, (level - gate.floor - 3) / 32)), gate.phase === 'speaking')
         }
-        if (gate.phase === 'silent') fail(new MicError('silent'))
+        if (gate.phase === 'silent') fail(new MicError(gate.floor > LOUD_ROOM ? 'noisy' : 'silent'))
         if (gate.phase === 'done') done()
       }
     })
@@ -252,7 +258,7 @@ export async function record({ onReady, onLevel, limit = 6, signal, finish }: Re
     const from = Math.max(Math.round(WARM_UP * rate), (gate.from - 11) * size)
     const to = Math.min(all.length, (gate.to + 10) * size)
     const audio = resample(all.subarray(Math.min(from, gate.from * size), to), rate, RATE)
-    if (gate.peak - gate.floor < 14) throw new MicError(gate.floor > -42 ? 'noisy' : 'quiet')
+    if (gate.peak - gate.floor < 14) throw new MicError(gate.floor > LOUD_ROOM ? 'noisy' : 'quiet')
     return { audio, wav: toWav(audio) }
   } finally {
     cleanup.forEach((f) => f())

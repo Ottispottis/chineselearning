@@ -358,7 +358,7 @@ describe('uudet sanat ja istunto', () => {
 
 describe('sanat ilman kuuntelukorttia', () => {
   const now = at(2027, 1, 12)
-  const silent = ['了', '的', '吗', '吧', '还', '都']
+  const silent = ['了', '的', '吗', '吧', '还', '都', '呢', '过', '得', '只']
   const s0 = emptyState()
 
   it('lista vastaa sanastoa', () => {
@@ -526,12 +526,13 @@ describe('120 päivän simulaatio', () => {
   }
 
   it.each([
-    // Kuorma tulee FSRS:stä, ei istuntosäännöistä: pelkkä FSRS samoilla korteilla antaa 85 %:n
-    // muistamisella huipuiksi keskimäärin 56, 71 ja 79. Sovelluksen suurin huippu kahdeksalla
-    // siemenellä ja 85–90 %:n muistamisella oli 59, 86 ja 81. Raja on se pyöristettynä ylöspäin.
-    [4, 60],
-    [8, 90],
-    [12, 90],
+    // Kuorma tulee sanojen määrästä ja FSRS:stä, ei istuntosäännöistä: pelkkä FSRS samoilla 332
+    // sanalla antaa 85 %:n muistamisella huipuiksi keskimäärin 78, 105 ja 128 (164 sanalla 53, 75 ja 75).
+    // Sovelluksen suurin huippu kahdeksalla siemenellä ja 85–90 %:n muistamisella oli 77, 107 ja 133.
+    // Raja on se pyöristettynä ylöspäin.
+    [4, 80],
+    [8, 110],
+    [12, 135],
   ])('%i uutta sanaa päivässä: mikään ei jää odottamaan ja kuorma pysyy alle %i kertauksen', (newPerDay, limit) => {
     const r = simulate({ newPerDay })
     healthy(r.s)
@@ -549,7 +550,9 @@ describe('120 päivän simulaatio', () => {
   })
 
   it('yksi istunto päivässä ja keskeytyksiä: mikään kortti ei jää jumiin', () => {
-    const r = simulate({ newPerDay: 8, sessions: 1, abandon: 0.3, days: 240 })
+    // Istunnossa on enintään 20 kertausta, joten yksi istunto päivässä rajoittaa tahtia: neljällä
+    // siemenellä viimeinen sana alkoi päivänä 282–321, ja kertaus odotti pisimmillään 9 päivää.
+    const r = simulate({ newPerDay: 8, sessions: 1, abandon: 0.3, days: 360 })
     healthy(r.s)
     expect(r.allStarted).toBeGreaterThan(0)
     expect(r.longestWait).toBeLessThan(14)
