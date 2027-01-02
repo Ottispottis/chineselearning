@@ -1,5 +1,6 @@
 import type { Game } from './App'
 import { matchReadiness, MATCH_SECONDS } from '../lib/match'
+import { numbersReadiness } from '../lib/numbers'
 import { PRACTICES, suggestPractice, wordsReadiness, type DrillReadiness, type Practice } from '../lib/practice'
 import { buildReadiness } from '../lib/sentences'
 import { speakReadiness } from '../lib/speakcheck'
@@ -19,6 +20,7 @@ const ABOUT: Record<Practice, { name: string; short: string; long: string }> = {
   build: { name: 'Lauseet', short: 'Rakenna lause', long: 'Ymmärrä ja rakenna lauseita tutuista sanoista.' },
   write: { name: 'Piirrä merkki', short: 'Sormella', long: 'Kirjoita merkit sormella, veto kerrallaan.' },
   story: { name: 'Tarinat', short: 'Lue ja kuuntele', long: 'Kuuntele ja lue tarina tutuilla sanoilla.' },
+  number: { name: 'Numerokorva', short: 'Hinnat, kellot', long: 'Kuule hinta, kellonaika tai numero ja vastaa.' },
 }
 
 /** Ne, jotka voi rajata yhteen teemaan. */
@@ -36,6 +38,7 @@ export function practiceReady(s: State, now: number, unit?: number): Ready {
     build: buildReadiness(s, now, canHear, unit),
     write: wordsReadiness(s, unit),
     story: storyReady(s, unit),
+    number: numbersReadiness(s),
   }
 }
 
@@ -104,6 +107,13 @@ function Art({ p, locked = false }: { p: Practice; locked?: boolean }) {
           <path d="M16 8q6-4 13-2v19q-7-2-13 2z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" />
         </svg>
       )}
+      {p === 'number' && (
+        <svg viewBox="0 0 32 32" width="32" height="32">
+          <path d="M3.5 5.5a2 2 0 0 1 2-2h10.2L29 16.8 16.8 29 3.5 15.7z" fill="currentColor" />
+          <circle cx="9" cy="9" r="2.3" fill="var(--surface)" />
+          <path d="M13.2 14.2l3.1-.6-1 6.8M18.9 12.7l4.6 4.6-5.2 2" fill="none" stroke="var(--surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      )}
       {locked && (
         <span class="lock">
           <Icon name="lock" size={13} />
@@ -128,7 +138,7 @@ function Cells({ s, now, ready, onPlay, items, unit }: ListProps & { items: read
         <button key={p} type="button" class="drill" disabled={!ready[p].ready} onClick={() => onPlay(p)}>
           <Art p={p} locked={!ready[p].ready} />
           <span>
-            <b>{p === 'write' ? 'Piirrä' : p === 'story' && unit !== undefined ? 'Tarina' : ABOUT[p].name}</b>
+            <b>{p === 'write' ? 'Piirrä' : p === 'number' ? 'Numerot' : p === 'story' && unit !== undefined ? 'Tarina' : ABOUT[p].name}</b>
             <small>{status(s, now, p, ready[p], unit)}</small>
           </span>
         </button>
@@ -137,7 +147,7 @@ function Cells({ s, now, ready, onPlay, items, unit }: ListProps & { items: read
   )
 }
 
-const ORDER: Practice[] = ['speak', 'build', 'write', 'match', 'tones', 'story']
+const ORDER: Practice[] = ['speak', 'build', 'write', 'match', 'tones', 'story', 'number']
 
 const why = (days: number | null) => (days === null ? 'Et ole vielä kokeillut tätä.' : days === 1 ? 'Tätä et ole tehnyt vielä tänään.' : `Viime kerrasta on ${days} päivää.`)
 

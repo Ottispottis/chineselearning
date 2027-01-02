@@ -83,7 +83,7 @@ describe('soittaminen', () => {
     vi.stubGlobal('speechSynthesis', undefined)
     return { audio, rec: await import('../src/lib/recordings') }
   }
-  const ok = async (url: string) => new Response(packs[Number(/aanet-(\d+)/.exec(url)![1])])
+  const ok = async (url: string) => new Response(url.includes('numerot') ? readFileSync('src/assets/numerot.bin') : packs[Number(/aanet-(\d+)/.exec(url)![1])])
 
   it('soittaa äänitteen halutulla nopeudella ja sävelkorkeus säilyttäen', async () => {
     const { audio, rec } = await setup(ok)

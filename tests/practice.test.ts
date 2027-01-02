@@ -74,8 +74,8 @@ describe('päivän ehdotus', () => {
     s = recordPractice(s, 'speak', '好', true, NOW - DAY)
     s = recordPractice(s, 'build', '我很好。', false, NOW)
     expect(suggestPractice(s, NOW, all)).toEqual({ practice: 'write', days: null })
-    expect(suggestPractice(s, NOW, (p) => p !== 'write' && p !== 'story')).toEqual({ practice: 'match', days: 5 })
-    expect(suggestPractice(recordMatch(s, 'read', 1, NOW), NOW, (p) => p !== 'write' && p !== 'story')).toEqual({ practice: 'tones', days: 2 })
+    expect(suggestPractice(s, NOW, (p) => !['write', 'story', 'number'].includes(p))).toEqual({ practice: 'match', days: 5 })
+    expect(suggestPractice(recordMatch(s, 'read', 1, NOW), NOW, (p) => !['write', 'story', 'number'].includes(p))).toEqual({ practice: 'tones', days: 2 })
     expect(daysSince(s, 'build', NOW)).toBe(0)
   })
 
