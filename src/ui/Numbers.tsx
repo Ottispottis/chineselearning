@@ -370,6 +370,8 @@ function Round({ course, first, onEnd, onExit }: RoundProps) {
     const hide = () => {
       if (!document.hidden) return
       trial.current.timed = false
+      // Seuraava ääni ei ala taustalla: eteenpäin pääsee palattua Jatka-napista.
+      clearTimeout(timer.current)
     }
     document.addEventListener('visibilitychange', hide)
     return () => {
@@ -565,7 +567,7 @@ function Said({ parts, other, label, about, onPlay, means = false }: { parts: Pa
     })
   }, [parts, other])
   return (
-    <div class={`num-said ${parts.length > 8 ? 'long' : ''}`}>
+    <div class={`num-said ${parts.length > 8 ? 'long' : parts.length > 4 ? 'many' : ''}`}>
       {onPlay ? <Listen text="" label={`Kuuntele ${about}`} onPlay={onPlay} /> : <span class="sr">Tästä ei ole ääntä.</span>}
       <div>
         <small>{label}</small>

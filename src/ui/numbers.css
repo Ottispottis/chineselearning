@@ -897,6 +897,14 @@
   border-bottom-color: var(--red);
 }
 
+.num .num-said.many ol {
+  column-gap: 5px;
+}
+
+.num .num-said.many li > [lang='zh-CN'] {
+  font-size: 20px;
+}
+
 .num .num-said.long ol {
   gap: 2px 3px;
   justify-content: space-between;
@@ -959,6 +967,10 @@
   .num .num-said:not(.long) .pinyin,
   .num .num-said:not(.long) em {
     font-size: 15.5px;
+  }
+
+  .num .num-said.many:not(.long) li > [lang='zh-CN'] {
+    font-size: 21px;
   }
 
   .num .num-dial svg {
