@@ -41,8 +41,8 @@ describe('tarinoiden sisältö', () => {
     expect(STORIES.length).toBeLessThanOrEqual(UNITS.length)
     expect(new Set(STORIES.map((x) => x.id)).size).toBe(STORIES.length)
     const dialogues = STORIES.filter((x) => x.kind === 'dialogue').length
-    expect(dialogues).toBeGreaterThanOrEqual(8)
-    expect(dialogues).toBeLessThanOrEqual(12)
+    expect(dialogues).toBeGreaterThanOrEqual(STORIES.length * 0.4)
+    expect(dialogues).toBeLessThanOrEqual(STORIES.length * 0.6)
   })
 
   it.each(STORIES.map((x) => [x.id, x.fi, x] as const))('%s %s käyttää vain opetettuja sanoja', (_id, _fi, story) => {
@@ -61,10 +61,11 @@ describe('tarinoiden sisältö', () => {
   it('tarinat ovat lyhyitä, ja lähes kaikki sanat ovat tuttuja', () => {
     for (const x of STORIES) {
       expect(x.lines.length, x.id).toBeGreaterThanOrEqual(6)
-      expect(x.lines.length, x.id).toBeLessThanOrEqual(12)
+      // Toisella kaudella (teemat 21–30) sanoja on jo enemmän, joten tarina saa olla hieman pidempi.
+      expect(x.lines.length, x.id).toBeLessThanOrEqual(x.unit < 20 ? 12 : 14)
       const all = x.lines.flatMap((l) => words(l.zh))
       const extra = x.extra.map((e) => e.hanzi)
-      const names = ['团团', '爱诺']
+      const names = ['团团', '爱诺', '王']
       expect(all.filter((t) => extra.includes(t) && !names.includes(t)).length / all.length, x.id).toBeLessThan(0.05)
     }
   })
@@ -117,6 +118,13 @@ describe('tarinoiden sisältö', () => {
     expect(lineKey(x, x.lines[0])).toBe('+你好！')
     expect(lineKey(x, x.lines[1])).toBe('你好！你是中国人吗？')
     expect(lineKey(STORIES[1], STORIES[1].lines[0])[0]).toBe('+') // minä-kertoja puhuu omalla äänellään
+  })
+
+  it('toisen kauden äänet ovat omissa paketeissaan, joten vanhoja ei ladata uudelleen', () => {
+    const packs = (from: number, to: number) => [...new Set(STORIES.slice(from, to).flatMap((x) => x.lines.map((l) => RECORDINGS[lineKey(x, l)][0][0])))]
+    expect(packs(20, 25)).toEqual([11])
+    expect(packs(25, 30)).toEqual([12])
+    expect(Math.max(...packs(0, 20))).toBeLessThan(11)
   })
 
   it('vuoropuhelussa on kaksi roolia, joilla on eri ääni', () => {
