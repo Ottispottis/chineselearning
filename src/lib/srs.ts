@@ -332,7 +332,7 @@ export const PAIRS_FOR_STREAK = 10
  * Onko päivänä harjoiteltu? Pikapari on oikeaa muistelua, joten se kelpaa kuten
  * Toonikorva, ja samoin loppuun luettu tarina, mutta pelkkä pelin avaaminen ja muutama osuma ei vielä riitä.
  */
-export const isActiveDay = (d: DayLog | undefined): boolean => !!d && (d.reviews + d.tones > 0 || d.pairs >= PAIRS_FOR_STREAK || (d.drills ? d.drills.speak + d.drills.build + d.drills.write : 0) >= DRILLS_FOR_STREAK || (d.drills?.story ?? 0) > 0)
+export const isActiveDay = (d: DayLog | undefined): boolean => !!d && (d.reviews + d.tones > 0 || d.pairs >= PAIRS_FOR_STREAK || (d.drills ? d.drills.speak + d.drills.build + d.drills.write + (d.drills.rescue ?? 0) : 0) >= DRILLS_FOR_STREAK || (d.drills?.story ?? 0) > 0)
 
 /** Peräkkäiset opiskelupäivät. Tämä päivä ei katkaise putkea ennen kuin se on ohi. */
 export function streak(s: State, now: number): number {

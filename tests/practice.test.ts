@@ -33,6 +33,14 @@ describe('lisäharjoitukset', () => {
     expect(streak(recordPractice(emptyState(), 'story', '1', true, NOW), NOW)).toBe(1)
   })
 
+  it('kinkkisten sanojen pelastus kelpaa putkeen kuten muut harjoitukset', () => {
+    let s = emptyState()
+    for (let i = 1; i <= DRILLS_FOR_STREAK; i++) {
+      s = recordPractice(s, 'rescue', '好', true, NOW)
+      expect(streak(s, NOW)).toBe(i >= DRILLS_FOR_STREAK ? 1 : 0)
+    }
+  })
+
   it('pisteillä on päiväkatto, ja viisi suoritusta pitää putken käynnissä', () => {
     let s = emptyState()
     for (let i = 1; i <= DRILLS_PER_DAY + 10; i++) {
