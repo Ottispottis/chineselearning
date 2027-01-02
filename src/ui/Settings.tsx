@@ -196,6 +196,10 @@ export function Settings() {
           Technology Co., Ltd.). Lisenssi: Arphic Public License. Aineistosta on valittu sovelluksen merkit ja muutettu tallennusmuoto. Lisenssi on kokonaan Piirrä merkki
           -harjoituksen säännöissä.
         </p>
+        <p>
+          Puheen tarkistus: <a href="https://github.com/k2-fsa/sherpa-onnx">k2-fsa / sherpa-onnx</a>, kws-zipformer-wenetspeech-3.3M (Apache 2.0), muunnettu tätä
+          sovellusta varten. Toonien arvio on opetettu Audio-CMN-äänitteillä.
+        </p>
         <p>Tekoääni: Matcha-TTS (icefall), jonka opetusaineisto on DataBakerin kiinan puheaineisto. Se on tarkoitettu vain ei-kaupalliseen käyttöön.</p>
       </section>
     </div>

@@ -1,4 +1,4 @@
-import { classify, cleanPitch, segment, shapeOf, toneInputs, type Shape } from './contour'
+import { LATE, classify, cleanPitch, segment, shapeOf, toneInputs, type Shape } from './contour'
 import { HOP, trackPitch } from './pitch'
 import { syllables } from './pinyin'
 import type { Recognizer } from './recognize'
@@ -31,6 +31,8 @@ export function analyse(audio: Float32Array, pinyins: string[], recognizer: Reco
   const st = cleanPitch(track)
   const voiced = Array.from(st.filter((v) => !Number.isNaN(v))).sort((a, b) => a - b)
   // Jos sana kuului aivan muuna, tunnistimen hetkiin ei voi luottaa.
+  // Jos alussa kuului jotain ylimääräistä, sävel luetaan vasta sanan alusta.
+  if (heard && heard.syllables.length > n) st.fill(NaN, 0, Math.max(0, Math.round(((heard.times[0][0] + heard.times[0][1]) / 2) / HOP - LATE - 8)))
   const parts = segment(track, st, n, heard && heard.gap < 5 ? heard.times : undefined)
   const shapes = parts ? parts.map((p) => shapeOf(st, p)) : Array.from({ length: n }, () => null)
   return {

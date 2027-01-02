@@ -127,6 +127,14 @@ describe('arvio', () => {
     expect(almostHeard(['xi', 'huan'], ['shi', 'huan'])).toBe(true)
     expect(almostHeard(['cha'], ['chang'])).toBe(false)
     expect(almostHeard(['ma'], ['ta'])).toBe(false)
+    expect(almostHeard(['liu'], ['li', 'you'])).toBe(true)
+  })
+
+  it('ylimääräinen äännähdys ennen sanaa ei tee siitä väärää', () => {
+    const x = item('谢谢')
+    expect(judge(x, said(x, [4, 0], { gap: 5, heard: ['e', 'xie', 'xie'] })).mark).toBe('ok')
+    expect(judge(x, said(x, [4, 0], { gap: 9, heard: ['wo', 'men', 'bu', 'xie', 'xie', 'ni'] })).mark).toBe('off')
+    expect(judge(x, said(x, [4, 0], { gap: 9, heard: ['xie', 'wo', 'xie'] })).mark).toBe('off')
   })
 
   it('ilman tunnistinta arvioidaan vain sävel, eikä sanaa väitetä tarkistetuksi', () => {

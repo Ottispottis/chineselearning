@@ -15,7 +15,7 @@ export interface Segment {
 export const POINTS = 10
 const MISSING = -1
 /** Tunnistin huomaa tavun vasta, kun sitä on jo kuultu: keskimäärin näin monta kehystä (10 ms) alun jälkeen. */
-const LATE = 15.5
+export const LATE = 15.5
 
 /** Poistaa yksittäiset hypähdykset ja lyhyet irtopätkät. Palauttaa puolisävelaskeleet, soinniton = NaN. */
 export function cleanPitch({ hz }: Track): Float32Array {

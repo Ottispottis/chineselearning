@@ -54,6 +54,10 @@ Samoissa tiedostoissa on puhesynteesillä tehtyjä lauseita ja sanoja (`SYNTHETI
 
 `src/assets/strokes.bin` on johdettu npm-paketista [hanzi-writer-data](https://github.com/chanind/hanzi-writer-data) 2.0.1, joka perustuu projektiin [Make Me a Hanzi](https://github.com/skishore/makemeahanzi) ja Arphicin kirjasimiin AR PL KaitiM GB ja AR PL UKai (© 1999 Arphic Technology Co., Ltd.). Lisenssi: Arphic Public License, `src/assets/strokes-ARPHICPL.txt`. Muutokset: valittu sanaston merkit, käännetty y-akseli, pyöristetty koordinaatit ja pakattu omaan muotoon. Muokattu aineisto on saatavilla samalla lisenssillä. Kun sanasto muuttuu, aja `node tools/build-strokes.mjs`.
 
+## Puheen tarkistus
+
+Puhuminen tarkistetaan kokonaan puhelimessa: ääntä ei lähetetä eikä tallenneta. `src/assets/speech/tavut.bin` on muunnettu mallista kws-zipformer-wenetspeech-3.3M-2024-01-01 ([k2-fsa/sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), Apache 2.0). Toonien luokitin on opetettu Audio-CMN-äänitteillä (Chen Wang, Yue Tan, Nicolas Vion ja Hugo Pierre Lopez, CC BY-SA 4.0). Kun äänet tai sanasto muuttuvat, aja `node --import ./tools/speech/resolve-ts.mjs tools/speech/build-curves.mjs`.
+
 ## Esimerkkilauseet
 
 **Esimerkkilauseiden sääntö:** lauseessa saa olla vain opeteltava sana ja sanoja, jotka on opetettu jo ennen sitä. Sanat erotetaan `ex`-kentässä välilyönneillä. Sanojen järjestys sanastossa on siis opetusjärjestys. Testit tarkistavat säännön ja vertaavat pinyinin riippumattomaan sanakirjaan.

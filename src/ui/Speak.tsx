@@ -25,7 +25,7 @@ interface Outcome {
 
 type View = { kind: 'start' } | { kind: 'round'; items: SpeakItem[] } | { kind: 'end'; outcomes: Outcome[]; before: number }
 
-/** Puhu-harjoitus: muista sana, sano se ja vertaa säveltä äidinkielisen puhujan säveleen. */
+/** Puhu-harjoitus: muista sana, sano se ja vertaa säveltä mallin säveleen. */
 export function Speak({ unit, onExit }: { unit?: number; onExit: () => void }) {
   const [scope, setScope] = useState(unit)
   const [view, setView] = useState<View>({ kind: 'start' })

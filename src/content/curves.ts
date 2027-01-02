@@ -1,5 +1,5 @@
 // Luotu: tools/speech/build-curves.mjs. Älä muokkaa käsin.
-// Äidinkielisen puhujan sävelkäyrä äänitteestä, tavu kerrallaan: [kesto 1/100 s, kymmenen kohtaa 1/10 puolisävelaskelina].
+// Mallin sävelkäyrä sovelluksen äänitteestä (ihminen tai tekoääni), tavu kerrallaan: [kesto 1/100 s, kymmenen kohtaa 1/10 puolisävelaskelina].
 // Tyhjä = tavun säveltä ei voinut mitata.
 export const CURVES: Record<string, number[][]> = {
   "我": [[56,22,15,0,-12,-18,-21,-16,-6,15,33]],

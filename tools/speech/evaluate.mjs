@@ -1,7 +1,7 @@
 // Mittaa Puhu-harjoituksen tarkkuuden äidinkielisten puhujien äänitteillä (hugolpz/audio-cmn):
 //   node --import ./tools/speech/resolve-ts.mjs tools/speech/evaluate.mjs <audio-cmn> <osio> [joka n:s] [olosuhde…]
 // Osiot: words (sovelluksen sanat, puhuja 1) ja syllables (tavut, puhuja 2).
-// Olosuhteet: clean noise10 noise5 reverb phone low
+// Olosuhteet: clean noise10 noise5 reverb phone
 import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { WORDS } from '../../src/content/vocab.ts'
@@ -52,8 +52,6 @@ function spoil(x, kind) {
   }
   // Kapea kaista 300–3400 Hz kuten puhelimessa: perustaajuus itse puuttuu kokonaan.
   if (kind === 'phone') return filter(x, 'highpass=f=300:p=2,lowpass=f=3400:p=2,aresample=8000,aresample=16000')
-  // Miehen ääni: ääniväylä 15 % pidempi ja sävel oktaavin alempana.
-  if (kind === 'low') return filter(x, 'asetrate=13900,aresample=16000,rubberband=pitch=0.58:tempo=1.15:formant=preserved')
   return x
 }
 

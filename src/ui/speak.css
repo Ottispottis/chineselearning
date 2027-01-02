@@ -533,6 +533,10 @@
   font-weight: 800;
 }
 
+.speak.speak-end .bubble {
+  text-wrap: balance;
+}
+
 .speak .speak-advice {
   width: 100%;
 }

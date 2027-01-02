@@ -37,7 +37,7 @@ const PUNCT = /[，。？！、]/g
 export function sayableSentences(s: State, unit?: number): SpeakItem[] {
   const firm = (w: string) => ['growing', 'strong'].includes(strength(s, w))
   return WORDS.flatMap((word) => {
-    if (!word.ex || word.ex.includes('、') || (unit !== undefined && word.unit !== unit)) return []
+    if (!word.ex || word.ex.includes('、') || !/[。？！]$/.test(word.ex) || (unit !== undefined && word.unit !== unit)) return []
     const tokens = word.ex.replace(PUNCT, ' ').split(/\s+/).filter(Boolean)
     const pinyin = tokens.map((t) => WORD_BY_ID.get(t)?.pinyin)
     if (tokens.length < 2 || tokens.join('').length > 8 || pinyin.some((p) => !p) || !tokens.every(firm)) return []
@@ -131,7 +131,7 @@ export interface Judgement {
 }
 
 /** Rajat on valittu äänitteillä (tools/speech/evaluate.mjs): oikea sana hylätään harvoin. */
-export const LIMITS = { word: 2, wordNear: 4.5, wordNearUneven: 3, tone: 0.3, toneNear: 0.08 }
+export const LIMITS = { word: 2, wordNear: 4.5, uneven: [1, 1.6], tone: 0.3, toneNear: 0.08 }
 
 // Äänteet, jotka sekoittuvat suomalaiselta helposti ja joista tunnistinkin erehtyy.
 const CLOSE: string[][] = [
@@ -161,8 +161,12 @@ const distance = (a: string, b: string): number => {
   return row[b.length]
 }
 
+const joined = (x: string[]) => x.join('').replace(/iy/g, 'i').replace(/uw/g, 'u').replace(/iou/g, 'iu').replace(/uei/g, 'ui')
+
 /** Onko kuultu melkein sama: samat tavut, ja enintään yksi lähiäänne erilainen tavua kohti? */
 export function almostHeard(expected: string[], heard: string[]): boolean {
+  // Sama ääni kahdeksi tavuksi kirjoitettuna: liu = li you.
+  if (joined(expected) === joined(heard)) return true
   if (expected.length !== heard.length) return false
   return expected.every((e, i) => {
     const [[a, b], [c, d]] = [parts(e), parts(heard[i])]
@@ -170,6 +174,12 @@ export function almostHeard(expected: string[], heard: string[]): boolean {
     const final = b === d || (distance(b, d) === 1 && b[0] === d[0])
     return initial && final && (a === c || b === d)
   })
+}
+
+/** Onko sana kuullun joukossa? Alun äännähdys (öö…) tai yksi ylimääräinen tavu ei tee sanasta väärää. */
+function contains(expected: string[], heard: string[]): boolean {
+  const extra = heard.length - expected.length
+  return extra > 0 && extra <= 2 && Array.from({ length: extra + 1 }, (_, at) => at).some((at) => expected.every((e, i) => heard[at + i] === e))
 }
 
 const PUFF: Record<string, string> = { p: 'b', t: 'd', k: 'g', q: 'j', ch: 'zh', c: 'z' }
@@ -194,14 +204,14 @@ function soundTip(expected: string[], heard: string[]): string | null {
 const SHOULD: Record<Tone, string> = {
   1: 'sävelen pitäisi pysyä korkealla ja tasaisena',
   2: 'sävelen pitäisi nousta',
-  3: 'sävelen pitäisi jäädä matalaksi',
+  3: 'sävelen pitäisi painua matalaksi',
   4: 'sävelen pitäisi laskea jyrkästi',
   0: 'tavun pitäisi olla lyhyt ja kevyt',
 }
 const MORE: Record<Tone, string> = {
   1: 'pidä sävel korkeampana ja tasaisempana loppuun asti',
   2: 'nosta säveltä reilummin, kuin kysyisit ”häh?”',
-  3: 'aloita matalammalta ja pysy siellä',
+  3: 'aloita matalammalta ja paina sävel alas',
   4: 'aloita korkeammalta ja pudota jyrkemmin, kuin käskisit',
   0: 'sano tavu lyhyemmin ja kevyemmin',
 }
@@ -235,9 +245,9 @@ export function judge(x: SpeakItem, a: Analysis): Judgement {
   const voiceless = a.syllables.every((s) => !s.shape)
   let word: Mark | null = null
   if (a.gap !== null) {
-    // Jos tavuja kuului eri määrä, kyse on luultavasti muusta puheesta, joten raja on tiukempi.
-    const nearly = a.heard.length === plain.length ? LIMITS.wordNear : LIMITS.wordNearUneven
-    word = a.gap <= LIMITS.word ? 'ok' : a.gap <= nearly || almostHeard(plain, a.heard) ? 'near' : 'off'
+    // Jos tavuja kuului eri määrä, kyse on luultavasti muusta äänestä, joten rajat ovat tiukemmat.
+    const [clear, close] = a.heard.length === plain.length ? [LIMITS.word, LIMITS.wordNear] : LIMITS.uneven
+    word = a.gap <= clear || contains(plain, a.heard) ? 'ok' : a.gap <= close || almostHeard(plain, a.heard) ? 'near' : 'off'
     if (!a.heard.length || voiceless) word = 'off'
   }
   const heard = a.heard.length && a.heard.join(' ') !== plain.join(' ') ? a.heard.join(' ') : null
