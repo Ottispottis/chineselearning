@@ -62,4 +62,6 @@ Puhuminen tarkistetaan kokonaan puhelimessa: ääntä ei lähetetä eikä tallen
 
 **Esimerkkilauseiden sääntö:** lauseessa saa olla vain opeteltava sana ja sanoja, jotka on opetettu jo ennen sitä. Sanat erotetaan `ex`-kentässä välilyönneillä. Sanojen järjestys sanastossa on siis opetusjärjestys. Testit tarkistavat säännön ja vertaavat pinyinin riippumattomaan sanakirjaan.
 
+**Merkkien osat** ovat tiedostossa `src/content/parts.ts`. Mukaan otetaan vain vakiintuneita selityksiä, ja muistikuva merkitään aina muistikuvaksi. Kun sanastoon tulee uusia merkkejä, `tests/words.test.ts` luettelee selittämättömät ohitettuna testinä. Ne eivät estä julkaisua.
+
 Edistyminen tallennetaan kiinankielisen sanan mukaan. Jos muutat sanan merkkejä, sen kertaus alkaa alusta.

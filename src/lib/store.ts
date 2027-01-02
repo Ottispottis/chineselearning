@@ -30,6 +30,8 @@ export interface State {
   /** Korkeimmat saavutukset, jotta mikään ei koskaan vie niitä takaisin. mastered = teemojen numerot */
   earned: { points: number; panda: number; units: number; mastered: number[] }
   settings: { newPerDay: number; rate: number; voice: string | null }
+  /** Oppijan omat muistikuvat: sana -> teksti. Puuttuu, kunnes ensimmäinen on kirjoitettu. */
+  notes?: Record<string, string>
 }
 
 const KEY = 'kiinaa.v1'
@@ -90,10 +92,28 @@ function parseDay(v: unknown): DayLog | null {
   const day: DayLog = { new: fresh, reviews, correct, tones, pairs: isCount(pairs) ? pairs : 0 }
   if (isObj(drills)) {
     const count = (k: string) => (isCount(drills[k]) ? drills[k] : 0)
-    day.drills = { speak: count('speak'), build: count('build'), write: count('write'), ...(count('story') ? { story: count('story') } : {}) }
+    day.drills = { speak: count('speak'), build: count('build'), write: count('write'), ...(count('story') ? { story: count('story') } : {}), ...(count('rescue') ? { rescue: count('rescue') } : {}) }
   }
   return day
 }
+
+/** Oman muistikuvan enimmäispituus merkkeinä */
+export const NOTE_MAX = 140
+
+/** Yhtenäinen teksti ilman ohjausmerkkejä ja turhia välejä, enintään NOTE_MAX merkkiä. */
+export const cleanNote = (text: string): string =>
+  [...text.replace(/[\p{Cc}\p{Zl}\p{Zp}\s]+/gu, ' ').trim()].slice(0, NOTE_MAX).join('').trim()
+
+/** Tallentaa oman muistikuvan. Tyhjä teksti poistaa sen. */
+export function setNote(s: State, word: string, text: string): State {
+  const { [word]: _old, ...rest } = s.notes ?? {}
+  const note = cleanNote(text)
+  const notes = note ? { ...rest, [word]: note } : rest
+  const { notes: _all, ...state } = s
+  return Object.keys(notes).length ? { ...state, notes } : state
+}
+
+const isWordId = (k: string) => /[\u2e80-\u9fff]/.test(k) && k.length <= 20
 
 const PRACTICE_KEY = new RegExp(`^(${DRILLS.join('|')}):.{1,60}$`)
 
@@ -152,6 +172,19 @@ export function parseState(json: string, onProblem: (problem: string) => void = 
       const item = parsePractice(v)
       if (PRACTICE_KEY.test(key) && item) base.practice[key] = item
     }
+
+  // Muistikuvat oppija on kirjoittanut itse, joten viasta kerrotaan. Liian pitkä lyhennetään.
+  if (raw.notes !== undefined) {
+    const notes: Record<string, string> = {}
+    if (!isObj(raw.notes)) onProblem('Vialliset muistikuvat')
+    else
+      for (const [word, text] of Object.entries(raw.notes)) {
+        const note = typeof text === 'string' ? cleanNote(text) : ''
+        if (isWordId(word) && note) notes[word] = note
+        else onProblem(`Viallinen muistikuva: ${word}`)
+      }
+    if (Object.keys(notes).length) base.notes = notes
+  }
 
   // Asetukset ja nähdyt vinkit eivät ole edistymistä: kelvoton arvo korvataan hiljaa.
   const indexes = (v: unknown): number[] => (Array.isArray(v) ? [...new Set(v.filter((t) => isCount(t) && Number.isInteger(t)))] : [])
