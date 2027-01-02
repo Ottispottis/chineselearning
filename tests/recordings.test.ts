@@ -94,6 +94,24 @@ describe('soittaminen', () => {
     expect(fallback).not.toHaveBeenCalled()
   })
 
+  it('kertoo, milloin äänite on soinut loppuun, mutta ei keskeytetystä eikä avaushiljaisuudesta', async () => {
+    const { audio, rec } = await setup(ok)
+    const ended = vi.fn()
+    const off = rec.onRecordingEnd(ended)
+    const finish = () => (audio as unknown as { onended: () => void }).onended()
+    finish()
+    await rec.playRecording('我', {}, vi.fn())
+    rec.stopRecording()
+    finish()
+    expect(ended).not.toHaveBeenCalled()
+    expect(rec.recordingLoaded('我')).toBe(true)
+    await rec.playRecording('我', {}, vi.fn())
+    finish()
+    finish()
+    expect(ended.mock.calls).toEqual([['我']])
+    off()
+  })
+
   it('kaksi puhujaa soivat eri äänitteistä', async () => {
     const { audio, rec } = await setup(ok)
     await rec.playRecording('ma2', { speaker: 0 }, vi.fn())
@@ -131,13 +149,14 @@ describe('soittaminen', () => {
     expect(fallback).not.toHaveBeenCalled()
   })
 
-  /** Myöhempi paketti: viimeisen teeman sana, joka ei ole Toonikorvassa. */
-  const late = '公司'
+  /** Viimeisenä haettavan paketin äänite (tarinan rivi). */
+  const late = Object.keys(RECORDINGS).at(-1)!
   const isLate = (url: string) => url.includes(`aanet-${RECORDINGS[late][0][0]}`)
 
   it('ladatusta paketista toisto alkaa heti napautuksessa, vaikka muita vielä haetaan', async () => {
     const { audio, rec } = await setup((url) => (isLate(url) ? new Promise<Response>(() => {}) : ok(url)))
-    await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(packs.length))
+    // Edellisen testin sivu voi vielä hakea omiaan, joten lasketaan eri paketit.
+    await vi.waitFor(() => expect(new Set(vi.mocked(fetch).mock.calls.map(([url]) => String(url))).size).toBe(packs.length))
     await rec.playRecording('我', {}, vi.fn()) // varmistaa, että paketti on perillä
     audio.play.mockClear()
     void rec.playRecording('你', {}, vi.fn())

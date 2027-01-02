@@ -268,7 +268,7 @@ function UnitSheet({ s, unit, p, current, onPlay, onClose }: UnitSheetProps) {
       {p.started > 0 && (
         <div class="sheet-play">
           <h3>Harjoittele teeman sanoilla</h3>
-          <UnitPractice s={s} now={now} ready={ready} onPlay={(p) => p !== 'tones' && onPlay(p, unit)} />
+          <UnitPractice s={s} now={now} ready={ready} unit={unit} onPlay={(p) => p !== 'tones' && onPlay(p, unit)} />
         </div>
       )}
       <details class="tip-toggle">

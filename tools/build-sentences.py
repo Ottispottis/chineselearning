@@ -1,4 +1,4 @@
-"""Tekee puhesynteesillä esimerkkilauseet ja ne sanat, joista ei ole ihmisen äänitettä.
+"""Tekee puhesynteesillä esimerkkilauseet, tarinat ja ne sanat, joista ei ole ihmisen äänitettä.
 
 Käyttö:  python3 tools/build-sentences.py <malli> <vokooderi> <tunnistin> <tuloskansio>
          (pip install sherpa-onnx onnx pypinyin soundfile numpy; aja ensin build-audio.py)
@@ -12,6 +12,10 @@ lukutapaa väärin. Kevyet tavut (朋友 péng you) ja 谁 shéi puuttuivat mall
 joten niiden upotukset lasketaan muista tavuista (ks. teach). Puheentunnistin tarkistaa tuloksen: jos se kuulee muuta kuin piti,
 kokeillaan seuraavaa muotoa ja nopeutta, ja lopulta lause jätetään puhelimen äänelle.
 Valmiita tiedostoja ei tehdä uudelleen: poista tiedosto, jos haluat siitä uuden.
+
+Tarinoissa on kolme puhujaa (ks. VOICES). Malli puhuu ensin samassa suhteessa hitaammin tai nopeammin,
+ja sitten näytteenottotaajuus muutetaan: sävelkorkeus ja ääntöväylän koko siirtyvät yhdessä, kuten
+eri ihmisillä, ja kesto palautuu ennalleen. Aikaa ei venytetä, joten toonien muoto säilyy täsmälleen.
 """
 import json, os, re, subprocess, sys, tempfile, unicodedata
 import numpy as np, onnx, sherpa_onnx, soundfile as sf
@@ -27,6 +31,10 @@ MISSING = 'shei2'  # tavu, jota mallissa ei ole
 SPARE = 'hm1'  # tavu, jota emme tarvitse: sen paikalle opetetaan puuttuva
 PUNCT = '，。？！、'
 IN_SENTENCES = {'呢', '过', '得', '只'}  # kuullaan vain lauseissa, ks. build-audio.py
+# Avaimen alku (src/lib/stories.ts) -> taajuuskerroin ja nopeudet kokeilujärjestyksessä. Korkea puhuja on
+# hieman nopeampi, koska malli ei saa puhua lopullista paljon hitaammin: tavut alkavat silloin hajota.
+SPEEDS = (0.82, 0.76, 0.88, 0.94)
+VOICES = {'': (1, SPEEDS), '+': (2 ** (2.5 / 12), (0.92, 0.97, 0.88, 1.02, 0.84)), '-': (2 ** (-2.5 / 12), SPEEDS)}
 THREADS = int(os.environ.get('THREADS', 4))
 hanzi = lambda s: re.sub(r'[^\u4e00-\u9fff]', '', s)
 
@@ -34,14 +42,20 @@ DUMP = """
 import { createServer } from 'vite'
 const s = await createServer({ server: { middlewareMode: true }, logLevel: 'error' })
 const { WORDS, WORD_BY_ID } = await s.ssrLoadModule('/src/content/vocab.ts')
+const { STORIES } = await s.ssrLoadModule('/src/content/stories.ts')
+const { lineKey } = await s.ssrLoadModule('/src/lib/stories.ts')
 const { RECORDINGS } = await s.ssrLoadModule('/src/content/recordings.ts')
 const { hasListen } = await s.ssrLoadModule('/src/lib/srs.ts')
 const { isSynthetic } = await s.ssrLoadModule('/src/lib/recordings.ts')
 const human = (h) => RECORDINGS[h] && !isSynthetic(h)
+const spoken = (x, zh) => zh.split(' ').map((t) => [t, WORD_BY_ID.get(t)?.pinyin ?? x.extra.find((e) => e.hanzi === t)?.pinyin ?? null])
 console.log(JSON.stringify([
   ...WORDS.filter((w) => hasListen(w.id) && !human(w.hanzi)).map((w) => [[w.hanzi, w.pinyin]]),
   ...WORDS.filter((w) => w.ex).map((w) => w.ex.split(' ').map((t) => [t, WORD_BY_ID.get(t)?.pinyin ?? null])),
-]))
+].map((words) => ['', words]).concat(STORIES.flatMap((x) => [
+  ...x.extra.filter((e) => !human(e.hanzi)).map((e) => ['', [[e.hanzi, e.pinyin]]]),
+  ...x.lines.map((l) => [/^[+-]?/.exec(lineKey(x, l))[0], spoken(x, l.zh)]),
+]))))
 await s.close()
 """
 
@@ -102,7 +116,7 @@ def teach(path, ids, light):
 
 jobs = json.loads(subprocess.check_output(['node', '--input-type=module', '-e', DUMP]))
 known = dict((t, int(i)) for t, i in (l.rsplit(' ', 1) for l in open(f'{model}/tokens.txt', encoding='utf8')))
-light = {x for words in jobs for _, p in words if p and p not in ERHUA for x in map(token, p.split()) if not x[-1].isdigit()}
+light = {x for _, words in jobs for _, p in words if p and p not in ERHUA for x in map(token, p.split()) if not x[-1].isdigit()}
 taught = teach(f'{model}/model-steps-3.onnx', known, light)
 known[MISSING] = known.pop(SPARE)
 names = tempfile.NamedTemporaryFile('w', suffix='.txt', encoding='utf8', delete=False)
@@ -124,28 +138,43 @@ def hear(a, rate):
     return heard_as(s.result.text)
 
 
-def say(text, seq, speed):
+def resize(a, ratio):
+    """Sama ääni ratio kertaa korkeampana ja lyhyempänä, kaistarajoitetusti."""
+    if ratio == 1: return a
+    n = round(len(a) / ratio)
+    pad = np.zeros(2048, np.float32)
+    x = np.fft.rfft(np.concatenate([a, pad]))
+    full = len(a) + len(pad)
+    m = round(full / ratio)
+    y = np.zeros(m // 2 + 1, complex)
+    k = min(len(x), len(y)) - 1
+    y[:k] = x[:k]
+    return (np.fft.irfft(y, m) * m / full)[:n].astype(np.float32)
+
+
+def say(text, seq, speed, ratio):
     """Ääni ja se, moniko kuuntelu (sellaisenaan, hitaampana, nopeampana) ymmärsi sen oikein."""
-    r = tts.generate(''.join(letter.get(x, x) for x in seq), sid=0, speed=speed)
-    a, rate = np.array(r.samples, np.float32), r.sample_rate
+    r = tts.generate(''.join(letter.get(x, x) for x in seq), sid=0, speed=speed / ratio)
+    a, rate = resize(np.array(r.samples, np.float32), ratio), r.sample_rate
     return a, rate, sum(hear(a, int(rate * k)) == heard_as(text) for k in (1, 0.94, 1.06))
 
 
 os.makedirs(out, exist_ok=True)
 failed, unsure = [], []
-for words in jobs:
+for voice, words in jobs:
     text = ''.join(h for h, _ in words)
-    if text in IN_SENTENCES or os.path.exists(f'{out}/{text}.wav'): continue
+    name = voice + text
+    if text in IN_SENTENCES or os.path.exists(f'{out}/{name}.wav'): continue
     seq = tokens(words)
     if any(x not in letter and x not in PUNCT for x in seq):
-        failed.append(text)
+        failed.append(name)
         continue
     best = None
-    for a, rate, n in (say(text, s, v) for s in variants(seq) for v in (0.82, 0.76, 0.88, 0.94)):
+    for a, rate, n in (say(text, s, v, VOICES[voice][0]) for s in variants(seq) for v in VOICES[voice][1]):
         if n > (best[2] if best else 1): best = (a, rate, n)
         if n == 3: break
-    if not best: failed.append(text)
+    if not best: failed.append(name)
     else:
-        sf.write(f'{out}/{text}.wav', best[0], best[1])
-        if best[2] < 3: unsure.append(text)
+        sf.write(f'{out}/{name}.wav', best[0], best[1])
+        if best[2] < 3: unsure.append(name)
 print(len(jobs) - len(failed), 'valmista. Puhelimen äänelle jäävät:', ' '.join(failed), '| Kuuntele nämä:', ' '.join(unsure))

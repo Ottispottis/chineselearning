@@ -32,6 +32,9 @@ FROM_SYLLABLE = {'谁': 'shei2'}
 # Ensimmäiset kaksi asentuvat sovelluksen mukana (vite.config.ts), loput haetaan taustalla.
 # Uudet teemat kuuluvat uuteen pakettiin: silloin vanhoja ei tarvitse ladata uudelleen.
 PACKS = [range(0, 5), range(5, 10), range(10, 13), range(13, 17), range(17, 20)]
+# Tarinoilla on omat pakettinsa viimeisenä. Teeman numeron paikalla on TALES + tarinan numero.
+TALES = 1000
+PACKS += [range(TALES, TALES + 10), range(TALES + 10, TALES + 20)]
 # Toonikorvan toinen puhuja: merkki, jolla on sama lukutapa, jos omaa merkkiä ei ole äänitetty.
 STAND_IN = json.load(open(os.path.join(os.path.dirname(__file__), 'stand-ins.json'), encoding='utf8'))
 
@@ -41,7 +44,10 @@ const s = await createServer({ server: { middlewareMode: true }, logLevel: 'erro
 const { WORDS } = await s.ssrLoadModule('/src/content/vocab.ts')
 const { SYLLABLES, PAIRS } = await s.ssrLoadModule('/src/content/tones.ts')
 const { hasListen } = await s.ssrLoadModule('/src/lib/srs.ts')
-console.log(JSON.stringify({words: WORDS.filter((w) => hasListen(w.id)).map((w) => w.hanzi), units: WORDS.flatMap((w) => [[w.hanzi, w.unit], [(w.ex ?? '').replace(/ /g, ''), w.unit]]), syl: SYLLABLES, pairs: PAIRS.map((p) => p[0]) }))
+const { STORIES } = await s.ssrLoadModule('/src/content/stories.ts')
+const { lineKey } = await s.ssrLoadModule('/src/lib/stories.ts')
+console.log(JSON.stringify({words: WORDS.filter((w) => hasListen(w.id)).map((w) => w.hanzi), units: WORDS.flatMap((w) => [[w.hanzi, w.unit], [(w.ex ?? '').replace(/ /g, ''), w.unit]]), syl: SYLLABLES, pairs: PAIRS.map((p) => p[0]),
+  extra: STORIES.flatMap((x, i) => x.extra.map((e) => [e.hanzi, i])), lines: STORIES.flatMap((x, i) => x.lines.map((l) => [lineKey(x, l), i])) }))
 await s.close()
 """
 content = json.loads(subprocess.check_output(['node', '--input-type=module', '-e', DUMP]))
@@ -49,7 +55,7 @@ word_file = lambda h: f'{SRC}/96k/hsk/cmn-{h}.mp3'
 syl_file = lambda s: f"{SRC}/64k/syllabs/cmn-{s.replace('ü', 'v')}.mp3"
 
 clips, missing = {}, []
-for h in dict.fromkeys(content['words'] + content['pairs']):
+for h in dict.fromkeys(content['words'] + content['pairs'] + [h for h, _ in content['extra']]):
     if h in IN_SENTENCES: continue
     f = syl_file(FROM_SYLLABLE[h]) if h in FROM_SYLLABLE else word_file(h)
     if h not in SKIP and os.path.exists(f): clips[h] = [f]
@@ -91,6 +97,7 @@ if len(sys.argv) > 2:
 
 unit_of = {}
 for key, unit in content['units']: unit_of.setdefault(key, unit)
+for key, i in content['extra'] + content['lines']: unit_of.setdefault(key, TALES + i)  # sanaston lause pysyy omassa paketissaan
 tone_keys = set(content['pairs']) | {f'{syl}{t}' for syl, _ in content['syl'] for t in range(1, 5)}
 unused = [k for k in clips if k not in tone_keys and k not in unit_of]
 for k in unused: del clips[k]  # lause, jota ei enää ole sanastossa
@@ -110,12 +117,14 @@ os.makedirs('src/assets', exist_ok=True)
 for old in glob.glob('src/assets/aanet*.bin'): os.remove(old)
 for i, p in enumerate(packs): open(f'src/assets/aanet-{i}.bin', 'wb').write(p)
 rows = ''.join(f"  {json.dumps(k, ensure_ascii=False)}: {json.dumps([at[f] for f in fs], separators=(',', ':'))},\n" for k, fs in clips.items())
-synthetic = [k for k in clips if k in set(synthetic)]
+tales = {k for k, _ in content['lines'] if unit_of[k] >= TALES}
+synthetic = [k for k in clips if k in set(synthetic) - tales]
 open('src/content/recordings.ts', 'w', encoding='utf8').write(
     '// Luotu: tools/build-audio.py. Älä muokkaa käsin.\n'
     '// Avain on sana (今天) tai tavu ja tooni (ma1). Arvo: [paketti, alku, pituus], yksi jokaista\n'
     '// puhujaa kohti. Paketti 2 on tiedosto src/assets/aanet-2.bin, alku ja pituus ovat tavuja.\n'
+    '// Alussa + tai -: tarinan rivi, jonka sanoo korkea- tai matalaääninen puhuja.\n'
     'export const RECORDINGS: Record<string, Array<[pack: number, start: number, length: number]>> = {\n' + rows + '}\n\n'
-    '/** Nämä ovat puhesynteesiä, muut ihmisten äänitteitä. */\n'
+    '/** Nämä ovat puhesynteesiä, samoin kaikki tarinoiden rivit. Muut ovat ihmisten äänitteitä. */\n'
     f'export const SYNTHETIC = new Set<string>({json.dumps(synthetic, ensure_ascii=False)})\n')
 print(len(clips), 'avainta,', len(files), 'äänitettä,', ' + '.join(str(len(p) // 1024) for p in packs), 'kt. Ilman äänitettä:', ' '.join(missing))

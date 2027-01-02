@@ -2,13 +2,14 @@ import { WORDS } from '../content/vocab'
 import { dayKey, dayLog, isStarted } from './srs'
 import type { State } from './store'
 
-// Lisäharjoitukset: puhuminen (speak), lauseet (build) ja kirjoittaminen (write).
+// Lisäharjoitukset: puhuminen (speak), lauseet (build), kirjoittaminen (write) ja tarinat (story).
 // Ne täydentävät kertausta mutta eivät muuta sen aikataulua. Jokaisesta sanasta,
 // lauseesta tai merkistä muistetaan, miten se on sujunut, jotta vaikeat tulevat useammin.
 
-export const DRILLS = ['speak', 'build', 'write'] as const
+export const DRILLS = ['speak', 'build', 'write', 'story'] as const
 export type Drill = (typeof DRILLS)[number]
-export type DrillCounts = Record<Drill, number>
+/** Tarinat tulivat myöhemmin: luku puuttuu päivältä, jolloin niitä ei ole luettu. */
+export type DrillCounts = Record<Exclude<Drill, 'story'>, number> & { story?: number }
 
 export interface PracticeItem {
   /** yritykset ja onnistumiset */
@@ -19,9 +20,12 @@ export interface PracticeItem {
   lastOk: boolean
 }
 
-export const POINTS_PER_DRILL: DrillCounts = { speak: 3, build: 3, write: 3 }
+/** Tarina kestää muutaman minuutin eli yhtä kauan kuin viisi muuta suoritusta. */
+export const POINTS_PER_DRILL: Record<Drill, number> = { speak: 3, build: 3, write: 3, story: 15 }
 /** Näin monta suoritusta päivässä antaa pisteitä. */
 export const DRILLS_PER_DAY = 30
+export const STORIES_PER_DAY = 3
+export const DRILL_CAPS: Record<Drill, number> = { speak: DRILLS_PER_DAY, build: DRILLS_PER_DAY, write: DRILLS_PER_DAY, story: STORIES_PER_DAY }
 /** Näin monta suoritusta pitää päiväputken käynnissä. */
 export const DRILLS_FOR_STREAK = 5
 
@@ -33,11 +37,11 @@ export function recordPractice(s: State, drill: Drill, item: string, ok: boolean
   const key = practiceKey(drill, item)
   const p = s.practice[key]
   const log = dayLog(s, now)
-  const drills = { speak: 0, build: 0, write: 0, ...log.drills }
+  const drills: DrillCounts = { speak: 0, build: 0, write: 0, ...log.drills }
   return {
     ...s,
     practice: { ...s.practice, [key]: { n: (p?.n ?? 0) + 1, ok: (p?.ok ?? 0) + (ok ? 1 : 0), last: now, lastOk: ok } },
-    days: { ...s.days, [dayKey(now)]: { ...log, drills: { ...drills, [drill]: drills[drill] + 1 } } },
+    days: { ...s.days, [dayKey(now)]: { ...log, drills: { ...drills, [drill]: (drills[drill] ?? 0) + 1 } } },
   }
 }
 
@@ -63,7 +67,7 @@ export function wordsReadiness(s: State, unit?: number): DrillReadiness {
 }
 
 /** Kaikki harjoitukset kertausten lisäksi, helpoimmasta aloittaen. */
-export const PRACTICES = ['tones', 'match', 'speak', 'build', 'write'] as const
+export const PRACTICES = ['tones', 'match', 'speak', 'build', 'write', 'story'] as const
 export type Practice = (typeof PRACTICES)[number]
 
 /** Montako päivää harjoituksesta on. 0 = tänään, null = ei vielä kertaakaan. */

@@ -5,6 +5,7 @@ import { Celebrations } from './Rewards'
 import { Sentences } from './Sentences'
 import { Session } from './Session'
 import { Speak } from './Speak'
+import { Stories } from './Stories'
 import { Tones } from './Tones'
 import { Words } from './Words'
 import { Write } from './Write'
@@ -12,7 +13,7 @@ import { Settings } from './Settings'
 
 /** Harjoitukset, jotka peittävät koko näytön ja voi rajata yhteen teemaan. */
 const GAMES = { match: Match, speak: Speak, build: Sentences, write: Write }
-export type Game = keyof typeof GAMES
+export type Game = keyof typeof GAMES | 'story'
 
 type Tab = 'home' | 'tones' | 'words' | 'settings'
 
@@ -33,8 +34,10 @@ export function App() {
   }
 
   if (mode === 'session') return <Session onExit={() => setMode('tabs')} />
+  // Tarinoista pääsee suoraan päivän kertauksiin, joten niillä on yksi kulkutie enemmän.
+  if (mode === 'story') return <Stories unit={unit} onExit={() => setMode('tabs')} onReview={() => setMode('session')} />
   if (mode in GAMES) {
-    const Play = GAMES[mode as Game]
+    const Play = GAMES[mode as keyof typeof GAMES]
     return <Play unit={unit} onExit={() => setMode('tabs')} />
   }
 

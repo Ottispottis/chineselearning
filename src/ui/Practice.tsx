@@ -3,6 +3,8 @@ import { matchReadiness, MATCH_SECONDS } from '../lib/match'
 import { suggestPractice, wordsReadiness, type DrillReadiness, type Practice } from '../lib/practice'
 import { buildReadiness } from '../lib/sentences'
 import { canHear } from '../lib/speech'
+import { STORIES } from '../content/stories'
+import { finishedCount, freshStory, isFinished, missingWords, nextStory } from '../lib/stories'
 import { dayLog } from '../lib/srs'
 import type { State } from '../lib/store'
 import { Contour, Icon } from './bits'
@@ -15,10 +17,11 @@ const ABOUT: Record<Practice, { name: string; short: string; long: string }> = {
   speak: { name: 'Puhu', short: 'Sano ääneen', long: 'Sano sanat itse ääneen.' },
   build: { name: 'Lauseet', short: 'Rakenna lause', long: 'Ymmärrä ja rakenna lauseita tutuista sanoista.' },
   write: { name: 'Piirrä merkki', short: 'Sormella', long: 'Kirjoita merkit sormella, veto kerrallaan.' },
+  story: { name: 'Tarinat', short: 'Lue ja kuuntele', long: 'Kuuntele ja lue tarina tutuilla sanoilla.' },
 }
 
 /** Ne, jotka voi rajata yhteen teemaan. */
-const GAMES: Game[] = ['match', 'speak', 'build', 'write']
+const GAMES: Game[] = ['match', 'speak', 'build', 'write', 'story']
 
 export type Ready = Record<Practice, DrillReadiness>
 
@@ -32,12 +35,31 @@ export function practiceReady(s: State, now: number, unit?: number): Ready {
     speak: words,
     build: buildReadiness(s, now, canHear, unit),
     write: words,
+    story: storyReady(s, unit),
   }
 }
 
+/** Kirjahyllyyn pääsee aina. Teeman oma tarina aukeaa, kun sen sanat on aloitettu. */
+function storyReady(s: State, unit?: number): DrillReadiness {
+  const story = STORIES.find((x) => x.unit === unit)
+  const missing = !story || isFinished(s, story) ? 0 : missingWords(s, story).length
+  return missing ? { ready: false, reason: 'words', missing } : { ready: true }
+}
+
+/** Mitä hyllyssä odottaa: uusi tarina, luettujen määrä tai puuttuvat sanat. */
+function storyStatus(s: State, unit?: number): string {
+  const own = STORIES.find((x) => x.unit === unit)
+  if (own) return isFinished(s, own) ? 'Luettu' : 'Uusi tarina'
+  const next = nextStory(s)
+  if (freshStory(s)) return 'Uusi tarina'
+  const read = finishedCount(s)
+  return read || !next ? `${read}/${STORIES.length} luettu` : `Aloita vielä ${missingWords(s, next).length} sanaa`
+}
+
 /** Mitä puuttuu, tai miten tänään on sujunut. */
-function status(s: State, now: number, p: Practice, r: DrillReadiness): string {
+function status(s: State, now: number, p: Practice, r: DrillReadiness, unit?: number): string {
   if (!r.ready) return r.reason === 'due' ? 'Kertaa ensin päivän sanat' : `Aloita vielä ${r.missing} ${r.missing === 1 ? 'sana' : 'sanaa'}`
+  if (p === 'story') return storyStatus(s, unit)
   const log = dayLog(s, now)
   const n = p === 'tones' ? log.tones : p === 'match' ? log.pairs : (log.drills?.[p] ?? 0)
   if (n) return `Tänään ${n}`
@@ -76,6 +98,12 @@ function Art({ p, locked = false }: { p: Practice; locked?: boolean }) {
           <path d="M4 29.3h21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
         </svg>
       )}
+      {p === 'story' && (
+        <svg viewBox="0 0 32 32" width="32" height="32">
+          <path d="M16 8Q10 4 3 6v19q7-2 13 2z" fill="currentColor" />
+          <path d="M16 8q6-4 13-2v19q-7-2-13 2z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" />
+        </svg>
+      )}
       {locked && (
         <span class="lock">
           <Icon name="lock" size={13} />
@@ -90,17 +118,18 @@ interface ListProps {
   now: number
   ready: Ready
   onPlay: (p: Practice) => void
+  unit?: number
 }
 
-function Cells({ s, now, ready, onPlay, items }: ListProps & { items: readonly Practice[] }) {
+function Cells({ s, now, ready, onPlay, items, unit }: ListProps & { items: readonly Practice[] }) {
   return (
     <div class="drill-grid">
       {items.map((p) => (
         <button key={p} type="button" class="drill" disabled={!ready[p].ready} onClick={() => onPlay(p)}>
           <Art p={p} locked={!ready[p].ready} />
           <span>
-            <b>{p === 'write' ? 'Piirrä' : ABOUT[p].name}</b>
-            <small>{status(s, now, p, ready[p])}</small>
+            <b>{p === 'write' ? 'Piirrä' : p === 'story' && unit !== undefined ? 'Tarina' : ABOUT[p].name}</b>
+            <small>{status(s, now, p, ready[p], unit)}</small>
           </span>
         </button>
       ))}
@@ -108,13 +137,13 @@ function Cells({ s, now, ready, onPlay, items }: ListProps & { items: readonly P
   )
 }
 
-const ORDER: Practice[] = ['speak', 'build', 'write', 'match', 'tones']
+const ORDER: Practice[] = ['speak', 'build', 'write', 'match', 'tones', 'story']
 
 const why = (days: number | null) => (days === null ? 'Et ole vielä kokeillut tätä.' : days === 1 ? 'Tätä et ole tehnyt vielä tänään.' : `Viime kerrasta on ${days} päivää.`)
 
 /** Etusivun ryhmä. Ensin päivän ehdotus perusteluineen, sitten muut. */
 export function PracticeGroup({ s, now, ready, firstTime, onPlay }: ListProps & { firstTime: boolean }) {
-  const pick = firstTime ? { practice: 'tones' as const, days: null } : suggestPractice(s, now, (p) => ready[p].ready)
+  const pick = firstTime ? { practice: 'tones' as const, days: null } : suggestPractice(s, now, (p) => ready[p].ready && (p !== 'story' || !!freshStory(s)))
   return (
     <section class="drills" aria-labelledby="drills-title">
       <h2 id="drills-title">{firstTime ? 'Kokeile korvaasi' : 'Harjoittele lisää'}</h2>
@@ -132,7 +161,7 @@ export function PracticeGroup({ s, now, ready, firstTime, onPlay }: ListProps & 
         <p class="note">Olet tehnyt tänään kaikkia harjoituksia. Hieno päivä!</p>
       )}
       {firstTime ? (
-        <p class="note">Puhu, Lauseet, Piirrä merkki ja Pikapari aukeavat, kun olet aloittanut ensimmäiset sanasi.</p>
+        <p class="note">Puhu, Lauseet, Piirrä merkki ja Pikapari aukeavat, kun olet aloittanut ensimmäiset sanasi. Ensimmäinen tarina odottaa teeman lopussa.</p>
       ) : (
         <Cells s={s} now={now} ready={ready} onPlay={onPlay} items={ORDER.filter((p) => p !== pick?.practice)} />
       )}

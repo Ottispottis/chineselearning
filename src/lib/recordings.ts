@@ -85,6 +85,15 @@ export const hasRecording = (key: string) => {
   return !!player && !!p && !p.failed
 }
 
+/** Onko äänitteen paketti jo perillä? Jos ei, soittaminen alkaa vasta latauksen jälkeen. */
+export const recordingLoaded = (key: string) => !!packOf(key)?.blob
+
+/** Hakee äänitteen paketin heti, ohi taustalla etenevän jonon. */
+export function fetchRecording(key: string) {
+  const p = packOf(key)
+  if (player && p && !p.blob) load(p).catch((err) => console.warn('Äänitteitä ei saatu ladattua', err))
+}
+
 /** Tekoäänellä tehty lause tai sana, josta ei ole ihmisen äänitettä. */
 export const isSynthetic = (key: string) => SYNTHETIC.has(key)
 
@@ -110,9 +119,25 @@ const inTime = (work: Promise<void>) => {
 }
 
 let turn = 0
+/** Soitossa oleva avain. Tyhjä myös silloin, kun elementti soittaa pelkkää avaushiljaisuutta. */
+let sounding = ''
+const enders = new Set<(key: string) => void>()
+if (player)
+  player.onended = () => {
+    const key = sounding
+    sounding = ''
+    if (key) enders.forEach((l) => l(key))
+  }
+
+/** Kutsuu, kun äänite on soinut loppuun. Keskeytetystä ei kerrota. */
+export function onRecordingEnd(l: (key: string) => void): () => void {
+  enders.add(l)
+  return () => void enders.delete(l)
+}
 
 export function stopRecording() {
   turn++
+  sounding = ''
   player?.pause()
 }
 
@@ -127,6 +152,7 @@ export async function playRecording(key: string, opts: { speaker?: number; rate?
     if (!pack.blob) await inTime(load(pack))
     if (mine !== turn) return
     player!.src = url(key, opts.speaker ?? 0)
+    sounding = key
     player!.preservesPitch = true // hidastus ei saa muuttaa säveltä
     player!.defaultPlaybackRate = player!.playbackRate = opts.rate ?? 1
     await player!.play()

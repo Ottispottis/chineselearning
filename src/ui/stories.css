@@ -1,0 +1,1035 @@
+/* Tarinat. Tämä tiedosto latautuu ennen style.css:ää, joten kaikki säännöt ovat .tarina-luokan alla. */
+
+.tarina {
+  --wood: #b98a58;
+  --wood-dark: #8d6338;
+  --tale-own: var(--jade-soft);
+}
+
+@media (prefers-color-scheme: dark) {
+  .tarina {
+    --wood: #6f5235;
+    --wood-dark: #4a3521;
+  }
+
+  /* Kannet ovat vaaleita kuvia: himmennetään, jotta ne eivät häikäise. */
+  .tarina .cover {
+    filter: brightness(0.86) saturate(0.95);
+  }
+}
+
+.tarina .cover {
+  width: 100%;
+  height: 100%;
+}
+
+.tarina .person {
+  overflow: visible;
+}
+
+/* ---------- Hylly ---------- */
+
+.tarina .shelf-title {
+  flex: 1;
+  padding-left: 2px;
+  font-size: 24px;
+}
+
+.tarina .shelf-count {
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.tarina .shelf {
+  gap: 18px;
+  padding-top: 8px;
+  padding-bottom: calc(24px + var(--bottom));
+}
+
+.tarina .shelf-next {
+  display: grid;
+  grid-template-columns: 84px 1fr 20px;
+  gap: 14px;
+  align-items: center;
+  width: 100%;
+  padding: 12px 14px 12px 12px;
+  border: 2px solid var(--jade);
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: 0 4px 0 var(--jade);
+  text-align: left;
+  transition: transform 0.08s, box-shadow 0.08s;
+}
+
+.tarina .shelf-next:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--jade);
+}
+
+.tarina .shelf-next:has(.far) {
+  border-color: var(--line);
+  box-shadow: 0 3px 0 var(--lip);
+}
+
+.tarina .shelf-pic {
+  height: 84px;
+  overflow: hidden;
+  border-radius: 14px;
+}
+
+.tarina .shelf-pic.far {
+  filter: grayscale(0.8);
+  opacity: 0.75;
+}
+
+.tarina .shelf-next em,
+.tarina .shelf-next b,
+.tarina .shelf-next small {
+  display: block;
+}
+
+.tarina .shelf-next em {
+  color: var(--jade-text);
+  font-size: 13.5px;
+  line-height: 1.3;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.tarina .shelf-next b {
+  font-size: 19px;
+  line-height: 1.2;
+  font-weight: 750;
+}
+
+.tarina .shelf-next small {
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 14.5px;
+  line-height: 1.3;
+}
+
+.tarina .shelf-next > .icon {
+  color: var(--muted);
+}
+
+.tarina .shelf-wait {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.tarina .shelf-wait .bubble {
+  flex: 1;
+}
+
+.tarina .shelf-wait .bubble::before {
+  left: -5px;
+  top: calc(50% - 8px);
+}
+
+/* Lauta on rivin taustana kirjojen ja nimien välissä, joten nimet ovat kuin hyllyn reunassa. */
+.tarina .shelf-row {
+  --book: calc((min(100vw, 520px) - 2 * var(--pad) - 2 * 14px - 2 * 16px) / 3);
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  padding: 0 16px;
+}
+
+.tarina .shelf-row::before {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  inset: calc(var(--book) * 4 / 3 - 2px) 0 auto;
+  height: 12px;
+  border-radius: 5px;
+  background: linear-gradient(var(--wood) 0 7px, var(--wood-dark) 7px);
+  box-shadow: 0 6px 10px #0000001f;
+}
+
+.tarina .book {
+  position: relative;
+  width: 100%;
+  display: block;
+  text-align: center;
+}
+
+.tarina .book-cover {
+  position: relative;
+  display: block;
+  aspect-ratio: 3 / 4;
+  border-radius: 5px 9px 9px 5px;
+  box-shadow: 2px 0 0 #fff8, 3px 1px 0 #0002, 5px 4px 9px #0003;
+  transform-origin: 50% 100%;
+  transition: transform 0.22s var(--spring);
+}
+
+.tarina .book-cover .cover {
+  display: block;
+  border-radius: inherit;
+}
+
+/* Selän taite */
+.tarina .book-cover::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #0003 0 3%, #fff5 5% 7%, #0002 9%, transparent 14%);
+}
+
+.tarina .book:active .book-cover {
+  transform: translateY(-5px) rotate(-1.5deg);
+}
+
+.tarina .book.lukittu .cover {
+  filter: grayscale(0.9) contrast(0.7);
+  opacity: 0.55;
+}
+
+.tarina .book-cover .seal {
+  position: absolute;
+  z-index: 1;
+  top: 7px;
+  right: -7px;
+  width: 27px;
+  height: 27px;
+  font-size: 17px;
+  box-shadow: 0 0 0 2.5px var(--bg);
+}
+
+.tarina .book-mark {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: 50%;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.tarina .book-new {
+  position: absolute;
+  z-index: 1;
+  top: 9px;
+  right: -6px;
+  padding: 3px 9px;
+  border-radius: 8px;
+  background: var(--red);
+  color: var(--on-red);
+  font-size: 13px;
+  line-height: 1.2;
+  font-weight: 750;
+  rotate: 4deg;
+}
+
+.tarina .book-name {
+  display: block;
+  min-height: 36px;
+  margin: 17px -7px 0;
+  font-size: 14px;
+  line-height: 1.25;
+  font-weight: 650;
+  text-wrap: balance;
+  hyphens: auto;
+}
+
+.tarina .lukittu .book-name {
+  color: var(--muted);
+}
+
+.tarina .shelf-note {
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* ---------- Kansi ja kuuntelu ---------- */
+
+.tarina .tale-cover {
+  align-items: center;
+  gap: 10px;
+}
+
+.tarina .tale-cover .task {
+  font-size: 27px;
+  line-height: 1.15;
+  font-weight: 800;
+}
+
+.tarina .tale-zh {
+  margin-top: -4px;
+  color: var(--red-text);
+  font-size: 21px;
+  line-height: 1.3;
+  font-weight: 600;
+}
+
+.tarina .picture {
+  flex: 0 1 auto;
+  width: min(100%, 300px, 42cqh);
+  aspect-ratio: 1;
+  margin-block: 4px;
+  overflow: hidden;
+  border: 7px solid var(--surface);
+  border-radius: 28px;
+  box-shadow: var(--shadow);
+  animation: deal 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+}
+
+.tarina .picture .actor {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.tarina .picture.playing .actor {
+  animation: tale-sway 2.4s ease-in-out calc(var(--i) * -0.9s) infinite alternate;
+}
+
+@keyframes tale-sway {
+  from {
+    transform: rotate(-3deg);
+  }
+  to {
+    transform: rotate(3deg);
+  }
+}
+
+.tarina .tale-intro {
+  max-width: 330px;
+  font-size: 18px;
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.tarina .tale-theme,
+.tarina .tale-center,
+.tarina .tale-tip {
+  text-align: center;
+  text-wrap: balance;
+}
+
+.tarina .tale-due {
+  width: 100%;
+  display: grid;
+  justify-items: start;
+  padding-bottom: 4px;
+}
+
+.tarina .tale-due .link {
+  margin-left: -14px;
+}
+
+.tarina .tale-locked {
+  width: 100%;
+  display: grid;
+  gap: 14px;
+  padding: 16px 18px;
+  line-height: 1.4;
+}
+
+.tarina .tale-locked .icon {
+  display: inline;
+  vertical-align: -3px;
+  color: var(--muted);
+}
+
+/* Kolme nappia: tärkein omalla rivillään ylimpänä. */
+.tarina .tale-again {
+  flex-wrap: wrap;
+}
+
+.tarina .tale-again .primary {
+  order: -1;
+  flex-basis: 100%;
+}
+
+.tarina .tale-speaker {
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font-size: 18px;
+}
+
+.tarina .tale-face {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+}
+
+.tarina .tale-face.on {
+  animation: pop 0.25s var(--spring);
+}
+
+.tarina .tale-open {
+  font-size: 32px;
+  line-height: 1;
+}
+
+.tarina .tale-controls {
+  display: grid;
+  grid-template-columns: 76px 84px 76px;
+  align-items: center;
+  justify-items: center;
+  gap: 14px;
+}
+
+.tarina .tale-restart {
+  width: 52px;
+  height: 52px;
+}
+
+.tarina .tale-play {
+  width: 84px;
+  height: 84px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--jade);
+  color: var(--on-jade);
+  box-shadow: 0 5px 0 var(--jade-lip);
+  transition: transform 0.08s, box-shadow 0.08s;
+}
+
+.tarina .tale-play:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 var(--jade-lip);
+}
+
+.tarina .tale-play:disabled,
+.tarina .tale-restart:disabled {
+  opacity: 0.45;
+}
+
+.tarina .tale-slow,
+.tarina .tale-all {
+  flex: none;
+  min-width: 62px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 2px;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.1;
+  font-weight: 700;
+}
+
+.tarina .tale-slow .icon,
+.tarina .tale-all .icon {
+  height: 24px;
+}
+
+.tarina .tale-all {
+  color: var(--jade-text);
+}
+
+.tarina .tale-slow[aria-pressed='true'] {
+  border-color: var(--jade);
+  background: var(--jade-soft);
+  color: var(--jade-text);
+  box-shadow: inset 0 0 0 1px var(--jade);
+}
+
+/* ---------- Rivit ---------- */
+
+.tarina .tale-read {
+  gap: 10px;
+  padding-bottom: 26px;
+}
+
+.tarina .tale-help {
+  text-align: center;
+  text-wrap: balance;
+}
+
+.tarina .rows {
+  display: grid;
+  gap: 12px;
+}
+
+.tarina .row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, auto);
+  justify-content: start;
+  gap: 8px;
+  animation: reveal 0.3s ease-out;
+}
+
+.tarina .row.right {
+  grid-template-columns: minmax(0, auto) 44px;
+  justify-content: end;
+}
+
+.tarina .row.right .row-face {
+  order: 1;
+}
+
+.tarina .row.teller {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.tarina .row-face {
+  align-self: end;
+  justify-self: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 4px;
+}
+
+.tarina .row-body {
+  position: relative;
+  min-width: 128px;
+  padding: 8px 10px 2px;
+  border: 2px solid transparent;
+  border-radius: 20px 20px 20px 6px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  transition: border-color 0.2s, background-color 0.2s;
+}
+
+.tarina .row.right .row-body {
+  border-radius: 20px 20px 6px 20px;
+  background: var(--tale-own);
+}
+
+/* Kertojan rivi on kuin kirjan sivu, ilman kuplaa. */
+.tarina .row.teller .row-body {
+  padding-inline: 12px;
+  border-radius: 16px;
+  background: none;
+  box-shadow: none;
+}
+
+.tarina .row.now .row-body {
+  border-color: var(--jade);
+}
+
+.tarina .row.teller.now .row-body {
+  background: var(--surface);
+}
+
+.tarina .row-name {
+  display: block;
+  padding-left: 5px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.3;
+  font-weight: 700;
+}
+
+.tarina .words-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+
+.tarina .wd {
+  display: inline-flex;
+  align-items: flex-end;
+}
+
+.tarina .wd button,
+.tarina .wd .plain {
+  min-width: 34px;
+  min-height: 52px;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  padding: 2px 5px;
+  border-radius: 11px;
+}
+
+.tarina .wd .pinyin {
+  flex-wrap: nowrap;
+  gap: 0 3px;
+  font-size: 14px;
+  line-height: 1.25;
+}
+
+.tarina .wd .zh {
+  font-size: 25px;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.tarina .nopin .wd button,
+.tarina .nopin .wd .plain {
+  min-height: 46px;
+}
+
+.tarina .nopin .wd .zh {
+  font-size: 27px;
+}
+
+.tarina .wd .gloss {
+  text-decoration: underline dotted 2.5px;
+  text-decoration-color: color-mix(in srgb, var(--red) 75%, transparent);
+  text-underline-offset: 5px;
+}
+
+.tarina .wd .on {
+  background: color-mix(in srgb, var(--t1) 20%, var(--surface));
+  box-shadow: inset 0 0 0 2px var(--t1);
+}
+
+.tarina .wd button:active {
+  background: color-mix(in srgb, var(--t1) 14%, var(--surface));
+}
+
+.tarina .wd .punct {
+  margin: 0 3px 3px -5px;
+  font-size: 23px;
+  line-height: 1.3;
+}
+
+.tarina .nopin .wd .punct {
+  margin-bottom: 8px;
+}
+
+.tarina .row-tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.tarina .row-play {
+  flex: none;
+  position: relative;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  color: var(--jade-text);
+}
+
+/* Näkyvä nappi on pienempi kuin kosketusala. */
+.tarina .row-play::before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--jade) 16%, transparent);
+}
+
+.tarina .row-play > * {
+  position: relative;
+}
+
+.tarina .row-fi {
+  min-height: 44px;
+  padding: 4px 8px;
+  border-radius: 12px;
+  color: var(--jade-text);
+  font-size: 15px;
+  line-height: 1.3;
+  font-weight: 700;
+  text-align: left;
+}
+
+.tarina .row-fi.open {
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 500;
+  animation: reveal 0.2s ease-out;
+}
+
+/* Kolme palkkia: tämä kuuluu juuri nyt. */
+.tarina .eq {
+  display: flex;
+  align-items: center;
+  gap: 2.5px;
+  height: 15px;
+}
+
+.tarina .eq i {
+  width: 3.5px;
+  height: 100%;
+  border-radius: 9px;
+  background: var(--jade-text);
+  animation: tale-eq 0.5s ease-in-out infinite alternate;
+}
+
+.tarina .eq i:nth-child(1) {
+  height: 60%;
+}
+
+.tarina .eq i:nth-child(2) {
+  animation-delay: -0.25s;
+}
+
+.tarina .eq i:nth-child(3) {
+  height: 75%;
+  animation-delay: -0.4s;
+}
+
+.tarina .eq.big {
+  gap: 6px;
+  height: 42px;
+}
+
+.tarina .eq.big i {
+  width: 8px;
+}
+
+@keyframes tale-eq {
+  from {
+    transform: scaleY(0.45);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+.tarina .tale-bar {
+  gap: 10px;
+}
+
+/* ---------- Sanakortti ---------- */
+
+.tarina .tale-card-room {
+  position: absolute;
+  z-index: 5;
+  inset: auto 0 0;
+}
+
+.tarina .tale-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 118px;
+  padding: 14px 12px calc(16px + max(var(--bottom) - 8px, 0px)) var(--pad);
+  border-radius: 26px 26px 0 0;
+  background: var(--surface);
+  box-shadow: 0 -8px 30px #0000002b;
+  animation: rise 0.22s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.tarina .tale-word {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.tarina .tale-word strong {
+  flex: none;
+  font-size: 40px;
+  line-height: 1.15;
+  font-weight: 500;
+}
+
+.tarina .tale-word strong:lang(zh) {
+  max-width: 130px;
+}
+
+.tarina .tale-word .pinyin {
+  font-size: 19px;
+  line-height: 1.2;
+}
+
+.tarina .tale-word p {
+  font-size: 17px;
+  line-height: 1.3;
+  font-weight: 650;
+}
+
+.tarina .tale-card-tools {
+  flex: none;
+  display: grid;
+  justify-items: center;
+}
+
+.tarina .tale-card-tools .caption {
+  display: none;
+}
+
+/* ---------- Kysymykset ---------- */
+
+.tarina .tale-ask {
+  gap: 16px;
+}
+
+.tarina .tale-ask .task {
+  font-size: 22px;
+  line-height: 1.25;
+}
+
+.tarina .tale-thumb {
+  flex: 1 1 0;
+  min-height: 90px;
+  max-height: 176px;
+  aspect-ratio: 1;
+  align-self: center;
+  overflow: hidden;
+  border: 5px solid var(--surface);
+  border-radius: 24px;
+  box-shadow: var(--shadow);
+}
+
+/* Vastausvaihtoehdot pysyvät paikallaan: palaute nousee alareunasta tyhjään tilaan. */
+.tarina .tale-ask + .lause-foot {
+  min-height: calc(120px + max(var(--bottom) - 8px, 0px));
+  padding: 0;
+}
+
+.tarina .tale-ask + .lause-foot .verdict.waiting {
+  min-height: 0;
+}
+
+.tarina .tale-proof p b {
+  font-weight: 700;
+}
+
+.tarina .tale-proof .ex-zh {
+  font-size: 21px;
+}
+
+/* ---------- Lopetus ---------- */
+
+.tarina .tale-bow {
+  display: flex;
+  gap: 18px;
+  animation: cheer 0.9s ease-out 0.1s;
+}
+
+/* ---------- Ota rooli ---------- */
+
+.tarina .tale-role {
+  gap: 16px;
+}
+
+.tarina .tale-role .task {
+  font-size: 26px;
+  font-weight: 800;
+}
+
+.tarina .tale-roles {
+  flex: 1 0 auto;
+  max-height: 260px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.tarina .tale-roles button {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 18px;
+  min-height: 160px;
+  border: 2px solid var(--line);
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: 0 3px 0 var(--lip);
+  font-size: 18px;
+}
+
+.tarina .tale-roles .on {
+  border-color: var(--jade);
+  background: var(--jade-soft);
+  box-shadow: 0 3px 0 var(--jade);
+}
+
+.tarina .tale-facts {
+  display: grid;
+  gap: 8px;
+}
+
+.tarina .tale-facts li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.tarina .tale-facts .icon {
+  color: var(--jade-text);
+}
+
+.tarina .row-goal {
+  padding: 2px 5px 0;
+  font-size: 17px;
+  line-height: 1.3;
+  font-weight: 650;
+}
+
+.tarina .row-peek {
+  padding-inline: 5px;
+}
+
+.tarina .tale-scene .row-body {
+  padding-bottom: 6px;
+}
+
+.tarina .tale-scene .row:not(.now) {
+  opacity: 0.85;
+}
+
+/* Keskustelu alkaa mikrofonin vierestä ja nousee ylöspäin kuin viestit. */
+.tarina .tale-scene .rows {
+  margin-top: auto;
+}
+
+.tarina .tale-turn-row .primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.tarina .row-mark {
+  position: absolute;
+  left: -9px;
+  bottom: -5px;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--jade);
+  color: var(--on-jade);
+  box-shadow: 0 0 0 2.5px var(--bg);
+}
+
+.tarina .row-mark.off {
+  background: var(--muted);
+  color: var(--bg);
+}
+
+.tarina .tale-turn {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding-top: 10px;
+  border-radius: 26px 26px 0 0;
+  background: var(--surface);
+  box-shadow: 0 -6px 24px #0000001a;
+}
+
+.tarina .tale-turn::before {
+  display: none;
+}
+
+.tarina .tale-status {
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 17px;
+  line-height: 1.3;
+  font-weight: 700;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.tarina .tale-status.ok {
+  color: var(--jade-text);
+}
+
+.tarina .tale-turn-row {
+  min-height: 92px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tarina .tale-turn-row > .link {
+  flex: 1;
+  padding-inline: 4px;
+  line-height: 1.2;
+}
+
+.tarina .tale-turn-row > .link:disabled {
+  color: var(--muted);
+  opacity: 0.6;
+}
+
+.tarina .tale-turn .mic {
+  flex: none;
+  width: 80px;
+  height: 80px;
+  z-index: 0;
+}
+
+.tarina .tale-turn .mic-stop {
+  width: 26px;
+  height: 26px;
+}
+
+.tarina .tale-wait {
+  flex: 1;
+  display: grid;
+  place-items: center;
+}
+
+.tarina .tale-wait .secondary {
+  padding-inline: 22px;
+}
+
+/* ---------- Näytön koko ---------- */
+
+@media (max-height: 700px) {
+  .tarina .tale-cover {
+    gap: 6px;
+  }
+
+  .tarina .tale-intro {
+    font-size: 17px;
+    line-height: 1.35;
+  }
+
+  .tarina .tale-play {
+    width: 72px;
+    height: 72px;
+  }
+
+  .tarina .tale-ask {
+    gap: 12px;
+  }
+
+  .tarina .tale-thumb {
+    max-height: 128px;
+  }
+
+  .tarina .lause-options button {
+    min-height: 52px;
+  }
+
+  .tarina .tale-roles button {
+    min-height: 140px;
+  }
+}
+
+@media (min-height: 780px) {
+  .tarina .wd .zh {
+    font-size: 27px;
+  }
+
+  .tarina .nopin .wd .zh {
+    font-size: 29px;
+  }
+
+  .tarina .picture {
+    width: min(100%, 320px, 44cqh);
+  }
+}

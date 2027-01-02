@@ -88,7 +88,10 @@ function parseDay(v: unknown): DayLog | null {
   // Pelin parimäärä ei ole oppimista: sen vika ei saa hävittää päivän kertauksia.
   if (!isCount(fresh) || !isCount(reviews) || !isCount(correct) || !isCount(tones)) return null
   const day: DayLog = { new: fresh, reviews, correct, tones, pairs: isCount(pairs) ? pairs : 0 }
-  if (isObj(drills)) day.drills = Object.fromEntries(DRILLS.map((k) => [k, isCount(drills[k]) ? drills[k] : 0])) as DrillCounts
+  if (isObj(drills)) {
+    const count = (k: string) => (isCount(drills[k]) ? drills[k] : 0)
+    day.drills = { speak: count('speak'), build: count('build'), write: count('write'), ...(count('story') ? { story: count('story') } : {}) }
+  }
   return day
 }
 
