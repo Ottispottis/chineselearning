@@ -120,7 +120,7 @@ export function Home({ onStart, onPlay, onTones, onSettings }: { onStart: () => 
         )}
       </section>
 
-      <PracticeGroup s={s} now={now} ready={ready} firstTime={firstTime} onPlay={(p) => (p === 'tones' ? onTones() : onPlay(p))} />
+      <PracticeGroup s={s} now={now} ready={ready} firstTime={firstTime} pending={!nothing} onPlay={(p) => (p === 'tones' ? onTones() : onPlay(p))} />
 
       <Growth s={s} />
 

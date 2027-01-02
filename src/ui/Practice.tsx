@@ -1,3 +1,4 @@
+import { useMemo } from 'preact/hooks'
 import type { Game } from './App'
 import { STRUCTURES } from '../content/grammar'
 import { freshStructure, grammarReadiness, masteredCount, openStructures, mastery } from '../lib/grammar'
@@ -11,6 +12,7 @@ import { STORIES } from '../content/stories'
 import { finishedCount, freshStory, isFinished, missingWords, nextStory } from '../lib/stories'
 import { dayLog } from '../lib/srs'
 import type { State } from '../lib/store'
+import { suggestRescue } from '../lib/tricky'
 import { Contour, Icon } from './bits'
 import { TrickyCard } from './Tricky'
 
@@ -61,7 +63,7 @@ function storyStatus(s: State, unit?: number): string {
   const next = nextStory(s)
   if (freshStory(s)) return 'Uusi tarina'
   const read = finishedCount(s)
-  return read || !next ? `${read}/${STORIES.length} luettu` : `Aloita vielä ${missingWords(s, next).length} sanaa`
+  return read || !next ? `${read}/${STORIES.length} luettu` : `Aloita vielä ${missingWords(s, next).length}\u00a0sanaa`
 }
 
 /** Uusi rakenne odottaa, tai montako on jo hallussa. */
@@ -74,7 +76,9 @@ function grammarStatus(s: State, unit?: number): string {
 
 /** Mitä puuttuu, tai miten tänään on sujunut. */
 function status(s: State, now: number, p: Practice, r: DrillReadiness, unit?: number): string {
-  if (!r.ready) return r.reason === 'due' ? 'Kertaa ensin päivän sanat' : `Aloita vielä ${r.missing} ${r.missing === 1 ? 'sana' : 'sanaa'}`
+  // Numerokorva tarvitsee juuri luvut, joten pelkkä määrä johtaisi harhaan.
+  if (!r.ready && p === 'number') return 'Tarvitset luvut\u00a01–10'
+  if (!r.ready) return r.reason === 'due' ? 'Kertaa ensin päivän sanat' : `Aloita vielä ${r.missing}\u00a0${r.missing === 1 ? 'sana' : 'sanaa'}`
   if (p === 'story') return storyStatus(s, unit)
   if (p === 'grammar') return grammarStatus(s, unit)
   const log = dayLog(s, now)
@@ -170,40 +174,66 @@ function Cells({ s, now, ready, onPlay, items, unit }: ListProps & { items: read
 
 const ORDER: Practice[] = ['speak', 'build', 'write', 'match', 'tones', 'story', 'grammar', 'number']
 
+/** Etusivun ruudukko kahdessa osassa: kahdeksan samanlaista korttia peräkkäin olisi silmälle yksi muuri. */
+const GROUPS: Array<[title: string, items: Practice[]]> = [
+  ['Kuuntele ja puhu', ['speak', 'tones', 'story', 'number']],
+  ['Lue ja rakenna', ['build', 'grammar', 'write', 'match']],
+]
+
 const why = (days: number | null) => (days === null ? 'Et ole vielä kokeillut tätä.' : days === 1 ? 'Tätä et ole tehnyt vielä tänään.' : `Viime kerrasta on ${days} päivää.`)
 
-/** Etusivun ryhmä. Ensin päivän ehdotus perusteluineen, sitten muut. */
-export function PracticeGroup({ s, now, ready, firstTime, onPlay }: Omit<ListProps, 'onPlay'> & { firstTime: boolean; onPlay: (p: Practice | 'rescue') => void }) {
+interface GroupProps extends Omit<ListProps, 'onPlay' | 'unit'> {
+  firstTime: boolean
+  /** Päivän kertauksia tai uusia sanoja on vielä jäljellä */
+  pending: boolean
+  onPlay: (p: Practice | 'rescue') => void
+}
+
+/**
+ * Etusivun ryhmä. Korostettuna on enintään yksi asia kerrallaan: ensin päivän sanat omassa kortissaan,
+ * sitten kinkkiset sanat, jos niitä on, ja lopuksi päivän ehdotus. Kaikki muut löytyvät ruudukosta.
+ */
+export function PracticeGroup({ s, now, ready, firstTime, pending, onPlay }: GroupProps) {
+  const tricky = useMemo(() => !pending && suggestRescue(s, now, canHear) > 0, [s, now, pending])
   const pick = firstTime ? { practice: 'tones' as const, days: null } : suggestPractice(s, now, (p) => ready[p].ready && (p !== 'story' || !!freshStory(s)))
+  const shown = firstTime || (!pending && !tricky) ? pick : null
+  const open = (items: Practice[]) => items.filter((p) => p !== shown?.practice).sort((a, b) => Number(ready[b].ready) - Number(ready[a].ready))
   return (
     <section class="drills" aria-labelledby="drills-title">
       <h2 id="drills-title">{firstTime ? 'Kokeile korvaasi' : 'Harjoittele lisää'}</h2>
-      <TrickyCard s={s} now={now} onPlay={() => onPlay('rescue')} />
-      {pick ? (
-        <button type="button" class="drill suggested" onClick={() => onPlay(pick.practice)}>
-          <Art p={pick.practice} />
+      {tricky && <TrickyCard s={s} now={now} onPlay={() => onPlay('rescue')} />}
+      {shown && (
+        <button type="button" class={`drill suggested ${firstTime ? 'quiet' : ''}`} onClick={() => onPlay(shown.practice)}>
+          <Art p={shown.practice} />
           <span>
             {!firstTime && <em>Päivän ehdotus</em>}
-            <b>{ABOUT[pick.practice].name}</b>
-            <small>{firstTime ? 'Kuuntele ja tunnista sävelkulku. Sanoja ei tarvitse vielä osata.' : pick.days === null ? `${why(null)} ${ABOUT[pick.practice].long}` : why(pick.days)}</small>
+            <b>{ABOUT[shown.practice].name}</b>
+            <small>{firstTime ? 'Kuuntele ja tunnista sävelkulku. Sanoja ei tarvitse vielä osata.' : shown.days === null ? `${why(null)} ${ABOUT[shown.practice].long}` : why(shown.days)}</small>
           </span>
           <Icon name="chevron" size={20} />
         </button>
-      ) : (
-        <p class="note">Olet tehnyt tänään kaikkia {PRACTICES.every((p) => ready[p].ready) ? '' : 'avoimia '}harjoituksia. Hieno päivä!</p>
       )}
       {firstTime ? (
-        <p class="note">Puhu, Lauseet, Piirrä merkki ja Pikapari aukeavat, kun olet aloittanut ensimmäiset sanasi. Ensimmäinen tarina odottaa teeman lopussa.</p>
+        <p class="note">Puhuminen, lauseet, tarinat ja muut harjoitukset aukeavat yksi kerrallaan, kun aloitat ensimmäisiä sanojasi.</p>
+      ) : pending ? (
+        <p class="note">Aloita päivän sanoista. Nämä sopivat niiden jälkeen tai milloin vain.</p>
       ) : (
-        <Cells s={s} now={now} ready={ready} onPlay={onPlay} items={ORDER.filter((p) => p !== pick?.practice)} />
+        !pick && <p class="note">Olet tehnyt tänään kaikkia {PRACTICES.every((p) => ready[p].ready) ? '' : 'avoimia '}harjoituksia. Hieno päivä! Jatkaa saa, mutta levätäkin kannattaa.</p>
       )}
+      {!firstTime &&
+        GROUPS.map(([title, items]) => (
+          <section key={title} class="drill-group" aria-label={title}>
+            <h3>{title}</h3>
+            <Cells s={s} now={now} ready={ready} onPlay={onPlay} items={open(items)} />
+          </section>
+        ))}
     </section>
   )
 }
 
 /** Teeman omat harjoitukset kartan ikkunassa. */
 export const UnitPractice = (props: ListProps) => {
-  // Uusimmilla teemoilla ei ole vielä omaa tarinaa tai rakennetta.
+  // Jokaisella teemalla ei ole omaa tarinaa tai rakennetta.
   const own = (p: Practice) => (p === 'story' ? STORIES : p === 'grammar' ? STRUCTURES : [props]).some((x) => x.unit === props.unit)
   return <Cells {...props} items={ORDER.filter((p) => (GAMES as string[]).includes(p) && own(p))} />
 }

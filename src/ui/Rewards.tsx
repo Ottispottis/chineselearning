@@ -41,7 +41,7 @@ export function Gain({ before }: { before: number }) {
 
 /** Etusivun kortti: panda ja taso. */
 export function Growth({ s }: { s: State }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState<'panda' | 'points' | null>(null)
   const { stage, words, level } = useMemo(
     () => ({ stage: Math.min(pandaStage(s), PANDA_STAGES.length - 1), words: rememberedWords(s), level: levelOf(totalPoints(s)) }),
     [s],
@@ -50,7 +50,7 @@ export function Growth({ s }: { s: State }) {
   const missing = next ? Math.max(1, next.words - words) : 0
   return (
     <section class="growth card" aria-label="Panda ja taso">
-      <button type="button" class="growth-panda" onClick={() => setOpen(true)} aria-haspopup="dialog">
+      <button type="button" class="growth-panda" onClick={() => setOpen('panda')} aria-haspopup="dialog">
         <span class="growth-pic">
           {/* Pienet pandat hieman suurempina, jotta ilme ja asu näkyvät. */}
           <Panda full size={[98, 88][stage] ?? 78} stage={stage} mood="happy" />
@@ -78,12 +78,54 @@ export function Growth({ s }: { s: State }) {
           <Bar value={level.into / level.size} label={`${points(level.size - level.into)} seuraavaan tasoon`} />
         </div>
       </div>
-      <p class="note">
-        Oikea vastaus tuo {points(POINTS.correct)} ja väärä {POINTS.wrong}. Puhuttu sana, lause, piirretty merkki, kinkkinen sana ja rakennetehtävä tuovat {POINTS_PER_DRILL.build}, tooni ja kuultu numero {POINTS.tone} ja
-        pari&nbsp;{POINTS.pair}. Luettu tarina tuo {points(POINTS_PER_DRILL.story)}. Päivän katto: {DRILLS_PER_DAY}&nbsp;kutakin, {TONES_PER_DAY}&nbsp;toonia, {NUMBERS_PER_DAY}&nbsp;numeroa, {PAIRS_PER_DAY}&nbsp;paria ja {STORIES_PER_DAY}&nbsp;tarinaa.
-      </p>
-      {open && <PandaSheet stage={stage} words={words} onClose={() => setOpen(false)} />}
+      <button type="button" class="link growth-how" onClick={() => setOpen('points')} aria-haspopup="dialog">
+        Miten pisteitä saa?
+      </button>
+      {open === 'panda' && <PandaSheet stage={stage} words={words} onClose={() => setOpen(null)} />}
+      {open === 'points' && <PointsSheet onClose={() => setOpen(null)} />}
     </section>
+  )
+}
+
+/** Mistä pisteet tulevat. Luvut ovat samat, joilla ne lasketaan. */
+const SOURCES: Array<{ name: string; points: Array<[what: string, n: number]>; cap?: string }> = [
+  {
+    name: 'Päivän sanat',
+    points: [
+      ['oikea vastaus', POINTS.correct],
+      ['väärä vastaus', POINTS.wrong],
+    ],
+  },
+  { name: 'Tarinat', points: [['luettu tarina', POINTS_PER_DRILL.story]], cap: `${STORIES_PER_DAY} tarinasta` },
+  { name: 'Puhu, Lauseet, Piirrä, Rakenteet ja Kinkkiset sanat', points: [['tehtävä', POINTS_PER_DRILL.build]], cap: `${DRILLS_PER_DAY} tehtävästä kussakin` },
+  { name: 'Toonikorva', points: [['tooni', POINTS.tone]], cap: `${TONES_PER_DAY} toonista` },
+  { name: 'Numerokorva', points: [['numero', POINTS_PER_DRILL.number]], cap: `${NUMBERS_PER_DAY} numerosta` },
+  { name: 'Pikapari', points: [['pari', POINTS.pair]], cap: `${PAIRS_PER_DAY} parista` },
+]
+
+function PointsSheet({ onClose }: { onClose: () => void }) {
+  return (
+    <Sheet title="Miten pisteitä saa?" onClose={onClose}>
+      <p>Pisteet kertovat tehdystä työstä ja nostavat tasoa. Väärästäkin vastauksesta saa niitä, koska yrittäminen opettaa.</p>
+      <ul class="sources">
+        {SOURCES.map((x) => (
+          <li key={x.name}>
+            <div>
+              <b>{x.name}</b>
+              <small>{x.cap ? `Päivässä enintään ${x.cap}` : 'Ei ylärajaa'}</small>
+            </div>
+            <p>
+              {x.points.map(([what, n]) => (
+                <span key={what}>
+                  <b>+{n}</b> {what}
+                </span>
+              ))}
+            </p>
+          </li>
+        ))}
+      </ul>
+      <p class="note">Ylärajan jälkeen voi harjoitella niin paljon kuin haluaa, mutta pisteet eivät enää kasva sinä päivänä. Mitään jo saatua et voi menettää.</p>
+    </Sheet>
   )
 }
 

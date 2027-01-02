@@ -1082,6 +1082,25 @@ main {
   color: var(--muted);
 }
 
+/* Ensimmäisenä päivänä vain punainen aloitusnappi on korostettu. */
+.drill.suggested.quiet {
+  border-color: var(--line);
+  box-shadow: 0 4px 0 var(--lip);
+}
+
+.drill-group {
+  display: grid;
+  gap: 8px;
+}
+
+.drill-group h3 {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.3;
+  font-weight: 700;
+}
+
 /* Panda ja taso */
 
 .growth {
@@ -1133,10 +1152,49 @@ main {
   line-height: 1.3;
 }
 
-.growth .note {
-  margin-top: -2px;
+.growth-how {
+  justify-self: start;
+  min-height: 44px;
+  margin: -8px 0 -12px -14px;
+}
+
+/* Pisteiden lähteet ikkunassa: nimi ja yläraja vasemmalla, pisteet oikealla. */
+.sources {
+  display: grid;
+}
+
+.sources li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 14px;
+  align-items: center;
+  padding-block: 11px;
+  border-top: 1.5px solid var(--line);
+}
+
+.sources li > div > b {
+  display: block;
+  line-height: 1.3;
+}
+
+.sources small {
+  display: block;
+  color: var(--muted);
   font-size: 14px;
-  text-wrap: pretty;
+  line-height: 1.35;
+}
+
+.sources p {
+  display: grid;
+  gap: 2px;
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.sources p b {
+  color: var(--jade-text);
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
 }
 
 .growth-level,

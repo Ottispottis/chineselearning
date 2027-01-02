@@ -105,6 +105,15 @@ describe('vertailusana', () => {
     expect(rivalOf(s, w('昨天'), NOW, true)?.why).toEqual({ kind: 'char', char: '天' })
   })
 
+  it('teemojen 21–30 näköislajit löytyvät', () => {
+    for (const [a, b] of ['渴喝', '借错', '树对', '送关', '位住', '用月', '洗先', '票要', '下上']) {
+      // Vain nämä kaksi aloitettuna: muuten samalta kuulostava sana voittaisi.
+      const two = emptyState()
+      for (const id of [a, b]) two.cards[cardId(id, 'read')] = card()
+      expect(rivalOf(two, w(a), NOW, true), a).toEqual({ word: w(b), why: { kind: 'look' } })
+    }
+  })
+
   it('on aloitettu, ei sekoitu aidosti samaan eikä paljasta päivän kertausta', () => {
     for (const x of WORDS) {
       const r = rivalOf(s, x, NOW, true)

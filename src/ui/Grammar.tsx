@@ -951,7 +951,8 @@ function Build({ item, turn, pinyin, onAnswer, ...rest }: TaskProps<'turn'>) {
       turn={turn}
       state={state}
       skipped={!given.length}
-      why={item.why ?? result?.rule ?? turn.structure.rule}
+      // Tyhjästä vastauksesta ei voi päätellä virhettä, joten silloin kerrotaan rakenteen oma sääntö.
+      why={item.why ?? (given.length ? result?.rule : null) ?? turn.structure.rule}
       note={other ? 'Näinkin voi sanoa. Tavallisin järjestys on tämä:' : undefined}
       onSkip={() => {
         setPlaced([])

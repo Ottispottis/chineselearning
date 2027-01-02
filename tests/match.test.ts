@@ -25,6 +25,14 @@ const word = (id: string): Word => WORD_BY_ID.get(id)!
 const pool = (s: State, mode: 'read' | 'listen' = 'read', voice: Parameters<typeof matchPool>[3] = true, unit?: number) => matchPool(s, now, mode, voice, unit).map((w) => w.id)
 
 describe('Pikaparin sanat', () => {
+  it('koko sanasto riittää ilman, että kaikkia verrataan kaikkiin', () => {
+    const s = withWords(ids)
+    const t = performance.now()
+    for (let i = 0; i < 20; i++) expect(matchReadiness(s, now, 'read', true)).toEqual({ ready: true })
+    // Kaikkien vertailu kestäisi monta sekuntia. Väljä raja, ettei hidas kone kaada testiä.
+    expect(performance.now() - t).toBeLessThan(1000)
+  })
+
   it('vain aloitettuja sanoja, ja teema rajaa', () => {
     expect(pool(emptyState())).toEqual([])
     const s = withWords(ids.slice(0, 20))
