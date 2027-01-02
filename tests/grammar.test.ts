@@ -229,7 +229,7 @@ describe('avautuminen', () => {
       expect(steps.length, x.id).toBeGreaterThanOrEqual(CORE)
       for (const { item } of steps) for (const w of itemWords(item)) expect(s.cards[`${w}:read`], w).toBeDefined()
     }
-    expect(openStructures(upTo(19))).toEqual(STRUCTURES)
+    expect(openStructures(upTo(UNITS.length - 1))).toEqual(STRUCTURES)
   })
 })
 
@@ -291,7 +291,7 @@ describe('kirjanpito', () => {
 
 describe('kierrokset', () => {
   it('rakenteen kierros: helpoin ensin, ei samaa tehtävää kahdesti', () => {
-    const s = upTo(19)
+    const s = upTo(UNITS.length - 1)
     for (const x of STRUCTURES)
       for (let n = 0; n < 5; n++) {
         const steps = structureRound(s, x)
@@ -303,7 +303,7 @@ describe('kierrokset', () => {
 
   it('Sekoita vuorottelee rakenteita', () => {
     expect(canMix(upTo(0))).toBe(openStructures(upTo(0)).length >= MIX_MIN)
-    for (const unit of [1, 2, 5, 19])
+    for (const unit of [1, 2, 5, 19, UNITS.length - 1])
       for (let n = 0; n < 20; n++) {
         const steps = mixRound(upTo(unit), NOW)
         expect(steps.length).toBe(MIX_ROUND)

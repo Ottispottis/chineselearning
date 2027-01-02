@@ -258,7 +258,11 @@ const LEVEL: Record<Item['kind'], number> = { mean: 0, pick: 1, gap: 2, fix: 2, 
 
 /** Yhden rakenteen kierros: uudet ja viimeksi vääräksi menneet todennäköisimmin mukana. */
 export function structureRound(s: State, x: Structure, rand = Math.random): Step[] {
-  const steps = draw(usable(s, x), (step) => weightOf(s, step), ROUND, rand)
+  const all = usable(s, x)
+  const weight = (step: Step) => weightOf(s, step)
+  // Aloitus on aina tunnistamista: muuten paljon tehtäviä saanut rakenne voisi alkaa vaikeimmasta päästä.
+  const first = draw(all.filter((step) => LEVEL[step.item.kind] < 2), weight, 1, rand)
+  const steps = [...first, ...draw(all.filter((step) => !first.includes(step)), weight, ROUND - 1, rand)]
   const easy = shuffle(steps, rand).sort((a, b) => LEVEL[a.item.kind] - LEVEL[b.item.kind])
   // Ei samaa lausetta peräkkäin, jottei edellinen vastaus paljasta seuraavaa.
   return spread(easy, (a, b) => answerOf(a.item) === answerOf(b.item))

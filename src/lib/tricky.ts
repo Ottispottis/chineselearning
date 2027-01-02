@@ -95,7 +95,7 @@ export function suggestRescue(s: State, now: number, voice: Voice): number {
 /* ---------- Vertailusana ---------- */
 
 /** Merkit, jotka aloittelija lukee helposti toisikseen. Vain silmämääräinen yhdennäköisyys, ei yhteinen alkuperä. */
-const LOOKALIKES = ['买卖', '大太天', '午牛年', '白百自', '人从', '找我', '问间门', '几九', '已己', '半平', '今令', '住往', '末本未', '左右在', '快块', '话活', '休体', '早草', '时对', '贵员', '远近', '手毛', '牛生', '士土', '日目', '力九', '小少', '名各', '会合', '请清情晴', '冬东', '夏复', '干千']
+const LOOKALIKES = ['买卖', '大太天', '午牛年', '白百自', '人从', '找我', '问间门', '几九', '已己', '半平', '今令', '住往', '末本未', '左右在', '快块', '话活', '休体', '早草', '时对', '贵员', '远近', '手毛', '牛生', '士土', '日目', '力九', '小少', '名各', '会合', '请清情晴', '冬东', '夏复', '干千', '渴喝', '借错', '对树', '洗先', '关送', '上下', '下不', '你您', '用月', '票要', '位住']
 
 const looksLike = (a: Word, b: Word) => {
   if (a.hanzi.length !== b.hanzi.length) return false
