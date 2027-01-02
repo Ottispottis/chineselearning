@@ -27,7 +27,7 @@ export interface SpeakItem {
 /* ---------- Kierroksen sanat ---------- */
 
 /** Kieliopillisia pikkusanoja (了, 的…) ei sanota yksinään. */
-const sayable = (w: Word) => hasListen(w.id)
+export const sayable = (w: Word) => hasListen(w.id)
 
 export const speakPool = (s: State, unit?: number): Word[] => WORDS.filter((w) => isStarted(s, w.id) && sayable(w) && (unit === undefined || w.unit === unit))
 
@@ -46,7 +46,7 @@ export function sayableSentences(s: State, unit?: number): SpeakItem[] {
   })
 }
 
-const item = (word: Word): SpeakItem => ({ id: word.id, hanzi: word.hanzi, fi: word.fi, pinyin: word.pinyin, word, sentence: false })
+export const item = (word: Word): SpeakItem => ({ id: word.id, hanzi: word.hanzi, fi: word.fi, pinyin: word.pinyin, word, sentence: false })
 
 /** Arpoo ilman takaisinpanoa; suurempi paino tulee useammin. */
 function draw<T>(from: T[], weight: (x: T) => number, n: number, rand: () => number): T[] {

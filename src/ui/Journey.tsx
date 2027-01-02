@@ -279,7 +279,7 @@ function UnitSheet({ s, unit, p, current, onPlay, onClose }: UnitSheetProps) {
         <TipCard unit={unit} title={false} />
       </details>
       <WordLegend words={words} s={s} />
-      <WordList words={words} s={s} />
+      <WordList words={words} s={s} onPlay={onPlay} />
     </Sheet>
   )
 }

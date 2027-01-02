@@ -51,6 +51,11 @@ const METHODS: Array<[title: string, text: string, source: string]> = [
     'Kiinan opiskelijat tunnistivat merkit ja muistivat niiden merkityksen paremmin, kun he kirjoittivat ne käsin. Merkin ääntämistä kirjoittaminen ei auttanut muistamaan, joten sitä harjoitellaan erikseen.',
     'Guan, Liu, Chan, Ye & Perfetti 2011',
   ],
+  [
+    'Kinkkiset sanat uudesta suunnasta',
+    'Jos sana ei jää mieleen, sitä kannattaa miettiä syvemmin: mistä osista merkki koostuu, mistä se eroaa ja mikä siitä tulee mieleen. Kiinan opiskelijat muistivat merkkien ääntämisen ja merkityksen paremmin, kun he pohtivat merkkejä tarkemmin, kuin pelkästään toistamalla. Harjoitus ei muuta kertausten aikataulua.',
+    'Shen 2004',
+  ],
   ['Lyhyet selitykset suomeksi', 'Kielioppi ja ääntäminen selitetään lyhyesti, koska suora opetus tehoaa paremmin kuin pelkkä altistus.', 'Norris & Ortega 2000'],
 ]
 
@@ -144,7 +149,7 @@ export function Settings() {
 
       <section class="card">
         <h2>Varmuuskopio</h2>
-        <p>Edistymisesi on vain tässä laitteessa. Tallenna kopio silloin tällöin, esimerkiksi Tiedostot-sovellukseen.</p>
+        <p>Edistymisesi ja omat muistikuvasi ovat vain tässä laitteessa. Tallenna kopio silloin tällöin, esimerkiksi Tiedostot-sovellukseen.</p>
         <div class="row">
           <button type="button" class="secondary" onClick={exportData}>
             Tallenna kopio

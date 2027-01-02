@@ -5,7 +5,8 @@ import { canRecord, forgetOwn, leaveMic, MicError, micPermission, playOwn, recor
 import { stripTone, syllables, type Tone } from '../lib/pinyin'
 import { recordPractice } from '../lib/practice'
 import { totalPoints } from '../lib/progress'
-import { better, heardTones, judge, speakMissing, speakRound, spoken, TRIES, unitTitle, type Judgement, type Mark, type SpeakItem } from '../lib/speakcheck'
+import { WORD_BY_ID } from '../content/vocab'
+import { better, heardTones, item, judge, speakMissing, speakRound, spoken, TRIES, unitTitle, type Judgement, type Mark, type SpeakItem } from '../lib/speakcheck'
 import { canHear, speak, stopSpeaking, unlockSpeech } from '../lib/speech'
 import { getState, saveFailed, update, useStore } from '../lib/store'
 import { Bubble, Icon, Listen, Meaning, Mixed, Panda, Pinyin, TONE_NAMES } from './bits'
@@ -35,7 +36,9 @@ const loadCurves = () =>
   )
 
 /** Puhu-harjoitus: muista sana, sano se ja vertaa säveltä mallin säveleen. */
-export function Speak({ unit, onExit }: { unit?: number; onExit: () => void }) {
+export function Speak({ unit, word: id, onExit }: { unit?: number; word?: string; onExit: () => void }) {
+  // Sanakirjasta voi valita yhden sanan.
+  const only = id === undefined ? undefined : WORD_BY_ID.get(id)
   const [scope, setScope] = useState(unit)
   const [view, setView] = useState<View>({ kind: 'start' })
   /** Ilman mikrofonia: muistele mielessä ja kuuntele. */
@@ -58,7 +61,7 @@ export function Speak({ unit, onExit }: { unit?: number; onExit: () => void }) {
     unlockSpeech()
     round.current++
     before.current = totalPoints(getState())
-    setView({ kind: 'round', items: speakRound(getState(), Date.now(), canHear, scope) })
+    setView({ kind: 'round', items: only ? [item(only)] : speakRound(getState(), Date.now(), canHear, scope) })
   }
 
   if (view.kind === 'round')
@@ -73,12 +76,12 @@ export function Speak({ unit, onExit }: { unit?: number; onExit: () => void }) {
       />
     )
   if (view.kind === 'end') return <End outcomes={view.outcomes} before={view.before} onAgain={begin} onExit={onExit} />
-  return <Start unit={scope} onStart={begin} onAll={() => setScope(undefined)} onExit={onExit} />
+  return <Start unit={scope} theme={only && `${only.hanzi} · ${only.fi}`} onStart={begin} onAll={() => setScope(undefined)} onExit={onExit} />
 }
 
 /* ---------- Aloitus ---------- */
 
-function Start({ unit, onStart, onAll, onExit }: { unit?: number; onStart: () => void; onAll: () => void; onExit: () => void }) {
+function Start({ unit, theme = unitTitle(unit), onStart, onAll, onExit }: { unit?: number; theme?: string; onStart: () => void; onAll: () => void; onExit: () => void }) {
   const s = useStore()
   const listener = useListener()
   const [permission, setPermission] = useState<'granted' | 'denied' | 'prompt' | 'unknown'>('unknown')
@@ -114,7 +117,9 @@ function Start({ unit, onStart, onAll, onExit }: { unit?: number; onStart: () =>
           )
         }
       >
-        <p class="speak-theme">{unitTitle(unit)}</p>
+        <p class="speak-theme">
+          <Mixed text={theme} />
+        </p>
         <div class="speak-hello">
           <Panda mood={missing ? 'sleepy' : 'happy'} size={124} />
           <Bubble>

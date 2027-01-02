@@ -7,12 +7,13 @@ import { Session } from './Session'
 import { Speak } from './Speak'
 import { Stories } from './Stories'
 import { Tones } from './Tones'
+import { Tricky } from './Tricky'
 import { Words } from './Words'
 import { Write } from './Write'
 import { Settings } from './Settings'
 
 /** Harjoitukset, jotka peittävät koko näytön ja voi rajata yhteen teemaan. */
-const GAMES = { match: Match, speak: Speak, build: Sentences, write: Write }
+const GAMES = { match: Match, speak: Speak, build: Sentences, write: Write, rescue: Tricky }
 export type Game = keyof typeof GAMES | 'story'
 
 type Tab = 'home' | 'tones' | 'words' | 'settings'
@@ -28,6 +29,8 @@ export function App() {
   const [tab, setTab] = useState<Tab>('home')
   const [mode, setMode] = useState<'tabs' | 'session' | 'tones' | Game>('tabs')
   const [unit, setUnit] = useState<number>()
+  /** Sanakirjasta valittu yksittäinen sana (Puhu ja Piirrä) */
+  const [word, setWord] = useState<string>()
   const go = (t: Tab) => {
     setTab(t)
     window.scrollTo(0, 0)
@@ -38,11 +41,12 @@ export function App() {
   if (mode === 'story') return <Stories unit={unit} onExit={() => setMode('tabs')} onReview={() => setMode('session')} />
   if (mode in GAMES) {
     const Play = GAMES[mode as keyof typeof GAMES]
-    return <Play unit={unit} onExit={() => setMode('tabs')} />
+    return <Play unit={unit} word={word} onExit={() => setMode('tabs')} />
   }
 
-  const play = (game: Game, u?: number) => {
+  const play = (game: Game, u?: number, w?: string) => {
     setUnit(u)
+    setWord(w)
     setMode(game)
   }
 
@@ -51,7 +55,7 @@ export function App() {
       <main>
         {tab === 'home' && <Home onStart={() => setMode('session')} onPlay={play} onTones={() => go('tones')} onSettings={() => go('settings')} />}
         {tab === 'tones' && <Tones onPlaying={(p) => setMode(p ? 'tones' : 'tabs')} />}
-        {tab === 'words' && <Words />}
+        {tab === 'words' && <Words onPlay={play} onReview={() => setMode('session')} />}
         {tab === 'settings' && <Settings />}
       </main>
       {mode === 'tabs' && (

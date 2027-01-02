@@ -1,0 +1,934 @@
+/* Sanakirja, sanan sivu ja Kinkkiset sanat. Tämä tiedosto latautuu ennen style.css:ää, joten säännöt
+   ovat omien luokkiensa (.sanat, .sanasivu, .rescue, .kinkku) alla. */
+
+/* ---------- Haku ja suodattimet ---------- */
+
+/* Vieritettäessä rivit katoavat hakukentän taakse eivätkä vilku sen yläpuolella. */
+.sanat .search-bar {
+  position: sticky;
+  z-index: 5;
+  top: 0;
+  margin: calc(-8px - var(--top)) -10px -8px;
+  padding: calc(8px + var(--top)) 10px 8px;
+  background: linear-gradient(var(--bg) 82%, transparent);
+}
+
+.sanat .search {
+  display: flex;
+  align-items: center;
+  height: 50px;
+  padding-left: 16px;
+  border-radius: 18px;
+  border: 2px solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  color: var(--muted);
+}
+
+.sanat .search:focus-within {
+  border-color: var(--jade);
+}
+
+.sanat .search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 10px;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 17px;
+}
+
+.sanat .search input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+.sanat .filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sanat .filters button {
+  flex: 1 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 0 5px;
+  border-radius: 14px;
+  border: 2px solid var(--line);
+  background: var(--surface);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.sanat .filters b {
+  color: var(--muted);
+}
+
+.sanat .filters .dot {
+  width: 15px;
+  height: 15px;
+  border-width: 2px;
+}
+
+.sanat .filters [aria-pressed='true'] {
+  border-color: var(--jade);
+  background: var(--jade-soft);
+  color: var(--jade-text);
+  font-weight: 750;
+}
+
+.sanat .filters [aria-pressed='true'] b {
+  color: inherit;
+}
+
+/* ---------- Rivit ---------- */
+
+ul.words li > button {
+  grid-template-columns: minmax(88px, max-content) 1fr auto;
+}
+
+ul.words .w-end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+ul.words .w-end small {
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: var(--red-soft);
+  color: var(--red-text);
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+ul.words .w-due {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+/* Edessä olevat sanat ovat vaimeita, mutta niistä saa selvää. */
+ul.words .later .w-zh,
+ul.words .later .w-mid,
+ul.words .later .w-mid .syl {
+  color: var(--muted);
+}
+
+ul.words .later .w-zh {
+  font-weight: 300;
+}
+
+ul.words .later .w-mid .pinyin {
+  font-weight: 500;
+}
+
+.sanat .theme-peek {
+  display: grid;
+  grid-template-columns: 1fr 18px;
+  gap: 2px 12px;
+  align-items: center;
+  width: 100%;
+  min-height: 72px;
+  padding: 12px 18px;
+  border-radius: 20px;
+  border: 2px dashed var(--line);
+  color: var(--muted);
+  text-align: left;
+}
+
+.sanat .theme-peek:active {
+  background: var(--sunken);
+}
+
+.sanat .theme-peek > span {
+  overflow: hidden;
+  font-size: 21px;
+  line-height: 1.3;
+  font-weight: 300;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sanat .theme-peek small {
+  grid-row: 2;
+  font-size: 15px;
+}
+
+.sanat .theme-peek .icon {
+  grid-area: 1 / 2 / 3;
+}
+
+.sanat .ahead-theme > h2 {
+  color: var(--muted);
+}
+
+.sanat .results {
+  min-height: 60dvh;
+  align-content: start;
+}
+
+.sanat .empty {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  text-align: center;
+  line-height: 1.4;
+}
+
+.sanat .empty .secondary {
+  padding-inline: 20px;
+}
+
+/* ---------- Kinkkiset: ehdotus ja esittely ---------- */
+
+.kinkku .drill-art {
+  background: var(--red-soft);
+  color: var(--red-text);
+}
+
+.kinkku-info {
+  display: grid;
+  gap: 14px;
+}
+
+.kinkku-hello {
+  display: grid;
+  grid-template-columns: 76px 1fr;
+  gap: 16px;
+  align-items: center;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.kinkku-rule summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin-block: -6px;
+  color: var(--jade-text);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* ---------- Sanan sivu ---------- */
+
+dialog.sanasivu {
+  width: 100%;
+  max-width: 520px;
+  height: 100dvh;
+  max-height: none;
+  margin: 0 auto;
+  overflow: hidden;
+  background: var(--bg);
+  animation: sivu 0.26s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+@keyframes sivu {
+  from {
+    translate: 60% 0;
+    opacity: 0;
+  }
+}
+
+dialog.sanasivu.leaving {
+  translate: 60% 0;
+  opacity: 0;
+  transition: translate 0.18s ease-in, opacity 0.18s ease-in;
+}
+
+.sanasivu-body {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding-top: var(--top);
+}
+
+.sanasivu-body > header {
+  flex: none;
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  height: 52px;
+  padding: 0 10px;
+}
+
+.sanasivu-body > header h1 {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-align: center;
+}
+
+.sanasivu-scroll {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 4px var(--pad) calc(32px + var(--bottom));
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+
+.sanasivu-scroll > * {
+  flex: none;
+}
+
+.sanasivu-scroll h2 {
+  font-size: 19px;
+}
+
+.sana-top {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.sana-do {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  padding-top: 6px;
+}
+
+.sana-quiz {
+  display: grid;
+  gap: 24px;
+  padding-top: 24px;
+}
+
+.sana-quiz .card {
+  display: grid;
+  gap: 14px;
+  text-align: center;
+}
+
+.sana-quiz h2 {
+  font-size: 22px;
+}
+
+.sana-soon {
+  padding: 14px 16px;
+  border-radius: 18px;
+  border: 2px dashed var(--line);
+  color: var(--muted);
+  font-size: 16px;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.sana-memory {
+  display: grid;
+  gap: 12px;
+}
+
+.memory-line {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.memory-meter {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.memory-meter i {
+  width: 9px;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--sunken);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+}
+
+.memory-meter i:nth-child(2) { height: 22px; }
+.memory-meter i:nth-child(3) { height: 30px; }
+
+.memory-meter .on {
+  background: var(--jade);
+  box-shadow: none;
+}
+
+.sana-memory dl {
+  margin: 0;
+  display: grid;
+}
+
+.sana-memory dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  font-size: 16px;
+  line-height: 1.35;
+}
+
+.sana-memory dt {
+  color: var(--muted);
+}
+
+.sana-memory dd {
+  margin: 0;
+  font-weight: 650;
+  text-align: right;
+}
+
+.sana-memory .link {
+  justify-self: start;
+  margin: -8px -14px;
+}
+
+.sana-tricky {
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--red-soft);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.note-add {
+  display: block;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 16px;
+  border-radius: 18px;
+  border: 2px dashed var(--jade-pale);
+  color: var(--jade-text);
+  font-size: 16px;
+  line-height: 1.35;
+  font-weight: 700;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.note-add small {
+  display: block;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.own-note {
+  display: grid;
+  gap: 6px;
+}
+
+.own-note p {
+  overflow-wrap: anywhere;
+}
+
+.own-note .link {
+  justify-self: start;
+  margin: 0 -14px -8px;
+}
+
+/* Yläosassa, jotta näppäimistö ei peitä kenttää. */
+dialog.note-dialog {
+  width: calc(100% - 24px);
+  max-width: 480px;
+  margin: calc(var(--top) + 16px) auto auto;
+  border-radius: 26px;
+  background: var(--surface);
+  animation: fade 0.2s ease-out;
+}
+
+dialog.note-dialog.leaving {
+  opacity: 0;
+  transition: opacity 0.17s;
+}
+
+.note-dialog form {
+  display: grid;
+  gap: 12px;
+  padding: 20px;
+}
+
+.note-dialog textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 2px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  resize: none;
+}
+
+.note-dialog textarea:focus {
+  border-color: var(--jade);
+  outline: none;
+}
+
+.note-dialog small {
+  color: var(--muted);
+  font-size: 14px;
+  text-align: right;
+}
+
+.note-dialog .row {
+  display: flex;
+  gap: 12px;
+}
+
+/* ---------- Merkit ja osat ---------- */
+
+.sana-chars,
+.sana-lines,
+.sana-stories {
+  display: grid;
+  gap: 10px;
+}
+
+.sanasivu .char {
+  padding: 16px 0 6px;
+  overflow: hidden;
+}
+
+.char-top {
+  display: grid;
+  grid-template-columns: 116px 1fr;
+  gap: 16px;
+  align-items: start;
+  padding: 0 16px 12px;
+}
+
+.char-top .write {
+  display: grid;
+  gap: 4px;
+  text-align: center;
+}
+
+.char-top .write-cell {
+  width: 116px;
+  font-size: 84px;
+  line-height: 1;
+}
+
+.char-top .write-cell:active {
+  border-color: var(--red);
+}
+
+.char-top .write small {
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.char-parts {
+  display: grid;
+  gap: 10px;
+  font-size: 15px;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.char-parts ul {
+  display: grid;
+  gap: 8px;
+}
+
+.char-parts li {
+  display: grid;
+  grid-template-columns: 38px 1fr;
+  gap: 10px;
+  align-items: center;
+  line-height: 1.25;
+}
+
+.char-parts li b {
+  display: block;
+  font-size: 16px;
+}
+
+.char-parts p {
+  color: var(--muted);
+}
+
+.part-zh {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--bg);
+  font-size: 24px;
+  line-height: 1;
+}
+
+.part-sound {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 6px;
+}
+
+.part-sound small {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.char-none {
+  align-self: center;
+}
+
+.family h3 {
+  padding: 12px 18px 4px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.family .link {
+  margin-left: 4px;
+}
+
+/* ---------- Sävel, lauseet ja tarinat ---------- */
+
+.sana-melody {
+  display: grid;
+  gap: 8px;
+}
+
+.sana-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.melody-syl {
+  display: grid;
+  justify-items: center;
+  font-size: 18px;
+}
+
+.sanasivu .sana-lines .card,
+.sanasivu .sana-stories .card {
+  padding: 4px 0;
+}
+
+.sana-lines li {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 16px;
+  font-size: 16px;
+  line-height: 1.35;
+}
+
+.sana-lines li + li,
+.sana-stories li + li {
+  border-top: 1px solid var(--line);
+}
+
+.sana-lines li .link {
+  margin: 0 -14px -6px;
+}
+
+.sana-lines .line-new {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.sana-lines > .link {
+  justify-self: start;
+}
+
+.sana-stories li > * {
+  width: 100%;
+  min-height: 60px;
+  display: grid;
+  grid-template-columns: 30px 1fr 18px;
+  gap: 12px;
+  align-items: center;
+  padding: 8px 18px;
+  text-align: left;
+}
+
+.sana-stories b,
+.sana-stories small {
+  display: block;
+  line-height: 1.3;
+}
+
+.sana-stories small {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* ---------- Kinkkiset sanat: harjoitus ---------- */
+
+.rescue .rescue-start {
+  gap: 20px;
+}
+
+.rescue .rescue-start .task {
+  font-size: 30px;
+  line-height: 1.2;
+  font-weight: 800;
+}
+
+.rescue .rescue-start .note {
+  text-align: center;
+  text-wrap: balance;
+}
+
+.rescue-hello {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+}
+
+.rescue-hello .bubble {
+  max-width: 330px;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.rescue .rescue-hello .bubble::before {
+  top: -6px;
+  left: calc(50% - 8px);
+}
+
+.rescue-words {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.rescue-words li {
+  padding: 6px 13px;
+  border-radius: 12px;
+  border: 1.5px solid var(--grid-edge);
+  background: var(--cell-bg);
+  font-size: 24px;
+  line-height: 1.25;
+}
+
+.sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.sides.one {
+  grid-template-columns: 1fr;
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 6px;
+  border-radius: 22px;
+  border: 2px solid var(--line);
+  background: var(--surface);
+  box-shadow: 0 3px 0 var(--lip);
+  line-height: 1.25;
+  text-align: center;
+}
+
+.side.main {
+  border-color: var(--jade);
+  box-shadow: 0 3px 0 var(--jade);
+}
+
+.side:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--lip);
+}
+
+.side-zh {
+  display: grid;
+  place-items: center;
+  grid-auto-flow: column;
+  height: 78px;
+  font-size: 72px;
+  line-height: 1;
+}
+
+.side-zh.n2 { font-size: 56px; }
+.side-zh.n3 { font-size: 42px; }
+.side-zh.n4 { font-size: 32px; }
+
+.side-zh u {
+  text-decoration-color: var(--red);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 7px;
+}
+
+.side .pinyin {
+  justify-content: center;
+  font-size: 19px;
+}
+
+.because {
+  font-weight: 650;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.look-parts {
+  display: grid;
+  gap: 16px;
+}
+
+.look-parts > div {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  gap: 14px;
+  align-items: center;
+}
+
+.look-char {
+  font-size: 50px;
+  line-height: 1;
+}
+
+.rescue .hear-option,
+.rescue .gap-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 84px;
+  font-size: 30px;
+  line-height: 1.15;
+}
+
+.rescue .hear-option small {
+  min-height: 38px;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.rescue .hear-option .pinyin {
+  font-size: 19px;
+}
+
+.rescue .gap-line {
+  gap: 14px;
+  text-align: center;
+}
+
+.gap-zh {
+  font-size: 30px;
+  line-height: 1.45;
+  text-wrap: balance;
+}
+
+.gap-zh mark {
+  background: none;
+  color: var(--jade-text);
+  font-weight: 650;
+}
+
+.hole {
+  display: inline-block;
+  width: 2em;
+  height: 1.15em;
+  margin-inline: 4px;
+  vertical-align: -0.2em;
+  border: 2px dashed var(--grid-edge);
+  border-radius: 9px;
+  background: var(--cell-bg);
+}
+
+.gap-fi {
+  color: var(--muted);
+  font-size: 18px;
+  text-wrap: balance;
+}
+
+.rescue .gap-line .question-reading {
+  height: auto;
+  min-height: 52px;
+}
+
+.rescue .grades.two {
+  grid-template-columns: 1fr 1.25fr;
+}
+
+.own-line {
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--jade-soft);
+  font-size: 16px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.own-line small {
+  display: block;
+  color: var(--jade-text);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.rescue-result {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.rescue-result button {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 76px;
+  min-height: 64px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  border: 1.5px solid var(--grid-edge);
+  background: var(--cell-bg);
+  font-size: 24px;
+  line-height: 1.2;
+}
+
+.rescue-result small {
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+@media (max-height: 700px) {
+  .rescue .side-zh {
+    height: 60px;
+    font-size: 58px;
+  }
+
+  .rescue .side-zh.n2 { font-size: 48px; }
+  .rescue .side-zh.n3 { font-size: 38px; }
+
+  .rescue .rescue-look {
+    gap: 10px;
+  }
+
+  .rescue .side {
+    padding-block: 10px;
+  }
+}

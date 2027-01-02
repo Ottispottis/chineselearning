@@ -351,6 +351,10 @@ export function buildRound(s: State, now: number, voice: Voice, pack: Pick<Pack,
   return picked.sort((a, b) => size(a) - size(b)).flatMap((word) => drawable(word, has).map((char) => ({ word, char, level: writeLevel(practiceOf(s, 'write', char)) })))
 }
 
+/** Yhden sanan merkit, kun sana on valittu sanakirjasta. */
+export const wordTasks = (s: State, word: Word, pack: Pick<Pack, 'get'>): Task[] =>
+  drawable(word, (c) => !!pack.get(c)).map((char) => ({ word, char, level: writeLevel(practiceOf(s, 'write', char)) }))
+
 /* ---------- Vetojärjestyksen säännöt ---------- */
 
 export interface Rule {

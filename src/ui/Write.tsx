@@ -1,6 +1,6 @@
 import type { ComponentChildren } from 'preact'
 import { useEffect, useId, useRef, useState } from 'preact/hooks'
-import { UNITS, type Word } from '../content/vocab'
+import { UNITS, WORD_BY_ID, type Word } from '../content/vocab'
 import { DRILLS_PER_DAY, practiceOf, recordPractice } from '../lib/practice'
 import { dayPoints } from '../lib/progress'
 import { canHear, speak, stopSpeaking, unlockSpeech } from '../lib/speech'
@@ -18,6 +18,7 @@ import {
   RULES,
   SIZE,
   strokeLicense,
+  wordTasks,
   WRITE_MIN_WORDS,
   writeLevel,
   writeLevels,
@@ -46,8 +47,9 @@ interface Done {
 
 type View = { kind: 'start' } | { kind: 'play'; tasks: Task[] } | { kind: 'result'; done: Done[] }
 
-/** Piirrä merkki -harjoitus. unit rajaa sen yhteen teemaan. */
-export function Write({ unit, onExit }: { unit?: number; onExit: () => void }) {
+/** Piirrä merkki -harjoitus. unit rajaa sen yhteen teemaan, word yhteen sanaan. */
+export function Write({ unit, word: id, onExit }: { unit?: number; word?: string; onExit: () => void }) {
+  const only = id === undefined ? undefined : WORD_BY_ID.get(id)
   const [scope, setScope] = useState(unit)
   const [pack, setPack] = useState<Pack | 'loading' | 'failed'>('loading')
   const [view, setView] = useState<View>({ kind: 'start' })
@@ -69,8 +71,12 @@ export function Write({ unit, onExit }: { unit?: number; onExit: () => void }) {
     if (typeof pack === 'string') return
     unlockSpeech()
     round.current++
-    setView({ kind: 'play', tasks: buildRound(getState(), Date.now(), canHear, pack, scope) })
+    setView({ kind: 'play', tasks: only ? wordTasks(getState(), only, pack) : buildRound(getState(), Date.now(), canHear, pack, scope) })
   }
+  // Sanakirjassa valittu sana alkaa heti: ääni avattiin jo siellä napautuksesta.
+  useEffect(() => {
+    if (only) begin()
+  }, [pack])
 
   if (view.kind === 'play' && typeof pack !== 'string')
     return <Round key={round.current} tasks={view.tasks} pack={pack} onExit={onExit} onEnd={(done) => setView({ kind: 'result', done })} />
@@ -250,7 +256,7 @@ interface GlyphProps {
   children?: ComponentChildren
 }
 
-function Glyph({ strokes, done = strokes.length, ghost = false, numbers = false, children }: GlyphProps) {
+export function Glyph({ strokes, done = strokes.length, ghost = false, numbers = false, children }: GlyphProps) {
   return (
     <svg {...svg} class="write-glyph">
       {ghost && strokes.map((s, i) => i >= done && <path key={`g${i}`} class="ghost" d={s.outline} />)}
@@ -294,7 +300,7 @@ function Trace({ stroke, loop = false }: { stroke: Stroke; loop?: boolean }) {
 }
 
 /** Merkki piirtyy veto vedolta. */
-function Demo({ strokes, loop = false, numbers = false, onStep }: { strokes: Stroke[]; loop?: boolean; numbers?: boolean; onStep?: (at: number) => void }) {
+export function Demo({ strokes, loop = false, numbers = false, onStep }: { strokes: Stroke[]; loop?: boolean; numbers?: boolean; onStep?: (at: number) => void }) {
   const [at, setAt] = useState(0)
   useEffect(() => {
     onStep?.(at)

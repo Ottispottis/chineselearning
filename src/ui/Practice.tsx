@@ -9,6 +9,7 @@ import { finishedCount, freshStory, isFinished, missingWords, nextStory } from '
 import { dayLog } from '../lib/srs'
 import type { State } from '../lib/store'
 import { Contour, Icon } from './bits'
+import { TrickyCard } from './Tricky'
 
 // Harjoitukset kertausten lisäksi: etusivun ryhmä, päivän ehdotus ja teeman omat harjoitukset.
 
@@ -142,11 +143,12 @@ const ORDER: Practice[] = ['speak', 'build', 'write', 'match', 'tones', 'story']
 const why = (days: number | null) => (days === null ? 'Et ole vielä kokeillut tätä.' : days === 1 ? 'Tätä et ole tehnyt vielä tänään.' : `Viime kerrasta on ${days} päivää.`)
 
 /** Etusivun ryhmä. Ensin päivän ehdotus perusteluineen, sitten muut. */
-export function PracticeGroup({ s, now, ready, firstTime, onPlay }: ListProps & { firstTime: boolean }) {
+export function PracticeGroup({ s, now, ready, firstTime, onPlay }: Omit<ListProps, 'onPlay'> & { firstTime: boolean; onPlay: (p: Practice | 'rescue') => void }) {
   const pick = firstTime ? { practice: 'tones' as const, days: null } : suggestPractice(s, now, (p) => ready[p].ready && (p !== 'story' || !!freshStory(s)))
   return (
     <section class="drills" aria-labelledby="drills-title">
       <h2 id="drills-title">{firstTime ? 'Kokeile korvaasi' : 'Harjoittele lisää'}</h2>
+      <TrickyCard s={s} now={now} onPlay={() => onPlay('rescue')} />
       {pick ? (
         <button type="button" class="drill suggested" onClick={() => onPlay(pick.practice)}>
           <Art p={pick.practice} />
