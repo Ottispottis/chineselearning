@@ -17,10 +17,10 @@ interface Look {
   style: 'braids' | 'bun' | 'short' | 'long' | 'bob' | 'bald'
   top: string
   skin?: string
-  extra?: 'glasses' | 'chef' | 'visor' | 'sunhat' | 'bow' | 'steth' | 'badge'
+  extra?: 'glasses' | 'chef' | 'visor' | 'sunhat' | 'bow' | 'steth' | 'badge' | 'cap'
 }
 
-const LOOKS: Record<Exclude<Who, 'tuan'>, Look> = {
+const LOOKS: Record<Exclude<Who, 'tuan' | 'mum'>, Look> = {
   aino: { hair: '#f0c35a', style: 'braids', top: BLUE },
   teacher: { hair: '#2c2a33', style: 'bun', top: '#8a4f9e', extra: 'glasses' },
   seller: { hair: '#3a3029', style: 'short', top: RED, extra: 'visor' },
@@ -31,6 +31,8 @@ const LOOKS: Record<Exclude<Who, 'tuan'>, Look> = {
   desk: { hair: '#2c2a33', style: 'bob', top: '#a33a2c', extra: 'bow' },
   doctor: { hair: '#57504c', style: 'bob', top: CREAM, extra: 'steth' },
   pupil: { hair: '#b8743c', style: 'short', top: JADE },
+  neighbor: { hair: '#6d6a72', style: 'bun', top: '#c8693a' },
+  police: { hair: '#3a3029', style: 'short', top: '#2f4a78', extra: 'cap' },
 }
 
 const line = { stroke: INK, 'stroke-width': 4, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' } as const
@@ -108,6 +110,14 @@ function Person({ look, mood }: { look: Look; mood: Mood }) {
           <path d="M35 23Q60 30 85 23L86 31Q60 38 34 31Z" fill={RED} stroke-width="3" />
         </g>
       )}
+      {extra === 'cap' && (
+        <g>
+          <path d="M22 26Q20 2 60 0Q100 2 98 26Q60 14 22 26Z" fill="#3a5c94" />
+          <path d="M28 26Q60 12 92 26L93 38Q60 26 27 38Z" fill="#22365a" />
+          <path d="M27 38Q60 26 93 38Q88 48 60 42Q32 48 27 38Z" fill={INK} />
+          <circle cx="60" cy="18" r="6" fill={GOLD} stroke-width="3" />
+        </g>
+      )}
       {extra === 'bow' && <path d="M60 107L46 99V115ZM60 107L74 99V115Z" fill={GOLD} stroke-width="3" />}
       {extra === 'badge' && <rect x="76" y="104" width="18" height="10" rx="2.5" fill={CREAM} stroke-width="3" />}
       {extra === 'steth' && (
@@ -123,8 +133,30 @@ function Person({ look, mood }: { look: Look; mood: Mood }) {
 /** Tuantuan tunnistaa kaulahuivista. Oppijan oma panda voi näyttää muulta. */
 const SCARF = 1
 
+/** Äiti on panda hänkin: kukka korvan juuressa ja helmet kaulassa. */
+function Mum({ size, mood }: { size: number; mood: Mood }) {
+  return (
+    <svg class="person" width={size} height={size} viewBox="0 0 120 120" aria-hidden="true">
+      <Panda size={120} stage={SCARF} mood={mood} />
+      <g {...line} stroke-width="3">
+        <path d="M16 84Q60 120 104 84L107 98Q60 142 13 98Z" fill="#8a4f9e" />
+        {[[30, 101], [45, 108], [60, 110], [75, 108], [90, 101]].map(([x, y]) => (
+          <circle key={x} cx={x} cy={y} r="5" fill={CREAM} stroke-width="2.5" />
+        ))}
+        <g fill="#f08aa6" stroke-width="2.5">
+          {[0, 72, 144, 216, 288].map((a) => (
+            <circle key={a} cx="90" cy="18" r="7.5" transform={`rotate(${a} 90 28)`} />
+          ))}
+        </g>
+        <circle cx="90" cy="28" r="5.5" fill={GOLD} stroke-width="2.5" />
+      </g>
+    </svg>
+  )
+}
+
 export function Face({ who, size, mood = 'calm' }: { who: Who; size: number; mood?: Mood }) {
   if (who === 'tuan') return <Panda size={size} stage={SCARF} mood={mood} />
+  if (who === 'mum') return <Mum size={size} mood={mood} />
   return (
     <svg class="person" width={size} height={size} viewBox="0 0 120 124" aria-hidden="true">
       <Person look={LOOKS[who]} mood={mood} />
@@ -537,6 +569,250 @@ const SCENES: Scene[] = [
       ['pupil', 28, 138, 56],
       ['pupil', 116, 138, 56],
     ],
+  },
+  {
+    sky: '#f0dcc4',
+    ground: '#a9805a',
+    back: (
+      <g stroke={INK} stroke-width="4">
+        <rect x="36" y="22" width="52" height="118" rx="3" fill="#3f7f88" />
+        <rect x="112" y="22" width="52" height="118" rx="3" fill={RED} />
+        <circle cx="79" cy="86" r="3.5" fill={GOLD} stroke-width="3" />
+        <circle cx="121" cy="86" r="3.5" fill={GOLD} stroke-width="3" />
+        <path d="M138 30L152 44L138 58L124 44Z" fill={GOLD} stroke="none" />
+        <g stroke="none">
+          <Zh t="福" x={138} y={44} s={16} fill={RED} />
+        </g>
+      </g>
+    ),
+    who: [
+      ['neighbor', 28, 84, 72, 'happy'],
+      ['tuan', 100, 86, 72],
+    ],
+  },
+  {
+    sky: '#d5e7ea',
+    ground: '#c9a77a',
+    back: (
+      <g stroke={INK} stroke-width="4" stroke-linejoin="round">
+        <rect x="84" y="10" width="78" height="160" rx="8" fill="#eef4f5" />
+        <rect x="92" y="18" width="62" height="144" rx="4" fill="#bcdbe4" stroke-width="3" />
+        <path d="M92 64H154M92 112H154" stroke="#7fa9b6" stroke-width="4" />
+        <path d="M84 10L60 24V182L84 170Z" fill="#dfe9eb" />
+        <g stroke="none">
+          <E c="🥛" x={108} y={46} s={28} />
+          <E c="🥛" x={136} y={46} s={28} />
+          <E c="🍞" x={122} y={92} s={34} />
+          <E c="🍎" x={110} y={134} s={26} />
+          <E c="🍎" x={137} y={134} s={26} />
+        </g>
+      </g>
+    ),
+    who: [['tuan', 24, 96, 76, 'happy']],
+    front: <E c="🐈" x={136} y={168} s={44} />,
+  },
+  {
+    sky: '#f6d2b2',
+    ground: '#8c5a44',
+    back: (
+      <g>
+        <g transform="rotate(4 128 58)">
+          <rect x="92" y="18" width="72" height="80" rx="6" fill={CREAM} stroke={INK} stroke-width="4" />
+          <path d="M92 40V24a6 6 0 0 1 6 -6H158a6 6 0 0 1 6 6V40Z" fill={RED} stroke={INK} stroke-width="4" stroke-linejoin="round" />
+          <Zh t="10" x={128} y={70} s={40} fill={INK} />
+        </g>
+        <g stroke={INK} stroke-width="4">
+          <circle cx="58" cy="50" r="25" fill={CREAM} />
+          <path d="M58 50V32M58 50L66 39" stroke-width="5" stroke-linecap="round" />
+        </g>
+      </g>
+    ),
+    who: [['tuan', 56, 76, 86]],
+    front: (
+      <g>
+        <path d="M14 160H186V204H14Z" fill="#b5533c" />
+        <path d="M14 160H186" stroke="#8a3a28" stroke-width="6" />
+        <ellipse cx="146" cy="158" rx="28" ry="8" fill={CREAM} stroke="#9db3bf" stroke-width="3" />
+        <E c="🥟" x={136} y={150} s={26} />
+        <E c="🥟" x={156} y={150} s={26} />
+        <E c="🍵" x={52} y={154} s={34} />
+      </g>
+    ),
+  },
+  {
+    sky: '#dccfe8',
+    ground: '#8f77a8',
+    back: (
+      <g>
+        <rect x="32" y="16" width="136" height="112" rx="5" fill="#b98237" stroke="#7d5522" stroke-width="4" />
+        <rect x="43" y="27" width="114" height="90" rx="2" fill="#cfe8da" />
+        {/* Kaikilla on sama kaulahuivi, jotta kukaan ei erotu. */}
+        {[
+          [56, 31, 36],
+          [108, 31, 36],
+          [56, 74, 36],
+          [108, 74, 36],
+        ].map(([x, y, k]) => (
+          <g key={`${x}.${y}`} transform={`translate(${x} ${y})`}>
+            <Panda size={k} stage={SCARF} mood="calm" />
+          </g>
+        ))}
+        <path d="M43 117V27H157V117Z" fill="none" stroke="#7d5522" stroke-width="3" />
+      </g>
+    ),
+    who: [
+      ['pupil', 30, 126, 62, 'oops'],
+      ['pupil', 108, 126, 62],
+    ],
+    front: <E c="🕶️" x={100} y={142} s={30} r={-8} />,
+  },
+  {
+    sky: '#b7c6de',
+    ground: '#6d82a8',
+    back: (
+      <g>
+        <path d="M44 62Q34 62 36 48Q38 34 54 36Q60 16 86 20Q104 6 124 20Q150 14 152 36Q168 42 160 58Q156 72 140 70Q124 84 104 74Q84 86 68 74Q50 76 44 62Z" fill={CREAM} />
+        <circle cx="76" cy="88" r="6" fill={CREAM} />
+        <circle cx="70" cy="101" r="3.5" fill={CREAM} />
+        <g transform="translate(58 24)">
+          <Mum size={46} mood="happy" />
+        </g>
+        <E c="🥟" x={128} y={46} s={32} />
+      </g>
+    ),
+    who: [
+      ['tuan', 28, 100, 74],
+      ['aino', 104, 98, 70],
+    ],
+    front: <path d="M48 153q-6 9 0 13q6 -4 0 -13z" fill="#7fc4ec" stroke={BLUE} stroke-width="2" />,
+  },
+  {
+    sky: '#f3e6b8',
+    ground: '#b99a5e',
+    back: (
+      <g>
+        <path d="M100 0V20" stroke={INK} stroke-width="4" />
+        <path d="M80 40Q82 20 100 20Q118 20 120 40Z" fill={RED} stroke={INK} stroke-width="4" stroke-linejoin="round" />
+        <path d="M84 42L64 86H136L116 42Z" fill="#fff8d8" opacity=".8" />
+      </g>
+    ),
+    who: [['tuan', 58, 66, 84, 'sleepy']],
+    front: (
+      <g>
+        <g stroke={INK} stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M28 172Q32 150 54 150Q60 132 84 138Q100 124 118 138Q142 130 148 150Q168 152 172 172Z" fill="#7fa9c6" />
+          <path d="M54 150Q70 156 78 172M84 138Q96 150 92 172" fill="none" />
+          <path d="M104 172Q104 150 126 146Q146 150 148 172Z" fill="#e8a0a8" />
+          <path d="M40 172Q44 158 60 160Q72 162 72 172Z" fill={GOLD} />
+          <rect x="18" y="170" width="164" height="14" rx="4" fill="#9a6b3e" />
+          <path d="M36 184V204M164 184V204" stroke-width="9" />
+        </g>
+        <E c="🧦" x={150} y={142} s={28} r={16} />
+        <E c="🧹" x={44} y={118} s={44} r={-12} />
+      </g>
+    ),
+  },
+  {
+    sky: '#b8362a',
+    ground: '#8c2219',
+    back: (
+      <g>
+        <E c="🏮" x={48} y={40} s={42} />
+        <E c="🏮" x={152} y={40} s={42} />
+        <rect x="76" y="16" width="48" height="48" fill={GOLD} stroke="#c98a1b" stroke-width="3" transform="rotate(45 100 40)" />
+        <Zh t="福" x={100} y={40} s={32} fill="#a8281c" />
+        <g fill={GOLD}>
+          {[[34, 84], [166, 84], [72, 84], [128, 82], [30, 120], [170, 118]].map(([x, y]) => (
+            <circle key={x} cx={x} cy={y} r="2.6" />
+          ))}
+        </g>
+      </g>
+    ),
+    who: [
+      ['tuan', 30, 82, 70, 'happy'],
+      ['aino', 104, 82, 68, 'happy'],
+    ],
+    front: (
+      <g>
+        <path d="M10 166H190V204H10Z" fill="#f0c98a" />
+        <ellipse cx="100" cy="164" rx="46" ry="12" fill={CREAM} stroke="#c9a86a" stroke-width="3" />
+        <E c="🎂" x={100} y={146} s={44} />
+        <E c="🧧" x={46} y={170} s={30} r={-12} />
+        <E c="🍊" x={154} y={170} s={28} />
+      </g>
+    ),
+  },
+  {
+    sky: '#cfe0ea',
+    ground: '#7e98a8',
+    back: (
+      <g>
+        <path d="M34 22L78 14L122 24L166 14V94L122 104L78 94L34 102Z" fill="#e9f2d6" stroke={INK} stroke-width="4" stroke-linejoin="round" />
+        <path d="M78 14V94M122 24V104" stroke="#b9c79d" stroke-width="3" />
+        <path d="M34 62Q60 46 78 60T122 62T166 46" fill="none" stroke="#8fc3de" stroke-width="7" />
+        <path d="M48 84Q66 76 92 82T140 40" fill="none" stroke={RED} stroke-width="4" stroke-dasharray="1 9" stroke-linecap="round" />
+        <E c="📍" x={48} y={74} s={24} />
+        <Zh t="?" x={146} y={36} s={34} fill={RED} />
+      </g>
+    ),
+    who: [
+      ['police', 28, 84, 72],
+      ['tuan', 100, 88, 72, 'oops'],
+    ],
+  },
+  {
+    sky: '#cfe6c4',
+    ground: '#7fa96c',
+    back: (
+      <g transform="rotate(-4 100 62)">
+        <rect x="48" y="10" width="104" height="104" rx="4" fill={CREAM} stroke="#9db3bf" stroke-width="3" />
+        <Zh t="考试" x={100} y={30} s={22} fill={INK} />
+        <path d="M62 84H138M62 97H118" stroke="#c5d4dc" stroke-width="4" stroke-linecap="round" />
+        <Zh t="1." x={64} y={62} s={17} fill={INK} />
+        <path d="M78 73H116" stroke={INK} stroke-width="2.5" />
+        <circle cx="130" cy="60" r="14" fill="none" stroke={RED} stroke-width="4" />
+        <path d="M124 54L136 66M136 54L124 66" stroke={RED} stroke-width="4" stroke-linecap="round" />
+      </g>
+    ),
+    who: [
+      ['pupil', 30, 92, 70],
+      ['tuan', 102, 90, 72],
+    ],
+    front: <E c="✏️" x={100} y={170} s={36} />,
+  },
+  {
+    sky: '#c4e6f2',
+    ground: '#7cbc6c',
+    back: (
+      <g>
+        <E c="☀️" x={90} y={32} s={32} />
+        <path d="M46 150V84M154 150V80" stroke="#8a5a34" stroke-width="11" stroke-linecap="round" />
+        <g fill="#f3a9bf">
+          <circle cx="46" cy="52" r="26" />
+          <circle cx="30" cy="72" r="18" />
+          <circle cx="64" cy="74" r="18" />
+        </g>
+        <g fill="#4b9a68">
+          <circle cx="154" cy="46" r="26" />
+          <circle cx="138" cy="68" r="19" />
+          <circle cx="170" cy="68" r="19" />
+        </g>
+        <E c="🐦" x={120} y={56} s={24} />
+      </g>
+    ),
+    who: [
+      ['aino', 26, 82, 62, 'happy'],
+      ['pupil', 112, 82, 62, 'happy'],
+      ['tuan', 62, 98, 76, 'happy'],
+    ],
+    front: (
+      <>
+        <E c="🌷" x={44} y={166} s={32} />
+        <E c="🌼" x={72} y={184} s={24} />
+        <E c="🌼" x={128} y={184} s={24} />
+        <E c="🌷" x={156} y={166} s={32} />
+      </>
+    ),
   },
 ]
 

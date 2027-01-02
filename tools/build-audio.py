@@ -42,6 +42,8 @@ PACKS += [range(20, 25), range(25, 30)]
 # Rakenteiden omat lauseet (src/content/grammar.ts: EXTRA)
 GRAMMAR = 2000
 PACKS += [range(GRAMMAR, GRAMMAR + 1)]
+# Toisen kauden tarinat (teemat 21–30)
+PACKS += [range(TALES + 20, TALES + 25), range(TALES + 25, TALES + 30)]
 # Toonikorvan toinen puhuja: merkki, jolla on sama lukutapa, jos omaa merkkiä ei ole äänitetty.
 STAND_IN = json.load(open(os.path.join(os.path.dirname(__file__), 'stand-ins.json'), encoding='utf8'))
 
